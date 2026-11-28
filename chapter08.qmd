@@ -77,7 +77,7 @@ Find the leading loading and explained variance fraction for $S=\begin{pmatrix}3
 ### Interactive investigation: Interactive PCA
 
 ```{=html}
-<div class="la-investigation" data-la-model="21"><label>angle <input type="range" min="0" max="180" step="1" value="30"><span>30</span></label><svg viewBox="0 0 360 210" role="img" aria-label="Interactive PCA visualization"></svg><output aria-live="polite"></output><button type="button">Reset</button><p>Find the direction of maximum variance.</p><p class="la-note">Illustrative mathematical model; not a clinical tool. Plot scales adapt to inputs.</p></div>
+<div class="la-investigation" data-la-model="21"><label>Direction angle (degrees) <input type="range" min="0" max="180" step="1" value="30"><span>30</span></label><svg viewBox="0 0 360 210" role="img" aria-label="Interactive PCA visualization"></svg><output aria-live="polite"></output><button type="button">Reset</button><p>Find the direction of maximum variance.</p><p>The variance along a unit direction is its covariance quadratic form.</p><p class="la-note">Plot scales adapt to inputs.</p></div>
 ```
 
 ## Linear discriminant analysis
@@ -106,7 +106,7 @@ Compute the probability at $(0,1)$ and the odds ratio for a two-unit increase in
 ### Interactive investigation: Logistic classification
 
 ```{=html}
-<div class="la-investigation" data-la-model="22"><label>b <input type="range" min="-3" max="3" step="0.1" value="0"><span>0</span></label><label>m <input type="range" min="-3" max="3" step="0.1" value="1"><span>1</span></label><svg viewBox="0 0 360 210" role="img" aria-label="Logistic classification visualization"></svg><output aria-live="polite"></output><button type="button">Reset</button><p>Change the intercept and slope; describe the probability curve.</p><p class="la-note">Illustrative mathematical model; not a clinical tool. Plot scales adapt to inputs.</p></div>
+<div class="la-investigation" data-la-model="22"><label>Intercept <input type="range" min="-3" max="3" step="0.1" value="0"><span>0</span></label><label>Slope <input type="range" min="-3" max="3" step="0.1" value="1"><span>1</span></label><svg viewBox="0 0 360 210" role="img" aria-label="Logistic classification visualization"></svg><output aria-live="polite"></output><button type="button">Reset</button><p>Change the intercept and slope; describe the probability curve.</p><p>The logistic function maps a linear score to a probability.</p><p class="la-note">Synthetic educational model; not a clinical tool. Plot scales adapt to inputs.</p></div>
 ```
 
 ## Partial least squares and clustering
@@ -135,7 +135,7 @@ Separate training, model selection and final evaluation. In longitudinal studies
 ### Interactive investigation: Diagnostic predictive value
 
 ```{=html}
-<div class="la-investigation" data-la-model="23"><label>prev <input type="range" min="0.01" max="0.9" step="0.01" value="0.1"><span>0.1</span></label><label>sens <input type="range" min="0.1" max="1" step="0.01" value="0.9"><span>0.9</span></label><label>spec <input type="range" min="0.1" max="1" step="0.01" value="0.9"><span>0.9</span></label><svg viewBox="0 0 360 210" role="img" aria-label="Diagnostic predictive value visualization"></svg><output aria-live="polite"></output><button type="button">Reset</button><p>Hold sensitivity and specificity fixed while changing prevalence.</p><p class="la-note">Illustrative mathematical model; not a clinical tool. Plot scales adapt to inputs.</p></div>
+<div class="la-investigation" data-la-model="23"><label>Prevalence <input type="range" min="0.01" max="0.9" step="0.01" value="0.1"><span>0.1</span></label><label>Sensitivity <input type="range" min="0.1" max="1" step="0.01" value="0.9"><span>0.9</span></label><label>Specificity <input type="range" min="0.1" max="1" step="0.01" value="0.9"><span>0.9</span></label><svg viewBox="0 0 360 210" role="img" aria-label="Diagnostic predictive value visualization"></svg><output aria-live="polite"></output><button type="button">Reset</button><p>Hold sensitivity and specificity fixed while changing prevalence.</p><p>Positive predictive value is the true-positive fraction among positive results.</p><p class="la-note">Synthetic educational model; not a clinical tool. Plot scales adapt to inputs.</p></div>
 ```
 
 ## Computational laboratory: patient features and risk prediction

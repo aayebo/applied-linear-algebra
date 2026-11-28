@@ -20,7 +20,7 @@ The equation says that the transformation preserves the line through $v$. A nega
 ### Interactive investigation: Eigenvector geometry
 
 ```{=html}
-<div class="la-investigation" data-la-model="15"><label>x <input type="range" min="-2" max="2" step="0.1" value="1"><span>1</span></label><label>y <input type="range" min="-2" max="2" step="0.1" value="1"><span>1</span></label><svg viewBox="0 0 360 210" role="img" aria-label="Eigenvector geometry visualization"></svg><output aria-live="polite"></output><button type="button">Reset</button><p>Find nonzero vectors parallel to their images.</p><p class="la-note">Illustrative mathematical model; not a clinical tool. Plot scales adapt to inputs.</p></div>
+<div class="la-investigation" data-la-model="15"><label>Vector x <input type="range" min="-2" max="2" step="0.1" value="1"><span>1</span></label><label>Vector y <input type="range" min="-2" max="2" step="0.1" value="1"><span>1</span></label><svg viewBox="0 0 360 210" role="img" aria-label="Eigenvector geometry visualization"></svg><output aria-live="polite"></output><button type="button">Reset</button><p>Find nonzero vectors parallel to their images.</p><p>A nonzero vector is an eigenvector if its image is a scalar multiple of it.</p><p class="la-note">Plot scales adapt to inputs.</p></div>
 ```
 
 ## Characteristic polynomials and multiplicity
@@ -101,7 +101,7 @@ Replace the stable-to-care probability by .2 and the care-to-stable probability 
 ### Interactive investigation: Markov convergence
 
 ```{=html}
-<div class="la-investigation" data-la-model="16"><label>p <input type="range" min="0.05" max="0.95" step="0.05" value="0.2"><span>0.2</span></label><label>q <input type="range" min="0.05" max="0.95" step="0.05" value="0.3"><span>0.3</span></label><svg viewBox="0 0 360 210" role="img" aria-label="Markov convergence visualization"></svg><output aria-live="polite"></output><button type="button">Reset</button><p>Vary transition probabilities and compare the limiting probability.</p><p class="la-note">Illustrative mathematical model; not a clinical tool. Plot scales adapt to inputs.</p></div>
+<div class="la-investigation" data-la-model="16"><label>Transition p <input type="range" min="0.05" max="0.95" step="0.05" value="0.2"><span>0.2</span></label><label>Transition q <input type="range" min="0.05" max="0.95" step="0.05" value="0.3"><span>0.3</span></label><svg viewBox="0 0 360 210" role="img" aria-label="Markov convergence visualization"></svg><output aria-live="polite"></output><button type="button">Reset</button><p>Vary transition probabilities and compare the limiting probability.</p><p>The limiting probability is q/(p+q).</p><p class="la-note">Plot scales adapt to inputs.</p></div>
 ```
 
 ## Matrix exponentials and continuous systems
@@ -120,7 +120,7 @@ Define $e^{tA}=\sum_{k=0}^\infty t^kA^k/k!$. The series converges absolutely in 
 ### Interactive investigation: Compartment clearance
 
 ```{=html}
-<div class="la-investigation" data-la-model="17"><label>k <input type="range" min="0.1" max="2" step="0.1" value="0.5"><span>0.5</span></label><svg viewBox="0 0 360 210" role="img" aria-label="Compartment clearance visualization"></svg><output aria-live="polite"></output><button type="button">Reset</button><p>Compare half-life at two clearance rates.</p><p class="la-note">Illustrative mathematical model; not a clinical tool. Plot scales adapt to inputs.</p></div>
+<div class="la-investigation" data-la-model="17"><label>Clearance rate k <input type="range" min="0.1" max="2" step="0.1" value="0.5"><span>0.5</span></label><svg viewBox="0 0 360 210" role="img" aria-label="Compartment clearance visualization"></svg><output aria-live="polite"></output><button type="button">Reset</button><p>Compare half-life at two clearance rates.</p><p>The remaining fraction is exp(-kt).</p><p class="la-note">Synthetic educational model; not a clinical tool. Plot scales adapt to inputs.</p></div>
 ```
 
 ## Stability and infectious transmission

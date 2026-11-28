@@ -40,7 +40,7 @@ Express $(7,1)^T$ as a linear combination of $(1,1)^T$ and $(1,-1)^T$. Solve the
 ### Interactive investigation: Vector addition
 
 ```{=html}
-<div class="la-investigation" data-la-model="0"><label>x <input type="range" min="-3" max="3" step="0.1" value="1"><span>1</span></label><label>y <input type="range" min="-3" max="3" step="0.1" value="2"><span>2</span></label><svg viewBox="0 0 360 210" role="img" aria-label="Vector addition visualization"></svg><output aria-live="polite"></output><button type="button">Reset</button><p>When does the resultant vanish?</p><p class="la-note">Illustrative mathematical model; not a clinical tool. Plot scales adapt to inputs.</p></div>
+<div class="la-investigation" data-la-model="0"><label>Second vector x <input type="range" min="-3" max="3" step="0.1" value="1"><span>1</span></label><label>Second vector y <input type="range" min="-3" max="3" step="0.1" value="2"><span>2</span></label><svg viewBox="0 0 360 210" role="img" aria-label="Vector addition visualization"></svg><output aria-live="polite"></output><button type="button">Reset</button><p>When does the resultant vanish?</p><p>Add the vectors head to tail; the resultant joins the origin to the final endpoint.</p><p class="la-note">Plot scales adapt to inputs.</p></div>
 ```
 
 ## Norms and distances
@@ -89,7 +89,7 @@ Project $(3,4)^T$ onto $(1,1)^T$ and verify the Pythagorean identity.
 ### Interactive investigation: Angles and dot products
 
 ```{=html}
-<div class="la-investigation" data-la-model="1"><label>angle <input type="range" min="0" max="180" step="1" value="45"><span>45</span></label><svg viewBox="0 0 360 210" role="img" aria-label="Angles and dot products visualization"></svg><output aria-live="polite"></output><button type="button">Reset</button><p>Find the angle giving zero dot product.</p><p class="la-note">Illustrative mathematical model; not a clinical tool. Plot scales adapt to inputs.</p></div>
+<div class="la-investigation" data-la-model="1"><label>Angle (degrees) <input type="range" min="0" max="180" step="1" value="45"><span>45</span></label><svg viewBox="0 0 360 210" role="img" aria-label="Angles and dot products visualization"></svg><output aria-live="polite"></output><button type="button">Reset</button><p>Find the angle giving zero dot product.</p><p>For unit vectors the dot product equals the cosine of their angle.</p><p class="la-note">Plot scales adapt to inputs.</p></div>
 ```
 
 ## Cross products and three-dimensional geometry
@@ -132,7 +132,7 @@ A similarity measure is not a clinical risk score. Feature selection, measuremen
 ### Interactive investigation: Patient profile similarity
 
 ```{=html}
-<div class="la-investigation" data-la-model="2"><label>x <input type="range" min="0" max="4" step="0.1" value="2"><span>2</span></label><label>y <input type="range" min="0" max="4" step="0.1" value="1"><span>1</span></label><svg viewBox="0 0 360 210" role="img" aria-label="Patient profile similarity visualization"></svg><output aria-live="polite"></output><button type="button">Reset</button><p>Compare proportional profiles with different magnitudes.</p><p class="la-note">Illustrative mathematical model; not a clinical tool. Plot scales adapt to inputs.</p></div>
+<div class="la-investigation" data-la-model="2"><label>Profile component 1 <input type="range" min="0" max="4" step="0.1" value="2"><span>2</span></label><label>Profile component 2 <input type="range" min="0" max="4" step="0.1" value="1"><span>1</span></label><svg viewBox="0 0 360 210" role="img" aria-label="Patient profile similarity visualization"></svg><output aria-live="polite"></output><button type="button">Reset</button><p>Compare proportional profiles with different magnitudes.</p><p>Cosine similarity measures direction; Euclidean distance also reflects magnitude.</p><p class="la-note">Synthetic educational model; not a clinical tool. Plot scales adapt to inputs.</p></div>
 ```
 
 ## From measurements to mathematical vectors

@@ -46,7 +46,7 @@ A homogeneous system $Ax=0$ always has the zero solution. If $x_p$ solves $Ax=b$
 ### Interactive investigation: Intersecting equations
 
 ```{=html}
-<div class="la-investigation" data-la-model="3"><label>m <input type="range" min="-2" max="2" step="0.1" value="-1"><span>-1</span></label><label>b <input type="range" min="-3" max="3" step="0.1" value="2"><span>2</span></label><svg viewBox="0 0 360 210" role="img" aria-label="Intersecting equations visualization"></svg><output aria-live="polite"></output><button type="button">Reset</button><p>Set the slopes equal and vary the intercept.</p><p class="la-note">Illustrative mathematical model; not a clinical tool. Plot scales adapt to inputs.</p></div>
+<div class="la-investigation" data-la-model="3"><label>Slope m <input type="range" min="-2" max="2" step="0.1" value="-1"><span>-1</span></label><label>Intercept b <input type="range" min="-3" max="3" step="0.1" value="2"><span>2</span></label><svg viewBox="0 0 360 210" role="img" aria-label="Intersecting equations visualization"></svg><output aria-live="polite"></output><button type="button">Reset</button><p>Set the slopes equal and vary the intercept.</p><p>Equal slopes give parallel or coincident lines.</p><p class="la-note">Plot scales adapt to inputs.</p></div>
 ```
 
 ## Gaussian elimination
@@ -73,7 +73,7 @@ Reduce $x+2y=7$, $2x+4y=14$. Describe all solutions and then impose $x,y\ge0$.
 ### Interactive investigation: Elimination pivot
 
 ```{=html}
-<div class="la-investigation" data-la-model="4"><label>a <input type="range" min="-3" max="3" step="0.1" value="2"><span>2</span></label><label>b <input type="range" min="-3" max="3" step="0.1" value="1"><span>1</span></label><svg viewBox="0 0 360 210" role="img" aria-label="Elimination pivot visualization"></svg><output aria-live="polite"></output><button type="button">Reset</button><p>For matrix rows (a,b) and (1,2), find a zero second pivot.</p><p class="la-note">Illustrative mathematical model; not a clinical tool. Plot scales adapt to inputs.</p></div>
+<div class="la-investigation" data-la-model="4"><label>First pivot a <input type="range" min="-3" max="3" step="0.1" value="2"><span>2</span></label><label>First row entry b <input type="range" min="-3" max="3" step="0.1" value="1"><span>1</span></label><svg viewBox="0 0 360 210" role="img" aria-label="Elimination pivot visualization"></svg><output aria-live="polite"></output><button type="button">Reset</button><p>For matrix rows (a,b) and (1,2), find a zero second pivot.</p><p>Subtract 1/a times the first row from the second when a is nonzero.</p><p class="la-note">Plot scales adapt to inputs.</p></div>
 ```
 
 ## Elementary matrices and inverses
@@ -116,7 +116,7 @@ For $A=\operatorname{diag}(1,0.01)$, calculate $\kappa_\infty(A)$ and determine 
 ### Interactive investigation: Conditioning
 
 ```{=html}
-<div class="la-investigation" data-la-model="5"><label>eps <input type="range" min="0.01" max="1" step="0.01" value="0.2"><span>0.2</span></label><label>noise <input type="range" min="-0.1" max="0.1" step="0.01" value="0.02"><span>0.02</span></label><svg viewBox="0 0 360 210" role="img" aria-label="Conditioning visualization"></svg><output aria-live="polite"></output><button type="button">Reset</button><p>For diag(1,eps), vary noise in the second observation.</p><p class="la-note">Illustrative mathematical model; not a clinical tool. Plot scales adapt to inputs.</p></div>
+<div class="la-investigation" data-la-model="5"><label>Small diagonal ε <input type="range" min="0.01" max="1" step="0.01" value="0.2"><span>0.2</span></label><label>Observation error <input type="range" min="-0.1" max="0.1" step="0.01" value="0.02"><span>0.02</span></label><svg viewBox="0 0 360 210" role="img" aria-label="Conditioning visualization"></svg><output aria-live="polite"></output><button type="button">Reset</button><p>For diag(1,eps), vary noise in the second observation.</p><p>The second coordinate error is divided by ε.</p><p class="la-note">Plot scales adapt to inputs.</p></div>
 ```
 
 ## Biomedical case study: compartment mass balance

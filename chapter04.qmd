@@ -58,7 +58,7 @@ Construct the matrix of integration $p\mapsto\int_0^t p(s)\,ds$ from $P_1$ to $P
 ### Interactive investigation: Sheared coordinate grid
 
 ```{=html}
-<div class="la-investigation" data-la-model="10"><label>k <input type="range" min="-2" max="2" step="0.1" value="0.5"><span>0.5</span></label><svg viewBox="0 0 360 210" role="img" aria-label="Sheared coordinate grid visualization"></svg><output aria-live="polite"></output><button type="button">Reset</button><p>Change shear and observe parallel lines.</p><p class="la-note">Illustrative mathematical model; not a clinical tool. Plot scales adapt to inputs.</p></div>
+<div class="la-investigation" data-la-model="10"><label>Shear factor <input type="range" min="-2" max="2" step="0.1" value="0.5"><span>0.5</span></label><svg viewBox="0 0 360 210" role="img" aria-label="Sheared coordinate grid visualization"></svg><output aria-live="polite"></output><button type="button">Reset</button><p>Change shear and observe parallel lines.</p><p>A horizontal shear has determinant one.</p><p class="la-note">Plot scales adapt to inputs.</p></div>
 ```
 
 ## Composition and inverses
@@ -83,7 +83,7 @@ Reflect $(2,-3)$ across the horizontal axis, then rotate it counterclockwise by 
 ### Interactive investigation: Rotation and scaling
 
 ```{=html}
-<div class="la-investigation" data-la-model="9"><label>angle <input type="range" min="-180" max="180" step="1" value="30"><span>30</span></label><label>s <input type="range" min="0" max="2" step="0.1" value="1"><span>1</span></label><svg viewBox="0 0 360 210" role="img" aria-label="Rotation and scaling visualization"></svg><output aria-live="polite"></output><button type="button">Reset</button><p>What happens to area when s is zero?</p><p class="la-note">Illustrative mathematical model; not a clinical tool. Plot scales adapt to inputs.</p></div>
+<div class="la-investigation" data-la-model="9"><label>Angle (degrees) <input type="range" min="-180" max="180" step="1" value="30"><span>30</span></label><label>Horizontal scale <input type="range" min="0" max="2" step="0.1" value="1"><span>1</span></label><svg viewBox="0 0 360 210" role="img" aria-label="Rotation and scaling visualization"></svg><output aria-live="polite"></output><button type="button">Reset</button><p>What happens to area when s is zero?</p><p>Rotation preserves area; scaling multiplies area by the scale factor.</p><p class="la-note">Plot scales adapt to inputs.</p></div>
 ```
 
 ## Changing coordinates and similarity
@@ -106,7 +106,7 @@ For noisy landmarks, arrange source coordinates as rows of $D=[x_i\ y_i\ 1]$ and
 ### Interactive investigation: Landmark registration
 
 ```{=html}
-<div class="la-investigation" data-la-model="11"><label>dx <input type="range" min="-2" max="2" step="0.1" value="1"><span>1</span></label><label>dy <input type="range" min="-2" max="2" step="0.1" value="0.5"><span>0.5</span></label><svg viewBox="0 0 360 210" role="img" aria-label="Landmark registration visualization"></svg><output aria-live="polite"></output><button type="button">Reset</button><p>Does translation change distances between landmarks?</p><p class="la-note">Illustrative mathematical model; not a clinical tool. Plot scales adapt to inputs.</p></div>
+<div class="la-investigation" data-la-model="11"><label>Horizontal translation <input type="range" min="-2" max="2" step="0.1" value="1"><span>1</span></label><label>Vertical translation <input type="range" min="-2" max="2" step="0.1" value="0.5"><span>0.5</span></label><svg viewBox="0 0 360 210" role="img" aria-label="Landmark registration visualization"></svg><output aria-live="polite"></output><button type="button">Reset</button><p>Does translation change distances between landmarks?</p><p>Translation preserves pairwise distances.</p><p class="la-note">Synthetic educational model; not a clinical tool. Plot scales adapt to inputs.</p></div>
 ```
 
 ## Biomedical signal transformations

@@ -48,7 +48,7 @@ Can $(3,4,8)^T$ be represented by the three assay signatures? Explain using a co
 ### Interactive investigation: Span and independence
 
 ```{=html}
-<div class="la-investigation" data-la-model="6"><label>a <input type="range" min="-2" max="2" step="0.1" value="1"><span>1</span></label><label>b <input type="range" min="-2" max="2" step="0.1" value="1"><span>1</span></label><svg viewBox="0 0 360 210" role="img" aria-label="Span and independence visualization"></svg><output aria-live="polite"></output><button type="button">Reset</button><p>When do these vectors span the plane?</p><p class="la-note">Illustrative mathematical model; not a clinical tool. Plot scales adapt to inputs.</p></div>
+<div class="la-investigation" data-la-model="6"><label>Vector component a <input type="range" min="-2" max="2" step="0.1" value="1"><span>1</span></label><label>Vector component b <input type="range" min="-2" max="2" step="0.1" value="1"><span>1</span></label><svg viewBox="0 0 360 210" role="img" aria-label="Span and independence visualization"></svg><output aria-live="polite"></output><button type="button">Reset</button><p>When do these vectors span the plane?</p><p>The columns (1,0) and (a,b) are independent exactly when b is nonzero.</p><p class="la-note">Plot scales adapt to inputs.</p></div>
 ```
 
 ## Basis, dimension and coordinates
@@ -89,7 +89,7 @@ The same argument applied to $A^T$ gives left nullity $m-r$, since row rank equa
 ### Interactive investigation: Null space
 
 ```{=html}
-<div class="la-investigation" data-la-model="7"><label>a <input type="range" min="-3" max="3" step="0.1" value="1"><span>1</span></label><label>t <input type="range" min="-2" max="2" step="0.1" value="1"><span>1</span></label><svg viewBox="0 0 360 210" role="img" aria-label="Null space visualization"></svg><output aria-live="polite"></output><button type="button">Reset</button><p>Verify that the null vector is orthogonal to row (1,a).</p><p class="la-note">Illustrative mathematical model; not a clinical tool. Plot scales adapt to inputs.</p></div>
+<div class="la-investigation" data-la-model="7"><label>Row component a <input type="range" min="-3" max="3" step="0.1" value="1"><span>1</span></label><label>Null-space parameter t <input type="range" min="-2" max="2" step="0.1" value="1"><span>1</span></label><svg viewBox="0 0 360 210" role="img" aria-label="Null space visualization"></svg><output aria-live="polite"></output><button type="button">Reset</button><p>Verify that the null vector is orthogonal to row (1,a).</p><p>The row (1,a) has dot product zero with (-at,t).</p><p class="la-note">Plot scales adapt to inputs.</p></div>
 ```
 
 ## Affine solution sets and identifiability
@@ -114,7 +114,7 @@ Exact dependence is an algebraic property; numerical rank depends on a tolerance
 ### Interactive investigation: Numerical identifiability
 
 ```{=html}
-<div class="la-investigation" data-la-model="8"><label>s <input type="range" min="0" max="1" step="0.01" value="0.1"><span>0.1</span></label><label>tol <input type="range" min="0.01" max="0.5" step="0.01" value="0.1"><span>0.1</span></label><svg viewBox="0 0 360 210" role="img" aria-label="Numerical identifiability visualization"></svg><output aria-live="polite"></output><button type="button">Reset</button><p>Distinguish exact rank from threshold-based rank.</p><p class="la-note">Illustrative mathematical model; not a clinical tool. Plot scales adapt to inputs.</p></div>
+<div class="la-investigation" data-la-model="8"><label>Small singular value <input type="range" min="0" max="1" step="0.01" value="0.1"><span>0.1</span></label><label>Rank tolerance <input type="range" min="0.01" max="0.5" step="0.01" value="0.1"><span>0.1</span></label><svg viewBox="0 0 360 210" role="img" aria-label="Numerical identifiability visualization"></svg><output aria-live="polite"></output><button type="button">Reset</button><p>Distinguish exact rank from threshold-based rank.</p><p>Numerical rank counts singular values strictly above the tolerance.</p><p class="la-note">Plot scales adapt to inputs.</p></div>
 ```
 
 ## Biomedical workshop: conservation and signal spaces

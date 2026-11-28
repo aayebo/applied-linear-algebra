@@ -74,7 +74,7 @@ Find singular values and right singular vectors of $\begin{pmatrix}1&1\\1&1\end{
 ### Interactive investigation: Low-rank approximation
 
 ```{=html}
-<div class="la-investigation" data-la-model="19"><label>rank <input type="range" min="1" max="3" step="1" value="1"><span>1</span></label><svg viewBox="0 0 360 210" role="img" aria-label="Low-rank approximation visualization"></svg><output aria-live="polite"></output><button type="button">Reset</button><p>Compare rank 1 and rank 2 errors.</p><p class="la-note">Illustrative mathematical model; not a clinical tool. Plot scales adapt to inputs.</p></div>
+<div class="la-investigation" data-la-model="19"><label>Retained rank <input type="range" min="1" max="3" step="1" value="1"><span>1</span></label><svg viewBox="0 0 360 210" role="img" aria-label="Low-rank approximation visualization"></svg><output aria-live="polite"></output><button type="button">Reset</button><p>Compare rank 1 and rank 2 errors.</p><p>The squared error is the sum of squares of omitted singular values.</p><p class="la-note">Plot scales adapt to inputs.</p></div>
 ```
 
 ## Pseudoinverse and inverse problems
@@ -97,7 +97,7 @@ The figure uses a synthetic phantom rather than a patient scan. A rank-$k$ repre
 ### Interactive investigation: SVD image compression
 
 ```{=html}
-<div class="la-investigation" data-la-model="18"><label>rank <input type="range" min="1" max="8" step="1" value="2"><span>2</span></label><svg viewBox="0 0 360 210" role="img" aria-label="SVD image compression visualization"></svg><output aria-live="polite"></output><button type="button">Reset</button><p>Compare the reconstructed synthetic image at different ranks.</p><p class="la-note">Illustrative mathematical model; not a clinical tool. Plot scales adapt to inputs.</p></div>
+<div class="la-investigation" data-la-model="18"><label>Retained modes <input type="range" min="1" max="8" step="1" value="2"><span>2</span></label><svg viewBox="0 0 360 210" role="img" aria-label="SVD image compression visualization"></svg><output aria-live="polite"></output><button type="button">Reset</button><p>Compare the reconstructed synthetic image at different ranks.</p><p>The constant background and retained cosine modes form a synthetic low-rank image.</p><p class="la-note">Plot scales adapt to inputs.</p></div>
 ```
 
 ## Conditioning and regularization
@@ -120,7 +120,7 @@ For $A=\operatorname{diag}(1,.1)$, $b=(2,.3)^T$, compute the unregularized and r
 ### Interactive investigation: Singular-value sensitivity
 
 ```{=html}
-<div class="la-investigation" data-la-model="20"><label>s <input type="range" min="0.01" max="1" step="0.01" value="0.2"><span>0.2</span></label><label>noise <input type="range" min="0" max="0.1" step="0.01" value="0.05"><span>0.05</span></label><svg viewBox="0 0 360 210" role="img" aria-label="Singular-value sensitivity visualization"></svg><output aria-live="polite"></output><button type="button">Reset</button><p>Explain why small singular values amplify noise.</p><p class="la-note">Illustrative mathematical model; not a clinical tool. Plot scales adapt to inputs.</p></div>
+<div class="la-investigation" data-la-model="20"><label>Small singular value <input type="range" min="0.01" max="1" step="0.01" value="0.2"><span>0.2</span></label><label>Noise <input type="range" min="0" max="0.1" step="0.01" value="0.05"><span>0.05</span></label><svg viewBox="0 0 360 210" role="img" aria-label="Singular-value sensitivity visualization"></svg><output aria-live="polite"></output><button type="button">Reset</button><p>Explain why small singular values amplify noise.</p><p>Inverting a small singular value amplifies error.</p><p class="la-note">Plot scales adapt to inputs.</p></div>
 ```
 
 ## Sparse matrices and iterative methods
