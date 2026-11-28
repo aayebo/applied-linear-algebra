@@ -36,6 +36,13 @@ For vectors of the same dimension, $(\boldsymbol{x}+\boldsymbol{y})_i=x_i+y_i$ a
 
 Express $(7,1)^T$ as a linear combination of $(1,1)^T$ and $(1,-1)^T$. Solve the two component equations rather than guessing.
 
+
+### Interactive investigation: Vector addition
+
+```{=html}
+<div class="la-investigation" data-la-model="0"><label>x <input type="range" min="-3" max="3" step="0.1" value="1"><span>1</span></label><label>y <input type="range" min="-3" max="3" step="0.1" value="2"><span>2</span></label><svg viewBox="0 0 360 210" role="img" aria-label="Vector addition visualization"></svg><output aria-live="polite"></output><button type="button">Reset</button><p>When does the resultant vanish?</p><p class="la-note">Illustrative mathematical model; not a clinical tool. Plot scales adapt to inputs.</p></div>
+```
+
 ## Norms and distances
 
 The Euclidean norm is $\|\boldsymbol{x}\|_2=\sqrt{\sum_i x_i^2}$. The Manhattan norm is $\|\boldsymbol{x}\|_1=\sum_i|x_i|$, and the maximum norm is $\|\boldsymbol{x}\|_\infty=\max_i|x_i|$. A norm is nonnegative, vanishes only at zero, is absolutely homogeneous and satisfies the triangle inequality. The distance induced by a norm is $d(\boldsymbol{x},\boldsymbol{y})=\|\boldsymbol{x}-\boldsymbol{y}\|$.
@@ -78,6 +85,13 @@ To approximate $x$ by a multiple of nonzero $v$, minimize $f(t)=\|x-tv\|^2$. Dif
 
 Project $(3,4)^T$ onto $(1,1)^T$ and verify the Pythagorean identity.
 
+
+### Interactive investigation: Angles and dot products
+
+```{=html}
+<div class="la-investigation" data-la-model="1"><label>angle <input type="range" min="0" max="180" step="1" value="45"><span>45</span></label><svg viewBox="0 0 360 210" role="img" aria-label="Angles and dot products visualization"></svg><output aria-live="polite"></output><button type="button">Reset</button><p>Find the angle giving zero dot product.</p><p class="la-note">Illustrative mathematical model; not a clinical tool. Plot scales adapt to inputs.</p></div>
+```
+
 ## Cross products and three-dimensional geometry
 
 For $x,y\in\mathbb R^3$, define $x\times y=(x_2y_3-x_3y_2,x_3y_1-x_1y_3,x_1y_2-x_2y_1)^T$. Direct expansion gives $x^T(x\times y)=y^T(x\times y)=0$. Its magnitude is the area of the parallelogram spanned by $x$ and $y$, since $\|x\times y\|^2=\|x\|^2\|y\|^2-(x^Ty)^2$. The order determines orientation through the right-hand rule.
@@ -113,6 +127,13 @@ The standardized vectors are $a=(1,.5,1)^T$, $b=(.5,1,0)^T$, $c=(1,0,.5)^T$. The
 ![Standardized synthetic profiles. Equal distance from the reference need not imply equal patterns.](chapter01/figures/profiles.png){width="85%"}
 
 A similarity measure is not a clinical risk score. Feature selection, measurement uncertainty, correlations and the choice of reference affect the interpretation. Later chapters introduce covariance-aware distances and dimensionality reduction.
+
+
+### Interactive investigation: Patient profile similarity
+
+```{=html}
+<div class="la-investigation" data-la-model="2"><label>x <input type="range" min="0" max="4" step="0.1" value="2"><span>2</span></label><label>y <input type="range" min="0" max="4" step="0.1" value="1"><span>1</span></label><svg viewBox="0 0 360 210" role="img" aria-label="Patient profile similarity visualization"></svg><output aria-live="polite"></output><button type="button">Reset</button><p>Compare proportional profiles with different magnitudes.</p><p class="la-note">Illustrative mathematical model; not a clinical tool. Plot scales adapt to inputs.</p></div>
+```
 
 ## From measurements to mathematical vectors
 
@@ -976,13 +997,6 @@ Linearity gives the new coefficients $(2.0333, 0.93333)^T$. Doubling the observa
 
 Plot the observed and fitted values, report the units and discuss whether the assumptions of linearity and fixed calibration are plausible. Describe one source of measurement error that the model does not represent. No clinical inference is justified by these synthetic data.
 
-## Interactive investigation: Vector geometry
-
-Change the input and predict the result before checking the output. This is an illustrative mathematical model, not a clinical tool.
-
-```{=html}
-<div class="investigation"><label>Angle (degrees): <input type="range" min="0" max="180" step="1" value="45" oninput="let v=Number(this.value); this.parentElement.nextElementSibling.textContent=v; this.parentElement.parentElement.querySelector('output').textContent=(Math.cos(v*Math.PI/180)).toFixed(4)"></label> <span>45</span><p>Dot product of two unit vectors: <output></output></p><script>document.currentScript.parentElement.querySelector("input").dispatchEvent(new Event("input"));</script></div>
-```
 
 ## Companion programs
 
@@ -998,3 +1012,7 @@ Change the input and predict the result before checking the output. This is an i
 - [further.py](chapter01/code/further.py)
 - [qa2_extended.R](chapter01/code/qa2_extended.R)
 - [qa2_extended.py](chapter01/code/qa2_extended.py)
+
+```{=html}
+<script src="la-interactive.js"></script>
+```

@@ -1,4 +1,12 @@
+---
+title-block-style: none
+---
+
 # Welcome {.unnumbered}
+
+```{=html}
+<style>#title-block-header{display:none}</style>
+```
 
 ::: {.la-hero}
 ```{=html}

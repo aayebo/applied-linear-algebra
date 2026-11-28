@@ -16,6 +16,13 @@ The equation says that the transformation preserves the line through $v$. A nega
 
 **Worked example --- Two coupled physiological deviations.** Let $A=\begin{pmatrix}3&1\\1&3\end{pmatrix}$. Direct multiplication shows that $(1,1)^T$ has eigenvalue 4 and $(1,-1)^T$ has eigenvalue 2. The first mode represents coordinated changes; the second represents opposing changes. For $x=(5,1)^T=3(1,1)^T+2(1,-1)^T$, we obtain $Ax=(16,8)^T$. The two modes are scaled independently.
 
+
+### Interactive investigation: Eigenvector geometry
+
+```{=html}
+<div class="la-investigation" data-la-model="15"><label>x <input type="range" min="-2" max="2" step="0.1" value="1"><span>1</span></label><label>y <input type="range" min="-2" max="2" step="0.1" value="1"><span>1</span></label><svg viewBox="0 0 360 210" role="img" aria-label="Eigenvector geometry visualization"></svg><output aria-live="polite"></output><button type="button">Reset</button><p>Find nonzero vectors parallel to their images.</p><p class="la-note">Illustrative mathematical model; not a clinical tool. Plot scales adapt to inputs.</p></div>
+```
+
 ## Characteristic polynomials and multiplicity
 
 The eigenvector equation is equivalent to $(A-\lambda I)v=0$. A nonzero solution exists precisely when the coefficient matrix is singular. Thus eigenvalues are the roots of $p_A(\lambda)=\det(\lambda I-A)$. For a two-dimensional matrix, $$p_A(\lambda)=\lambda^2-\operatorname{tr}(A)\lambda+\det A.$$
@@ -90,6 +97,13 @@ A stationary distribution need not attract every initial distribution. For examp
 
 Replace the stable-to-care probability by .2 and the care-to-stable probability by .3. Find the stationary distribution and the nonunit eigenvalue.
 
+
+### Interactive investigation: Markov convergence
+
+```{=html}
+<div class="la-investigation" data-la-model="16"><label>p <input type="range" min="0.05" max="0.95" step="0.05" value="0.2"><span>0.2</span></label><label>q <input type="range" min="0.05" max="0.95" step="0.05" value="0.3"><span>0.3</span></label><svg viewBox="0 0 360 210" role="img" aria-label="Markov convergence visualization"></svg><output aria-live="polite"></output><button type="button">Reset</button><p>Vary transition probabilities and compare the limiting probability.</p><p class="la-note">Illustrative mathematical model; not a clinical tool. Plot scales adapt to inputs.</p></div>
+```
+
 ## Matrix exponentials and continuous systems
 
 Define $e^{tA}=\sum_{k=0}^\infty t^kA^k/k!$. The series converges absolutely in any matrix norm. Termwise differentiation on bounded time intervals yields $\frac{d}{dt}e^{tA}=Ae^{tA}$. Consequently $x(t)=e^{tA}x_0$ solves $x'=Ax$ with initial condition $x_0$. If $A=PDP^{-1}$, then $e^{tA}=P\operatorname{diag}(e^{t\lambda_i})P^{-1}$.
@@ -101,6 +115,13 @@ Define $e^{tA}=\sum_{k=0}^\infty t^kA^k/k!$. The series converges absolutely in 
 :::
 
 **Worked example --- Defective dynamics.** For $A=-I+N$ with $N=\begin{pmatrix}0&1\\0&0\end{pmatrix}$, $N^2=0$, hence $e^{tA}=e^{-t}(I+tN)$. Even without an eigenbasis, the system is asymptotically stable.
+
+
+### Interactive investigation: Compartment clearance
+
+```{=html}
+<div class="la-investigation" data-la-model="17"><label>k <input type="range" min="0.1" max="2" step="0.1" value="0.5"><span>0.5</span></label><svg viewBox="0 0 360 210" role="img" aria-label="Compartment clearance visualization"></svg><output aria-live="polite"></output><button type="button">Reset</button><p>Compare half-life at two clearance rates.</p><p class="la-note">Illustrative mathematical model; not a clinical tool. Plot scales adapt to inputs.</p></div>
+```
 
 ## Stability and infectious transmission
 
@@ -1102,13 +1123,6 @@ Linearity gives the new coefficients $(0.77895, 0.45263)^T$. Doubling the observ
 
 Plot the observed and fitted values, report the units and discuss whether the assumptions of linearity and fixed calibration are plausible. Describe one source of measurement error that the model does not represent. No clinical inference is justified by these synthetic data.
 
-## Interactive investigation: Dynamics
-
-Change the input and predict the result before checking the output. This is an illustrative mathematical model, not a clinical tool.
-
-```{=html}
-<div class="investigation"><label>Transition steps: <input type="range" min="0" max="30" step="1" value="5" oninput="let v=Number(this.value); this.parentElement.nextElementSibling.textContent=v; this.parentElement.parentElement.querySelector('output').textContent=(2/3+Math.pow(.7,v)/3).toFixed(4)"></label> <span>5</span><p>State 1 probability: <output></output></p><script>document.currentScript.parentElement.querySelector("input").dispatchEvent(new Event("input"));</script></div>
-```
 
 ## Companion programs
 
@@ -1126,3 +1140,7 @@ Change the input and predict the result before checking the output. This is an i
 - [second.py](chapter06/code/second.py)
 - [third.R](chapter06/code/third.R)
 - [third.py](chapter06/code/third.py)
+
+```{=html}
+<script src="la-interactive.js"></script>
+```

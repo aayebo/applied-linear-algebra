@@ -2,6 +2,7 @@ project:
   type: book
   output-dir: docs
   resources:
+  - la-interactive.js
   - chapter01/code/**
   - chapter01/data/**
   - chapter02/code/**

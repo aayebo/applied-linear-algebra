@@ -70,6 +70,13 @@ The positive singular values count the rank. The right singular vectors describe
 
 Find singular values and right singular vectors of $\begin{pmatrix}1&1\\1&1\end{pmatrix}$.
 
+
+### Interactive investigation: Low-rank approximation
+
+```{=html}
+<div class="la-investigation" data-la-model="19"><label>rank <input type="range" min="1" max="3" step="1" value="1"><span>1</span></label><svg viewBox="0 0 360 210" role="img" aria-label="Low-rank approximation visualization"></svg><output aria-live="polite"></output><button type="button">Reset</button><p>Compare rank 1 and rank 2 errors.</p><p class="la-note">Illustrative mathematical model; not a clinical tool. Plot scales adapt to inputs.</p></div>
+```
+
 ## Pseudoinverse and inverse problems
 
 For rank $r$, define $A^+=\sum_{i=1}^r \sigma_i^{-1}v_i u_i^T$. This satisfies the four Moore--Penrose identities: $AA^+A=A$, $A^+AA^+=A^+$, $(AA^+)^T=AA^+$ and $(A^+A)^T=A^+A$. They follow by multiplying the orthonormal singular vectors. The vector $A^+b$ minimizes the residual norm and, among all residual minimizers, has smallest Euclidean norm: in singular coordinates each positive mode is determined by $u_i^Tb/\sigma_i$, while null-space coordinates can be set to zero without changing the residual.
@@ -86,6 +93,13 @@ Let $A_k=\sum_{i=1}^k\sigma_i u_iv_i^T$. The Eckart--Young--Mirsky theorem state
 
 The figure uses a synthetic phantom rather than a patient scan. A rank-$k$ representation stores approximately $k(m+n+1)$ scalars instead of $mn$. Compression can erase small structures; numerical error alone cannot establish clinical adequacy.
 
+
+### Interactive investigation: SVD image compression
+
+```{=html}
+<div class="la-investigation" data-la-model="18"><label>rank <input type="range" min="1" max="8" step="1" value="2"><span>2</span></label><svg viewBox="0 0 360 210" role="img" aria-label="SVD image compression visualization"></svg><output aria-live="polite"></output><button type="button">Reset</button><p>Compare the reconstructed synthetic image at different ranks.</p><p class="la-note">Illustrative mathematical model; not a clinical tool. Plot scales adapt to inputs.</p></div>
+```
+
 ## Conditioning and regularization
 
 For nonsingular $A$, $\kappa_2(A)=\sigma_1/\sigma_n$. If only $b$ changes, $\|\delta x\|/\|x\|\le\kappa_2(A)\|\delta b\|/\|b\|$. This follows from $\delta x=A^{-1}\delta b$ and $\|b\|\le\|A\|\|x\|$. Conditioning describes the problem, not the quality of a particular algorithm. Forming normal equations squares the condition number for full column rank matrices.
@@ -101,6 +115,13 @@ Tikhonov regularization minimizes $\|Ax-b\|^2+\lambda\|x\|^2$ for $\lambda>0$. D
 ##### Guided practice 4.
 
 For $A=\operatorname{diag}(1,.1)$, $b=(2,.3)^T$, compute the unregularized and regularized solutions with $\lambda=.01$.
+
+
+### Interactive investigation: Singular-value sensitivity
+
+```{=html}
+<div class="la-investigation" data-la-model="20"><label>s <input type="range" min="0.01" max="1" step="0.01" value="0.2"><span>0.2</span></label><label>noise <input type="range" min="0" max="0.1" step="0.01" value="0.05"><span>0.05</span></label><svg viewBox="0 0 360 210" role="img" aria-label="Singular-value sensitivity visualization"></svg><output aria-live="polite"></output><button type="button">Reset</button><p>Explain why small singular values amplify noise.</p><p class="la-note">Illustrative mathematical model; not a clinical tool. Plot scales adapt to inputs.</p></div>
+```
 
 ## Sparse matrices and iterative methods
 
@@ -1148,13 +1169,6 @@ Linearity gives the new coefficients $(-4.0333, 6)^T$. Doubling the observations
 
 Plot the observed and fitted values, report the units and discuss whether the assumptions of linearity and fixed calibration are plausible. Describe one source of measurement error that the model does not represent. No clinical inference is justified by these synthetic data.
 
-## Interactive investigation: SVD
-
-Change the input and predict the result before checking the output. This is an illustrative mathematical model, not a clinical tool.
-
-```{=html}
-<div class="investigation"><label>Retained rank: <input type="range" min="1" max="3" step="1" value="2" oninput="let v=Number(this.value); this.parentElement.nextElementSibling.textContent=v; this.parentElement.parentElement.querySelector('output').textContent=(Math.sqrt([4,2,1].slice(v).reduce((a,b)=>a+b*b,0))).toFixed(4)"></label> <span>2</span><p>Frobenius reconstruction error: <output></output></p><script>document.currentScript.parentElement.querySelector("input").dispatchEvent(new Event("input"));</script></div>
-```
 
 ## Companion programs
 
@@ -1172,3 +1186,7 @@ Change the input and predict the result before checking the output. This is an i
 - [second.py](chapter07/code/second.py)
 - [third.R](chapter07/code/third.R)
 - [third.py](chapter07/code/third.py)
+
+```{=html}
+<script src="la-interactive.js"></script>
+```

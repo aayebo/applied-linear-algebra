@@ -8,3 +8,5 @@
 .la-author{margin:1.2rem 0;font-size:1.1rem;}
 .la-hero img{width:100%;height:auto;display:block;}
 .la-tagline{color:#d5efee;font-size:1rem;margin:1rem 0 0;}
+
+.la-investigation{border:1px solid #9db9bd;border-radius:10px;padding:1rem;margin:1rem 0 2rem;background:#fff;color:#123447}.la-investigation label{display:flex;align-items:center;gap:.6rem;margin:.5rem 0}.la-investigation input{flex:1;min-width:0;accent-color:#176b70}.la-investigation svg{display:block;width:100%;max-height:300px;background:white}.la-investigation output{display:block;font-weight:600;color:#176b70;margin:.7rem 0}.la-investigation button{border:1px solid #176b70;background:white;color:#176b70;border-radius:5px;padding:.3rem .8rem}.la-note{font-size:.85rem;color:#52636b}

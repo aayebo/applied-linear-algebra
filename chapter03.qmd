@@ -44,6 +44,13 @@ A span is a subspace: adding or scaling combinations produces another combinatio
 
 Can $(3,4,8)^T$ be represented by the three assay signatures? Explain using a coordinate identity rather than elimination.
 
+
+### Interactive investigation: Span and independence
+
+```{=html}
+<div class="la-investigation" data-la-model="6"><label>a <input type="range" min="-2" max="2" step="0.1" value="1"><span>1</span></label><label>b <input type="range" min="-2" max="2" step="0.1" value="1"><span>1</span></label><svg viewBox="0 0 360 210" role="img" aria-label="Span and independence visualization"></svg><output aria-live="polite"></output><button type="button">Reset</button><p>When do these vectors span the plane?</p><p class="la-note">Illustrative mathematical model; not a clinical tool. Plot scales adapt to inputs.</p></div>
+```
+
 ## Basis, dimension and coordinates
 
 A basis is an independent spanning list. Independence ensures uniqueness of coordinates, while spanning ensures existence. For example, the standard basis of $\mathbb R^3$ consists of the three coordinate unit vectors. The basis of the balance plane above consists of two vectors, so its dimension is two.
@@ -78,6 +85,13 @@ The same argument applied to $A^T$ gives left nullity $m-r$, since row rank equa
 
 ![Dimensions of the four fundamental subspaces for a matrix of size $5\times 7$ and rank 3.](chapter03/figures/dimensions.png){width="85%"}
 
+
+### Interactive investigation: Null space
+
+```{=html}
+<div class="la-investigation" data-la-model="7"><label>a <input type="range" min="-3" max="3" step="0.1" value="1"><span>1</span></label><label>t <input type="range" min="-2" max="2" step="0.1" value="1"><span>1</span></label><svg viewBox="0 0 360 210" role="img" aria-label="Null space visualization"></svg><output aria-live="polite"></output><button type="button">Reset</button><p>Verify that the null vector is orthogonal to row (1,a).</p><p class="la-note">Illustrative mathematical model; not a clinical tool. Plot scales adapt to inputs.</p></div>
+```
+
 ## Affine solution sets and identifiability
 
 If $Ax=b$ is consistent and $x_p$ is one solution, every solution is $x_p+z$ with $z\in\ker A$. Indeed, subtracting two solutions gives a homogeneous solution, and adding a homogeneous solution leaves the measurement unchanged. A linear quantity $q^Tx$ is identifiable precisely when $q^Tz=0$ for every null vector $z$. This follows by evaluating the quantity at $x_p+z$.
@@ -95,6 +109,13 @@ Suppose a synthetic study compares two groups with an intercept and both group i
 Exact dependence is an algebraic property; numerical rank depends on a tolerance and scaling. Consider $A_\epsilon=\begin{pmatrix}1&1\\0&\epsilon\end{pmatrix}$. For every nonzero $\epsilon$, the determinant is nonzero, yet recovering the second coefficient from the second measurement requires division by $\epsilon$. A measurement error of size $\delta$ changes the second coefficient by $\delta/\epsilon$. A small singular value indicates a weakly observed direction; Chapter 7 develops singular values in detail. Software rank estimates should always be accompanied by a tolerance or method and an awareness of measurement precision.
 
 ![Amplification of a fixed measurement perturbation as signatures become nearly dependent.](chapter03/figures/sensitivity.png){width="75%"}
+
+
+### Interactive investigation: Numerical identifiability
+
+```{=html}
+<div class="la-investigation" data-la-model="8"><label>s <input type="range" min="0" max="1" step="0.01" value="0.1"><span>0.1</span></label><label>tol <input type="range" min="0.01" max="0.5" step="0.01" value="0.1"><span>0.1</span></label><svg viewBox="0 0 360 210" role="img" aria-label="Numerical identifiability visualization"></svg><output aria-live="polite"></output><button type="button">Reset</button><p>Distinguish exact rank from threshold-based rank.</p><p class="la-note">Illustrative mathematical model; not a clinical tool. Plot scales adapt to inputs.</p></div>
+```
 
 ## Biomedical workshop: conservation and signal spaces
 
@@ -979,13 +1000,6 @@ Linearity gives the new coefficients $(3.3, 4.3)^T$. Doubling the observations d
 
 Plot the observed and fitted values, report the units and discuss whether the assumptions of linearity and fixed calibration are plausible. Describe one source of measurement error that the model does not represent. No clinical inference is justified by these synthetic data.
 
-## Interactive investigation: Rank
-
-Change the input and predict the result before checking the output. This is an illustrative mathematical model, not a clinical tool.
-
-```{=html}
-<div class="investigation"><label>Second singular value: <input type="range" min="0" max="2" step="1" value="1" oninput="let v=Number(this.value); this.parentElement.nextElementSibling.textContent=v; this.parentElement.parentElement.querySelector('output').textContent=(v===0?1:2).toFixed(4)"></label> <span>1</span><p>Rank of diag(2,v): <output></output></p><script>document.currentScript.parentElement.querySelector("input").dispatchEvent(new Event("input"));</script></div>
-```
 
 ## Companion programs
 
@@ -1003,3 +1017,7 @@ Change the input and predict the result before checking the output. This is an i
 - [further.py](chapter03/code/further.py)
 - [qa2_extended.R](chapter03/code/qa2_extended.R)
 - [qa2_extended.py](chapter03/code/qa2_extended.py)
+
+```{=html}
+<script src="la-interactive.js"></script>
+```

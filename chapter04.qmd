@@ -54,6 +54,13 @@ Let $B=(b_1,\ldots,b_n)$ and $C=(c_1,\ldots,c_m)$ be ordered bases. The matrix $
 
 Construct the matrix of integration $p\mapsto\int_0^t p(s)\,ds$ from $P_1$ to $P_2$.
 
+
+### Interactive investigation: Sheared coordinate grid
+
+```{=html}
+<div class="la-investigation" data-la-model="10"><label>k <input type="range" min="-2" max="2" step="0.1" value="0.5"><span>0.5</span></label><svg viewBox="0 0 360 210" role="img" aria-label="Sheared coordinate grid visualization"></svg><output aria-live="polite"></output><button type="button">Reset</button><p>Change shear and observe parallel lines.</p><p class="la-note">Illustrative mathematical model; not a clinical tool. Plot scales adapt to inputs.</p></div>
+```
+
 ## Composition and inverses
 
 If $T:U\to V$ and $S:V\to W$ are linear, then $S\circ T$ is linear and its matrix is $BA$, where $A$ represents $T$ and $B$ represents $S$ in compatible bases. The rightmost matrix acts first. A linear map is injective precisely when its kernel is zero; it is surjective precisely when its image equals the codomain. A bijective linear map has a linear inverse: applying $T$ to the proposed linear combination of preimages verifies the claim by uniqueness.
@@ -72,6 +79,13 @@ Rotation through angle $\theta$ counterclockwise has matrix $$R_\theta=\begin{pm
 
 Reflect $(2,-3)$ across the horizontal axis, then rotate it counterclockwise by $90^\circ$.
 
+
+### Interactive investigation: Rotation and scaling
+
+```{=html}
+<div class="la-investigation" data-la-model="9"><label>angle <input type="range" min="-180" max="180" step="1" value="30"><span>30</span></label><label>s <input type="range" min="0" max="2" step="0.1" value="1"><span>1</span></label><svg viewBox="0 0 360 210" role="img" aria-label="Rotation and scaling visualization"></svg><output aria-live="polite"></output><button type="button">Reset</button><p>What happens to area when s is zero?</p><p class="la-note">Illustrative mathematical model; not a clinical tool. Plot scales adapt to inputs.</p></div>
+```
+
 ## Changing coordinates and similarity
 
 If $P$ has the new basis vectors as columns in the old basis, then $x_{old}=Px_{new}$. For an endomorphism represented by $A$ in the old basis, $P^{-1}AP$ represents the same map in the new basis. Indeed, $y_{old}=APx_{new}$ and $y_{new}=P^{-1}y_{old}$. Similarity preserves rank and determinant because multiplication by invertible matrices preserves rank and determinants multiply. It also preserves the characteristic polynomial, a topic developed in Chapter 6.
@@ -87,6 +101,13 @@ An affine map has form $F(x)=Ax+b$. It preserves affine combinations whose coeff
 ![Synthetic source and target landmarks under a rigid affine map. Axes use arbitrary units.](chapter04/figures/geometry.png){width="85%"}
 
 For noisy landmarks, arrange source coordinates as rows of $D=[x_i\ y_i\ 1]$ and target coordinates as rows of $Y$. Estimate $B$ by minimizing $\|DB-Y\|_F^2$. A unique least-squares solution requires rank three for $D$, meaning the source landmarks are not all collinear. Chapter 5 develops the least-squares theory. Registration of actual medical images also requires image interpolation, physical coordinate metadata and validation; this example is only a landmark model.
+
+
+### Interactive investigation: Landmark registration
+
+```{=html}
+<div class="la-investigation" data-la-model="11"><label>dx <input type="range" min="-2" max="2" step="0.1" value="1"><span>1</span></label><label>dy <input type="range" min="-2" max="2" step="0.1" value="0.5"><span>0.5</span></label><svg viewBox="0 0 360 210" role="img" aria-label="Landmark registration visualization"></svg><output aria-live="polite"></output><button type="button">Reset</button><p>Does translation change distances between landmarks?</p><p class="la-note">Illustrative mathematical model; not a clinical tool. Plot scales adapt to inputs.</p></div>
+```
 
 ## Biomedical signal transformations
 
@@ -1122,13 +1143,6 @@ Linearity gives the new coefficients $(2.0167, 2.95)^T$. Doubling the observatio
 
 Plot the observed and fitted values, report the units and discuss whether the assumptions of linearity and fixed calibration are plausible. Describe one source of measurement error that the model does not represent. No clinical inference is justified by these synthetic data.
 
-## Interactive investigation: Rotation
-
-Change the input and predict the result before checking the output. This is an illustrative mathematical model, not a clinical tool.
-
-```{=html}
-<div class="investigation"><label>Angle (degrees): <input type="range" min="0" max="360" step="1" value="45" oninput="let v=Number(this.value); this.parentElement.nextElementSibling.textContent=v; this.parentElement.parentElement.querySelector('output').textContent=(Math.cos(v*Math.PI/180)).toFixed(4)"></label> <span>45</span><p>First coordinate of rotated (1,0): <output></output></p><script>document.currentScript.parentElement.querySelector("input").dispatchEvent(new Event("input"));</script></div>
-```
 
 ## Companion programs
 
@@ -1146,3 +1160,7 @@ Change the input and predict the result before checking the output. This is an i
 - [pass5.py](chapter04/code/pass5.py)
 - [qa2_extended.R](chapter04/code/qa2_extended.R)
 - [qa2_extended.py](chapter04/code/qa2_extended.py)
+
+```{=html}
+<script src="la-interactive.js"></script>
+```
