@@ -1,19 +1,48 @@
-# Applied Linear Algebra Using R and Python {.unnumbered}
+# Welcome {.unnumbered}
 
-::: {.cover}
-**APPLIED MATHEMATICS USING R AND PYTHON · VOLUME V**
+::: {.la-hero}
+```{=html}
+<div class="la-series">APPLIED MATHEMATICS USING R AND PYTHON · VOLUME V</div>
+<div class="la-cover-title">Applied Linear Algebra</div>
+<div class="la-cover-subtitle">Using R and Python</div>
+<p class="la-author">Abraham Ayebo</p>
+```
 
-## Applied Linear Algebra
+![](images/linear-algebra-cover.svg){fig-alt="A transformed coordinate lattice, principal direction vectors and a stylized biomedical signal on a navy background"}
 
-### Using R and Python
-
-Abraham Ayebo
-
-Mathematical reasoning, computational exploration, and real-world modeling.
-
-![](chapter08/figures/pca.png)
+```{=html}
+<p class="la-tagline">Mathematical reasoning, computational exploration, and real-world modeling.</p>
+```
 :::
 
-This review edition connects linear algebra with synthetic health and biomedical applications. All examples are educational, not clinical decision tools. Copyright and licensing terms await author confirmation.
+## Welcome to Volume V
 
-Use the chapter navigation to explore the book. R and Python programs are provided in the companion folders. The instructor manual is not included.
+Linear algebra provides a mathematical language for understanding complex systems, from medical images and laboratory measurements to biological networks and predictive models. This book develops the theory alongside computational exploration in R and Python, with an emphasis on health and biomedical applications.
+
+[Begin Chapter 1](chapter01.qmd){.btn .btn-primary}
+
+## Explore the textbook
+
+- [Vectors, geometry and mathematical modeling](chapter01.qmd)
+- [Matrices and systems of linear equations](chapter02.qmd)
+- [Vector spaces, basis, dimension and rank](chapter03.qmd)
+- [Linear transformations and matrix representations](chapter04.qmd)
+- [Orthogonality, projections and least squares](chapter05.qmd)
+- [Eigenvalues, eigenvectors and dynamical systems](chapter06.qmd)
+- [Matrix decompositions and computational linear algebra](chapter07.qmd)
+- [Biostatistics, biomedical data science and machine learning](chapter08.qmd)
+
+## Computational resources
+
+Start with [Appendix A: R](appendixA.qmd) or [Appendix B: Python](appendixB.qmd). The chapters contain worked examples, guided practice, computational laboratories and interactive investigations.
+
+## Companion volumes
+
+- [Volume I — Applied Precalculus Using R and Python](https://aayebo.github.io/applied-precalculus/)
+- [Volume II — Applied Calculus Using R and Python](https://aayebo.github.io/applied-calculus/)
+- [Volume III — Applied Multivariate Calculus Using R and Python](https://aayebo.github.io/applied-multivariate-calculus/)
+- Volume IV — Applied Differential Equations Using R and Python
+
+## About this edition
+
+This review edition uses synthetic biomedical data for educational purposes, not clinical decision-making. Copyright and licensing terms await author confirmation. The instructor manual is distributed separately.
