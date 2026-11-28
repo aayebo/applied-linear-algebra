@@ -1,0 +1,982 @@
+# Introduction to R for Applied Linear Algebra
+
+## Getting started with R
+
+**Learning objective.** Use R as a calculator and RStudio as an optional editor. Install R from CRAN, then optionally install RStudio Desktop. Create a project folder and save scripts with the .R extension. Run selected lines in the console or use source() to execute a saved script. The console prints results; assignment stores objects. Comments begin with a hash. R is case sensitive.
+
+**Worked example --- Computational investigation.**
+
+    dose <- 12
+    weight <- 60
+    ratio <- dose / weight
+    print(ratio)
+    # 0.2
+    sessionInfo()
+
+The ratio is a synthetic measurement per unit mass, not a dosing recommendation. Record the R version and package versions when reporting results.
+
+##### Guided practice.
+
+Change weight to 80 and recompute the ratio.
+
+##### Check your understanding.
+
+Explain the dimensions, units, or assumptions of the calculation before interpreting its output. Record the command and its result in your own script.
+
+## Objects, types and arithmetic
+
+**Learning objective.** Numeric vectors store measurements; integer vectors can store counts; logical vectors represent conditions; character vectors store labels. Use parentheses to control precedence. NA represents a missing value, not zero. A vector has one atomic type, so mixing text and numbers coerces the numbers to text.
+
+**Worked example --- Computational investigation.**
+
+    x <- c(110, 125, NA, 140)
+    class(x)
+    is.na(x)
+    mean(x, na.rm = TRUE)
+    # 125
+    sum(x > 120, na.rm = TRUE)
+    # 2
+
+Removing missing observations changes the denominator. Report how many measurements were available, and do not interpret an omitted value as a normal result.
+
+##### Guided practice.
+
+Compute the mean after replacing NA with 100.
+
+##### Check your understanding.
+
+Explain the dimensions, units, or assumptions of the calculation before interpreting its output. Record the command and its result in your own script.
+
+## Vectors and indexing
+
+**Learning objective.** R indexes from one. Positive indices select entries, negative indices omit entries, and logical indices select observations meeting a condition. Vector arithmetic is componentwise. Recycling can silently repeat shorter vectors, so check lengths before combining patient measurements.
+
+**Worked example --- Computational investigation.**
+
+    a <- c(2, 4, 6)
+    b <- c(1, 3, 5)
+    a + b
+    # 3 7 11
+    sum(a*b)
+    # 44
+    sqrt(sum(a^2))
+    # sqrt(56)
+    a[a > 3]
+    # 4 6
+
+The dot product combines corresponding entries. The Euclidean norm measures length in the chosen units. Standardize heterogeneous features before using distance as a patient similarity measure.
+
+##### Guided practice.
+
+Compute the Euclidean distance between a and b.
+
+##### Check your understanding.
+
+Explain the dimensions, units, or assumptions of the calculation before interpreting its output. Record the command and its result in your own script.
+
+## Matrices and matrix multiplication
+
+**Learning objective.** A matrix has rows and columns. R fills matrices column by column unless byrow is TRUE. The operator \* multiplies entries, whereas %\*% performs matrix multiplication. Use drop=FALSE when a selected row or column must remain a matrix.
+
+**Worked example --- Computational investigation.**
+
+    A <- matrix(c(2,1,1,3), 2, byrow=TRUE)
+    x <- c(4,2)
+    A %*% x
+    # 10 10
+    t(A)
+    dim(A)
+    A[,1,drop=FALSE]
+    crossprod(A)
+    # rows: 5 5; 5 10
+
+Rows can represent measurement channels and columns latent quantities. The matrix product predicts measured values. Crossprod computes a transpose product without explicitly constructing the transpose.
+
+##### Guided practice.
+
+Find A %\*% c(1,2).
+
+##### Check your understanding.
+
+Explain the dimensions, units, or assumptions of the calculation before interpreting its output. Record the command and its result in your own script.
+
+## Linear systems and numerical accuracy
+
+**Learning objective.** Use solve(A,b) for a square nonsingular system rather than forming an explicit inverse. The residual b-Ax measures agreement with the equations, but a small residual alone does not guarantee a small solution error for an ill-conditioned matrix.
+
+**Worked example --- Computational investigation.**
+
+    A <- matrix(c(2,1,1,3),2)
+    b <- c(10,10)
+    x <- solve(A,b)
+    print(x)
+    # 4 2
+    sqrt(sum((b-A%*%x)^2))
+    kappa(A, exact=TRUE)
+
+The condition number measures sensitivity to perturbations in the Euclidean norm when exact=TRUE. A singular system requires a different method, such as rank-revealing decomposition.
+
+##### Guided practice.
+
+Solve the same system with b=c(4,7).
+
+##### Check your understanding.
+
+Explain the dimensions, units, or assumptions of the calculation before interpreting its output. Record the command and its result in your own script.
+
+## Rank, span and transformations
+
+**Learning objective.** The rank is the number of independent directions represented by a matrix. Numerical rank depends on a tolerance. Singular values provide a transparent way to assess near dependence. A transformation maps an input vector to an output vector by multiplication.
+
+**Worked example --- Computational investigation.**
+
+    X <- cbind(c(1,2,3), c(2,4,6))
+    s <- svd(X)$d
+    sum(s > max(dim(X))*max(s)*.Machine$double.eps)
+    # 1
+    T <- matrix(c(0,1,-1,0),2)
+    T %*% c(2,1)
+    # -1 2
+
+The second measurement column is redundant. The rotation preserves Euclidean length. A rank-deficient regression design cannot uniquely identify every coefficient.
+
+##### Guided practice.
+
+Add c(0,1,0) as a third column and find the rank.
+
+##### Check your understanding.
+
+Explain the dimensions, units, or assumptions of the calculation before interpreting its output. Record the command and its result in your own script.
+
+## Projections and least squares
+
+**Learning objective.** A projection onto a nonzero vector u is u times the scalar inner product with u divided by its squared norm. For a full-column-rank design, QR solves least squares without squaring the condition number through normal equations.
+
+**Worked example --- Computational investigation.**
+
+    u <- c(1,1,1)
+    y <- c(2,4,9)
+    p <- u * sum(u*y)/sum(u^2)
+    # 5 5 5
+    X <- cbind(1,c(0,1,2))
+    b <- qr.solve(X,y)
+    # 1.5 3.5
+    r <- y-X%*%b
+    crossprod(X,r)
+
+The residual is orthogonal to the design columns up to rounding error. Here the fitted slope represents change in a synthetic measurement per time unit.
+
+##### Guided practice.
+
+Compute the residual sum of squares.
+
+##### Check your understanding.
+
+Explain the dimensions, units, or assumptions of the calculation before interpreting its output. Record the command and its result in your own script.
+
+## Eigenvalues and discrete dynamics
+
+**Learning objective.** Eigenvectors identify directions preserved up to scaling by a linear transformation. For real symmetric matrices, use eigen(A,symmetric=TRUE). Eigenvector signs are arbitrary. For column-stochastic transition matrices, update a probability column by P times x.
+
+**Worked example --- Computational investigation.**
+
+    A <- matrix(c(2,1,1,2),2)
+    e <- eigen(A,symmetric=TRUE)
+    e$values
+    # 3 1
+    P <- matrix(c(.9,.1,.2,.8),2)
+    x <- c(1,0)
+    for(i in 1:10) x <- drop(P%*%x)
+    print(x)
+    # approximately .6761 .3239
+
+The probabilities sum to one at every step. This synthetic two-state model approaches a stationary distribution of (2/3,1/3); it is not an estimated clinical transition model.
+
+##### Guided practice.
+
+Compute the distribution after two steps.
+
+##### Check your understanding.
+
+Explain the dimensions, units, or assumptions of the calculation before interpreting its output. Record the command and its result in your own script.
+
+## Matrix factorizations
+
+**Learning objective.** Cholesky factorization applies to symmetric positive definite matrices; R returns an upper triangular factor R with A=transpose(R) times R. QR and SVD apply to rectangular matrices. Singular values quantify the strength of orthogonal directions.
+
+**Worked example --- Computational investigation.**
+
+    A <- matrix(c(4,2,2,3),2)
+    R <- chol(A)
+    crossprod(R)
+    X <- matrix(c(3,0,0,1,0,0),3)
+    s <- svd(X)
+    s$d
+    # sqrt(10), 0
+    X1 <- s$d[1]*tcrossprod(s$u[,1],s$v[,1])
+    sum((X-X1)^2)
+
+The example matrix has proportional columns and rank one. The reconstruction error is zero up to floating-point rounding. SVD supports compression of synthetic biomedical signals.
+
+##### Guided practice.
+
+Use diag(c(3,1)) instead and compute rank-one squared reconstruction error.
+
+##### Check your understanding.
+
+Explain the dimensions, units, or assumptions of the calculation before interpreting its output. Record the command and its result in your own script.
+
+## Biomedical data frames and files
+
+**Learning objective.** A data frame permits different column types. Each row should represent a clearly defined observational unit. Use a data dictionary and distinguish patient identifiers from predictors. Never put identifiable clinical records into public repositories.
+
+**Worked example --- Computational investigation.**
+
+    d <- data.frame(id=1:4, marker=c(2,4,6,8),
+                    outcome=c(0,0,1,1))
+    write.csv(d,"synthetic.csv",row.names=FALSE)
+    d2 <- read.csv("synthetic.csv")
+    stopifnot(!anyDuplicated(d2$id))
+    str(d2)
+    aggregate(marker~outcome,d2,mean)
+    # group means 3 and 7
+
+The file is created locally in the working directory. Inspect types and missing values after importing; identifiers are not meaningful numerical predictors.
+
+##### Guided practice.
+
+Calculate the overall marker mean.
+
+##### Check your understanding.
+
+Explain the dimensions, units, or assumptions of the calculation before interpreting its output. Record the command and its result in your own script.
+
+## Scientific visualization
+
+**Learning objective.** Use axis labels with units, clear legends and white backgrounds. A scatterplot displays paired measurements; a line plot is appropriate for ordered time observations. Avoid connecting unrelated patients as though they formed a trajectory.
+
+**Worked example --- Computational investigation.**
+
+    time <- 0:4
+    marker <- c(8,5,3,2,1)
+    pdf("trajectory.pdf",width=6,height=4)
+    plot(time,marker,type="b",pch=19,
+         col="#176B70",xlab="Time (days)",
+         ylab="Synthetic marker (units)",
+         las=1,bty="l")
+    dev.off()
+
+The plot shows a synthetic decreasing trajectory. It does not establish a treatment effect. Save the figure from code to ensure reproducibility.
+
+##### Guided practice.
+
+Change the plot to points only.
+
+##### Check your understanding.
+
+Explain the dimensions, units, or assumptions of the calculation before interpreting its output. Record the command and its result in your own script.
+
+## Statistical learning and prediction
+
+**Learning objective.** Fit preprocessing parameters using training observations only. Apply those same parameters to held-out observations. PCA is unsupervised; logistic regression models binary outcome probabilities. Neither alone establishes clinical usefulness.
+
+**Worked example --- Computational investigation.**
+
+    X <- cbind(c(1,2,3,4,5,6),c(2,1,4,3,6,5))
+    train <- 1:4
+    mu <- colMeans(X[train,])
+    s <- apply(X[train,],2,sd)
+    Z <- scale(X,center=mu,scale=s)
+    p <- prcomp(Z[train,],center=FALSE,scale.=FALSE)
+    Z[5:6,]%*%p$rotation
+    # held-out PC scores
+
+The held-out rows do not determine the means, scales or principal directions. Signs of principal scores can vary across implementations. In real studies split by patient rather than by repeated measurement.
+
+##### Guided practice.
+
+Explain why scaling the full dataset first is inappropriate.
+
+##### Check your understanding.
+
+Explain the dimensions, units, or assumptions of the calculation before interpreting its output. Record the command and its result in your own script.
+
+## Functions and reproducibility
+
+**Learning objective.** Functions make repeated computations explicit. Validate inputs with stopifnot. Set a random seed before simulation, record dependencies and save scripts rather than relying on console history. Use relative paths inside a project folder.
+
+**Worked example --- Computational investigation.**
+
+    rmse <- function(y,p) {
+      stopifnot(length(y)==length(p),length(y)>0,
+                all(is.finite(y)),all(is.finite(p)))
+      sqrt(mean((y-p)^2))
+    }
+    rmse(c(2,4),c(1,5))
+    # 1
+    set.seed(101)
+    rnorm(5)
+    sessionInfo()
+
+RMSE has the units of the response. The seed controls the random stream in a given R setup; it does not guarantee matching random numbers in Python.
+
+##### Guided practice.
+
+Evaluate rmse(c(1,3),c(1,1)).
+
+##### Check your understanding.
+
+Explain the dimensions, units, or assumptions of the calculation before interpreting its output. Record the command and its result in your own script.
+
+## Integrated biomedical project
+
+**Learning objective.** Construct a reproducible synthetic biomarker study. Generate two correlated predictors and a continuous outcome. Split the data before estimating any preprocessing parameters. Fit least squares on the training cohort and evaluate held-out predictions.
+
+**Worked example --- Computational investigation.**
+
+    set.seed(120)
+    n <- 100
+    a <- rnorm(n)
+    b <- .7*a+rnorm(n,sd=.5)
+    y <- 2+3*a-b+rnorm(n)
+    X <- cbind(1,a,b)
+    tr <- 1:75; te <- 76:100
+    coef <- qr.solve(X[tr,],y[tr])
+    pred <- drop(X[te,]%*%coef)
+    sqrt(mean((y[te]-pred)^2))
+
+The coefficients estimate a known simulated mechanism. Compare them with (2,3,-1), but expect sampling variation. Report the test RMSE and a residual plot; do not describe this as clinical validation.
+
+##### Guided practice.
+
+Repeat with b=a exactly. Explain what happens.
+
+##### Check your understanding.
+
+Explain the dimensions, units, or assumptions of the calculation before interpreting its output. Record the command and its result in your own script.
+
+## Command reference and cumulative practice
+
+**Learning objective.** Use length and dim to inspect shape; c and matrix to construct objects; t and crossprod for transpose products; solve and qr.solve for systems; eigen, chol, qr and svd for decompositions; read.csv and write.csv for files; plot and pdf for figures. Consult help with ? followed by a function name.
+
+**Worked example --- Computational investigation.**
+
+    A <- matrix(c(2,1,1,2),2)
+    stopifnot(isSymmetric(A))
+    stopifnot(all(eigen(A,symmetric=TRUE)$values>0))
+    stopifnot(isTRUE(all.equal(crossprod(chol(A)),A)))
+    # no output means all checks passed
+
+Use checks as executable documentation. A successful check verifies only the stated property, not every aspect of the analysis.
+
+##### Guided practice.
+
+Find the determinant, trace and condition number of A.
+
+##### Check your understanding.
+
+Explain the dimensions, units, or assumptions of the calculation before interpreting its output. Record the command and its result in your own script.
+
+## A first reproducible project
+
+Create a folder containing code, data and figures. Open it as an RStudio project if desired. Run commands one at a time in the console, then save the commands in a script. Install packages once, load them in each session. The official installation guide is available at <https://cran.r-project.org/doc/manuals/r-release/R-admin.html>.
+
+**Worked example --- Step-by-step computational tutorial.**
+
+    # Run once if needed: install.packages("ggplot2")
+    # Run in each session when needed: library(ggplot2)
+    getwd()
+    R.version.string
+    sessionInfo()
+    x <- 12
+    mass <- 80
+    print(x / mass)
+    stopifnot(abs(x/mass - 0.15) < 1e-12)
+
+**Expected output and interpretation.** The ratio is 0.15. The working directory and version output depend on your computer.
+
+##### Try it yourself.
+
+Change mass to 60 and predict the output before running the script.
+
+##### Solution.
+
+0.2. Check that the denominator is nonzero.
+
+## Types, missing values and logical selection
+
+A missing measurement is not a zero measurement. Use is.na to locate missing entries. Logical indexing selects a subset; the ampersand combines conditions entry by entry. The mean with na.rm uses only available observations.
+
+**Worked example --- Step-by-step computational tutorial.**
+
+    pressure <- c(110, NA, 130, 140)
+    print(is.na(pressure))
+    print(mean(pressure, na.rm=TRUE))
+    keep <- !is.na(pressure) & pressure >= 125
+    print(pressure[keep])
+    print(sum(!is.na(pressure)))
+
+**Expected output and interpretation.** The available-case mean is 126.6667; the selected values are 130 and 140. Three measurements are observed.
+
+##### Try it yourself.
+
+Replace the missing entry with 120 and calculate the new mean.
+
+##### Solution.
+
+125; this is an arithmetic demonstration, not a recommended imputation rule.
+
+## Vector geometry and scaling
+
+A distance between patients depends on units. A difference of 10 pressure units and one marker unit contributes 101 to squared Euclidean distance. Dividing each difference by a reference scale makes the contributions comparable. Use scales estimated from training observations when predicting new outcomes.
+
+**Worked example --- Step-by-step computational tutorial.**
+
+    a <- c(120, 3)
+    b <- c(130, 4)
+    d <- b-a
+    print(sum(d^2))
+    scales <- c(10, 1)
+    print(sqrt(sum((d/scales)^2)))
+    print(sum(a*b))
+
+**Expected output and interpretation.** The raw squared distance is 101; the scaled distance is the square root of 2.
+
+##### Try it yourself.
+
+Use scales 20 and 1. What is the new squared distance?
+
+##### Solution.
+
+1.25. Larger reference scales reduce the contribution of a feature.
+
+## Matrix shapes and indexing
+
+A matrix with four patients and two features has shape 4 by 2. Multiplication by a two-entry coefficient vector produces four predictions. Selecting a column normally drops its matrix dimension. Preserve the dimension when another matrix operation requires it.
+
+**Worked example --- Step-by-step computational tutorial.**
+
+    X <- matrix(c(1,2,1,3,1,4,1,5),
+                ncol=2, byrow=TRUE)
+    beta <- c(10,2)
+    print(dim(X))
+    print(X %*% beta)
+    print(dim(X[,2,drop=FALSE]))
+    print(crossprod(X))
+
+**Expected output and interpretation.** Predictions are 14, 16, 18, 20. The transpose product has rows (4,14) and (14,54).
+
+##### Try it yourself.
+
+Find the prediction for a feature value of 6.
+
+##### Solution.
+
+22\. The intercept column must remain one.
+
+## Solving and checking a system
+
+For a nonsingular square matrix, solve computes a solution directly. A residual check tests the equations. A condition number describes how sensitive the solution may be to perturbations. These checks answer different questions.
+
+**Worked example --- Step-by-step computational tutorial.**
+
+    A <- matrix(c(2,1,1,3),2,byrow=TRUE)
+    b <- c(10,10)
+    x <- solve(A,b)
+    print(x)
+    print(b-A%*%x)
+    print(kappa(A,exact=TRUE))
+    stopifnot(max(abs(b-A%*%x)) < 1e-10)
+
+**Expected output and interpretation.** The solution is (4,2); the residual is zero to numerical precision.
+
+##### Try it yourself.
+
+Change b to (5,5). Solve and verify.
+
+##### Solution.
+
+(2,1). The system is linear in its right-hand side.
+
+## Rank and redundant biomarkers
+
+A duplicated measurement column does not add a new independent direction. Inspect singular values before fitting a regression. The numerical rank is the number of singular values exceeding a chosen tolerance.
+
+**Worked example --- Step-by-step computational tutorial.**
+
+    X <- cbind(c(1,2,3),c(2,4,6),c(1,0,1))
+    s <- svd(X)$d
+    tol <- max(dim(X))*max(s)*.Machine$double.eps
+    print(s)
+    print(sum(s>tol))
+    print(X %*% c(2,-1,0))
+
+**Expected output and interpretation.** Rank is two; the displayed coefficient vector belongs to the null space.
+
+##### Try it yourself.
+
+Remove the second column and calculate rank again.
+
+##### Solution.
+
+Rank remains two. The remaining columns are independent.
+
+## Projection and regression diagnostics
+
+Least squares finds the closest vector in the column space of the design. Its residual is orthogonal to each design column. An intercept is included explicitly in the matrix calculation and implicitly in the default lm formula.
+
+**Worked example --- Step-by-step computational tutorial.**
+
+    time <- 0:3
+    y <- c(8,6,5,3)
+    X <- cbind(1,time)
+    b <- qr.solve(X,y)
+    r <- y-X%*%b
+    print(b)
+    print(crossprod(X,r))
+    print(sum(r^2))
+    print(coef(lm(y~time)))
+
+**Expected output and interpretation.** The coefficients are 7.9 and -1.6; the residual sum of squares is 0.2.
+
+##### Try it yourself.
+
+Predict the response at time 4.
+
+##### Solution.
+
+1.5; extrapolation outside the observed time range requires caution.
+
+::: center
+![image](appendixA/figures/regression.png){width=".68\\textwidth"}
+:::
+
+## Eigenvectors and state transitions
+
+A column-stochastic matrix maps a probability column to another probability column. Each column sums to one. Iteration illustrates convergence in this particular two-state model; not every stochastic matrix converges.
+
+**Worked example --- Step-by-step computational tutorial.**
+
+    P <- matrix(c(.9,.1,.2,.8),2)
+    x <- c(1,0)
+    history <- matrix(NA_real_,2,11)
+    history[,1] <- x
+    for (k in 1:10) history[,k+1] <- P%*%history[,k]
+    print(history[,3])
+    print(colSums(history))
+    print(eigen(P)$values)
+
+**Expected output and interpretation.** After two steps the distribution is (0.83,0.17). Eigenvalues are 1 and 0.7.
+
+##### Try it yourself.
+
+Start at (0,1) and calculate the next state.
+
+##### Solution.
+
+(0.2,0.8).
+
+::: center
+![image](appendixA/figures/transition.png){width=".68\\textwidth"}
+:::
+
+## SVD and low-rank approximation
+
+The singular value decomposition expresses a matrix as a sum of rank-one terms. Retaining the largest singular value minimizes the Frobenius reconstruction error among rank-one matrices. This example has a diagonal matrix so the calculation is transparent.
+
+**Worked example --- Step-by-step computational tutorial.**
+
+    A <- diag(c(5,2,1))
+    s <- svd(A)
+    B <- s$d[1]*tcrossprod(s$u[,1],s$v[,1])
+    print(B)
+    print(sum((A-B)^2))
+    print(sum(s$d[1]^2)/sum(s$d^2))
+
+**Expected output and interpretation.** Squared reconstruction error is 5; retained squared singular-value fraction is 25/30.
+
+##### Try it yourself.
+
+Retain two terms instead. What is the squared error?
+
+##### Solution.
+
+1\. The omitted singular value is 1.
+
+## Importing and checking a clinical-style table
+
+The supplied CSV contains four entirely synthetic patient records. Run from the project root. Check names, types, duplicate identifiers and missing entries before computing summaries. Exclude identifiers from numerical models.
+
+**Worked example --- Step-by-step computational tutorial.**
+
+    d <- read.csv("data/biomarkers.csv")
+    str(d)
+    print(colSums(is.na(d)))
+    stopifnot(!anyDuplicated(d$id))
+    X <- as.matrix(d[c("pressure","marker","duplicate")])
+    print(colMeans(X))
+    print(qr(scale(X,scale=FALSE))$rank)
+
+**Expected output and interpretation.** Column means are 125, 3.5 and 7. Centered rank is one because all three columns are proportional after centering.
+
+##### Try it yourself.
+
+Remove duplicate and check the centered rank.
+
+##### Solution.
+
+Still one; pressure and marker are also perfectly correlated in this toy table.
+
+## Visualization and export
+
+A plot should communicate the observational unit, variable and units. Use a scatterplot for distinct patients. Save the plot to a file by opening a graphics device and closing it with dev.off. The output directory must exist.
+
+**Worked example --- Step-by-step computational tutorial.**
+
+    d <- read.csv("data/biomarkers.csv")
+    dir.create("figures",showWarnings=FALSE)
+    pdf("figures/marker_scatter_R.pdf",width=6,height=4)
+    plot(d$marker,d$pressure,pch=19,col="#176B70",
+         xlab="Synthetic marker (units)",
+         ylab="Pressure (mmHg)")
+    abline(lm(pressure~marker,data=d),col="#123447")
+    dev.off()
+
+**Expected output and interpretation.** The four points lie on the line pressure = 90 + 10 times marker.
+
+##### Try it yourself.
+
+Explain why this plot does not establish a causal relationship.
+
+##### Solution.
+
+The table is synthetic and has no randomized intervention or causal identification design.
+
+::: center
+![image](appendixA/figures/scatter.png){width=".68\\textwidth"}
+:::
+
+## Training-only preprocessing and PCA
+
+A fitted preprocessing transformation must be reused unchanged for new observations. Centering test data by its own mean changes the coordinate system. The PCA rotation is estimated from the training matrix.
+
+**Worked example --- Step-by-step computational tutorial.**
+
+    X <- rbind(c(1,2),c(2,1),c(3,4),c(4,3))
+    fit <- prcomp(X,center=TRUE,scale.=TRUE)
+    new <- matrix(c(5,6),nrow=1)
+    print(fit$center)
+    print(fit$scale)
+    print(predict(fit,newdata=new))
+    print(sum(fit$sdev^2))
+
+**Expected output and interpretation.** Training means are (2.5,2.5), both scales are sqrt(5/3), and total standardized variance is two. Component signs can differ.
+
+##### Try it yourself.
+
+Why should new not be appended to X before fitting PCA?
+
+##### Solution.
+
+It would allow held-out observations to influence the learned representation.
+
+## Functions, errors and debugging
+
+Functions should check the shape and validity of their inputs. A clear error message is preferable to a silent recycling error. Use traceback after an unexpected error and help to inspect arguments.
+
+**Worked example --- Step-by-step computational tutorial.**
+
+    distance <- function(a,b) {
+      stopifnot(is.numeric(a),is.numeric(b),
+                length(a)==length(b),
+                all(is.finite(c(a,b))))
+      sqrt(sum((a-b)^2))
+    }
+    print(distance(c(1,2),c(4,6)))
+    # Deliberate error: uncomment to investigate
+    # distance(c(1,2),c(4,6,8))
+
+**Expected output and interpretation.** The distance is 5. Unequal vector lengths trigger an error rather than recycling.
+
+##### Try it yourself.
+
+Add a check that vectors are not empty.
+
+##### Solution.
+
+Add length(a)\>0 to stopifnot.
+
+## Integrated training and test workflow
+
+Use the first four synthetic observations for training and the final two for testing. This deterministic example isolates the mechanics of prediction. Real studies need representative partitions, sufficient sample sizes and uncertainty analysis.
+
+**Worked example --- Step-by-step computational tutorial.**
+
+    x <- 1:6
+    y <- c(4,6,8,10,12,15)
+    train <- 1:4
+    test <- 5:6
+    X <- cbind(1,x)
+    b <- qr.solve(X[train,],y[train])
+    p <- X[test,]%*%b
+    print(b)
+    print(p)
+    print(sqrt(mean((y[test]-p)^2)))
+
+**Expected output and interpretation.** The coefficients are (2,2), predictions are 12 and 14, and test RMSE is sqrt(0.5).
+
+##### Try it yourself.
+
+Calculate the test mean absolute error.
+
+##### Solution.
+
+0.5 response units.
+
+## Chapter-by-chapter computational checklist
+
+Use the following cumulative exercise to connect matrix operations, rank, least squares and SVD. Check every dimension and explain every output. Do not interpret synthetic calculations as clinical evidence.
+
+**Worked example --- Step-by-step computational tutorial.**
+
+    X <- cbind(1,c(0,1,2),c(0,2,4))
+    y <- c(2,4,6)
+    print(qr(X)$rank)
+    Z <- X[,1:2]
+    b <- qr.solve(Z,y)
+    print(b)
+    print(sum((y-Z%*%b)^2))
+    print(svd(X)$d)
+
+**Expected output and interpretation.** The original rank is two. The reduced coefficients are (2,2), with zero residual to numerical precision.
+
+##### Try it yourself.
+
+Give a nonzero vector in the null space of X.
+
+##### Solution.
+
+(0,2,-1). Multiplication by X gives the zero vector.
+
+## Guided practice answers
+
+1.  0.15.
+
+2.  118.75; this replacement is only an arithmetic exercise.
+
+3.  sqrt(3).
+
+4.  (4,7).
+
+5.  (1,2).
+
+6.  2\.
+
+7.  1.5.
+
+8.  (.83,.17).
+
+9.  1\.
+
+10. 5\.
+
+11. Use type=\"p\".
+
+12. It leaks information from held-out observations into model development.
+
+13. sqrt(2).
+
+14. The design becomes rank deficient; qr.solve cannot identify unique coefficients. Remove a redundant column or use an explicitly defined regularized estimator.
+
+15. 3, 4, and 3 respectively (use kappa(A,exact=TRUE)).
+
+## Reproducible biomedical computing: further tutorials
+
+### Checking array shapes and patient alignment
+
+A patient identifier is not a numerical predictor. Align records by identifier before subtracting paired measurements. In this example the follow-up records arrive in reverse order. The correct changes are 2 and -1; subtracting by row position instead gives 9 and -8.
+
+    ids <- c(101,102)
+    b <- c(10,18)
+    f <- c(17,12)
+    print(f[match(ids,c(102,101))]-b)
+
+##### Guided practice.
+
+Change follow-up for patient 102 to 20.
+
+##### Solution.
+
+The changes become 2 and 2.
+
+##### Interpretation.
+
+Explain which quantities are fitted, which are supplied, and what numerical check would detect a mistake. Record the result in a reproducible script.
+
+### Testing matrix identities
+
+A numerical test should use a tolerance rather than exact equality. For a rotation through 30 degrees, the transpose is the inverse because the columns are orthonormal. The determinant is one. This is a model of a rigid coordinate rotation, not a patient-specific anatomical measurement.
+
+    a <- pi/6
+    Q <- matrix(c(cos(a),sin(a),-sin(a),cos(a)),2)
+    stopifnot(max(abs(crossprod(Q)-diag(2)))<1e-12)
+    print(Q %*% c(2,0))
+
+##### Guided practice.
+
+Rotate the vector (0,2) instead.
+
+##### Solution.
+
+The result is (-1, square root of 3).
+
+##### Interpretation.
+
+Explain which quantities are fitted, which are supplied, and what numerical check would detect a mistake. Record the result in a reproducible script.
+
+### Whitening correlated measurements
+
+A covariance matrix with diagonal entries 4 and 2 and off-diagonal entries 2 is positive definite. Whitening maps its covariance to the identity. Use a triangular solve rather than an explicit inverse. This is useful when correlated measurement errors violate an ordinary least-squares assumption.
+
+    S <- matrix(c(4,2,2,2),2)
+    L <- t(chol(S))
+    W <- forwardsolve(L,diag(2))
+    print(W %*% S %*% t(W))
+    print(W %*% c(4,3))
+
+##### Guided practice.
+
+Whiten the vector (2,1).
+
+##### Solution.
+
+The transformed vector is (1,0).
+
+##### Interpretation.
+
+Explain which quantities are fitted, which are supplied, and what numerical check would detect a mistake. Record the result in a reproducible script.
+
+### Regularization paths
+
+A synthetic assay has two orthogonal predictor directions with squared lengths 4 and 1. Ridge shrinks each least-squares coefficient by its squared length divided by that length plus the penalty. With cross-products 8 and 2, the unpenalized coefficients are both 2.
+
+    X <- diag(c(2,1)); y <- c(4,2)
+    for (lam in c(0,1,4)) {
+     print(solve(crossprod(X)+lam*diag(2),crossprod(X,y)))
+    }
+
+##### Guided practice.
+
+Compute coefficients for penalty 2.
+
+##### Solution.
+
+The coefficients are 4/3 and 2/3.
+
+##### Interpretation.
+
+Explain which quantities are fitted, which are supplied, and what numerical check would detect a mistake. Record the result in a reproducible script.
+
+### Patient-level resampling
+
+Repeated measurements from the same patient are not independent sampling units. Resample whole patient trajectories to preserve within-patient dependence. Here three patients have paired changes 1, 3 and 5. The mean change is 3. The bootstrap standard deviation of the mean is the population standard deviation of these three values divided by the square root of three.
+
+    set.seed(31)
+    d <- c(1,3,5)
+    z <- replicate(10000,mean(sample(d,replace=TRUE)))
+    print(c(mean(d),sd(z)))
+
+##### Guided practice.
+
+What is the exact bootstrap standard deviation?
+
+##### Solution.
+
+The square root of 8/9, approximately 0.943.
+
+##### Interpretation.
+
+Explain which quantities are fitted, which are supplied, and what numerical check would detect a mistake. Record the result in a reproducible script.
+
+### Training-only imputation
+
+Fit preprocessing parameters on training observations only. For training values 2, missing, 6, the observed mean is 4. A test value of 100 must not influence the imputation rule. Missingness may be informative; mean imputation is only a simple teaching baseline.
+
+    train <- c(2,NA,6); test <- c(NA,100)
+    m <- mean(train,na.rm=TRUE)
+    train[is.na(train)] <- m
+    test[is.na(test)] <- m
+    print(train); print(test)
+
+##### Guided practice.
+
+Change the observed test value to 200.
+
+##### Solution.
+
+The imputed value remains 4.
+
+##### Interpretation.
+
+Explain which quantities are fitted, which are supplied, and what numerical check would detect a mistake. Record the result in a reproducible script.
+
+### Reproducible numerical reports
+
+Record software versions, input dimensions and numerical checks. A residual close to zero verifies the equation for the supplied inputs but does not establish that the model is clinically valid. Here a synthetic two-channel calibration has solution (2,3).
+
+    A <- matrix(c(2,1,1,3),2); b <- c(7,11)
+    x <- solve(A,b)
+    stopifnot(max(abs(A %*% x-b))<1e-10)
+    print(x); print(R.version.string)
+
+##### Guided practice.
+
+Replace b with (5,5).
+
+##### Solution.
+
+The solution is (2,1).
+
+##### Interpretation.
+
+Explain which quantities are fitted, which are supplied, and what numerical check would detect a mistake. Record the result in a reproducible script.
+
+## Companion programs
+
+- [lesson01.R](appendixA/code/lesson01.R)
+- [lesson02.R](appendixA/code/lesson02.R)
+- [lesson03.R](appendixA/code/lesson03.R)
+- [lesson04.R](appendixA/code/lesson04.R)
+- [lesson05.R](appendixA/code/lesson05.R)
+- [lesson06.R](appendixA/code/lesson06.R)
+- [lesson07.R](appendixA/code/lesson07.R)
+- [lesson08.R](appendixA/code/lesson08.R)
+- [lesson09.R](appendixA/code/lesson09.R)
+- [lesson10.R](appendixA/code/lesson10.R)
+- [lesson11.R](appendixA/code/lesson11.R)
+- [lesson12.R](appendixA/code/lesson12.R)
+- [lesson13.R](appendixA/code/lesson13.R)
+- [lesson14.R](appendixA/code/lesson14.R)
+- [lesson15.R](appendixA/code/lesson15.R)
+- [lesson31.R](appendixA/code/lesson31.R)
+- [lesson32.R](appendixA/code/lesson32.R)
+- [lesson33.R](appendixA/code/lesson33.R)
+- [lesson34.R](appendixA/code/lesson34.R)
+- [lesson35.R](appendixA/code/lesson35.R)
+- [lesson36.R](appendixA/code/lesson36.R)
+- [lesson37.R](appendixA/code/lesson37.R)
+- [tutorial01.R](appendixA/code/tutorial01.R)
+- [tutorial02.R](appendixA/code/tutorial02.R)
+- [tutorial03.R](appendixA/code/tutorial03.R)
+- [tutorial04.R](appendixA/code/tutorial04.R)
+- [tutorial05.R](appendixA/code/tutorial05.R)
+- [tutorial06.R](appendixA/code/tutorial06.R)
+- [tutorial07.R](appendixA/code/tutorial07.R)
+- [tutorial08.R](appendixA/code/tutorial08.R)
+- [tutorial09.R](appendixA/code/tutorial09.R)
+- [tutorial10.R](appendixA/code/tutorial10.R)
+- [tutorial11.R](appendixA/code/tutorial11.R)
+- [tutorial12.R](appendixA/code/tutorial12.R)
+- [tutorial13.R](appendixA/code/tutorial13.R)
+- [tutorial14.R](appendixA/code/tutorial14.R)
+- [tutorial15.R](appendixA/code/tutorial15.R)

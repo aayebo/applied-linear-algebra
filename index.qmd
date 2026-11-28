@@ -1,0 +1,19 @@
+# Applied Linear Algebra Using R and Python {.unnumbered}
+
+::: {.cover}
+**APPLIED MATHEMATICS USING R AND PYTHON · VOLUME V**
+
+## Applied Linear Algebra
+
+### Using R and Python
+
+Abraham Ayebo
+
+Mathematical reasoning, computational exploration, and real-world modeling.
+
+![](chapter08/figures/pca.png)
+:::
+
+This review edition connects linear algebra with synthetic health and biomedical applications. All examples are educational, not clinical decision tools. Copyright and licensing terms await author confirmation.
+
+Use the chapter navigation to explore the book. R and Python programs are provided in the companion folders. The instructor manual is not included.

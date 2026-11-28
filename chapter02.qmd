@@ -1,0 +1,1068 @@
+# Matrices and Systems of Linear Equations
+
+## Why matrices matter in health science
+
+A laboratory instrument may measure several substances simultaneously, with each detector responding to more than one substance. The observed readings are then mixtures of the unknown concentrations. Linear algebra separates these mixtures when the response coefficients contain enough independent information. Similar problems arise when reconstructing images from projections, balancing material flows, or allocating hospital resources. Throughout this chapter all clinical quantities are synthetic teaching examples, not validated clinical recommendations.
+
+**Learning objectives.** Construct and interpret matrices; perform matrix operations; solve systems by elimination; characterize solution sets; derive and interpret determinants and inverses; distinguish residual error from solution error; implement reliable numerical solvers in R and Python; formulate and critique biomedical linear models.
+
+## Matrices and their representations
+
+**Definition.** An $m\times n$ matrix $A=(a_{ij})$ is a rectangular array of real numbers with $m$ rows and $n$ columns. The first index identifies a row and the second identifies a column.
+
+A data matrix may have patients as rows and biomarkers as columns. A measurement matrix instead has detectors as rows and unknown quantities as columns. These interpretations are not interchangeable: the dimensions and units determine what multiplication means.
+
+**Worked example --- Laboratory response.** Two detectors respond to two analytes according to $A=\begin{pmatrix}2&1\\1&3\end{pmatrix}$. For concentrations $x=(4,2)^T$, the readings are $Ax=(10,10)^T$. The first detector receives contributions $8$ and $2$; the second receives $4$ and $6$.
+
+Addition requires identical dimensions, with $(A+B)_{ij}=a_{ij}+b_{ij}$. Scalar multiplication multiplies every entry. The transpose satisfies $(A^T)_{ij}=a_{ji}$. A symmetric matrix satisfies $A=A^T$; a diagonal matrix has zero entries off its diagonal. The identity $I_n$ has ones on its diagonal and zeros elsewhere.
+
+**Worked example --- Repeated measurements.** For two patients, baseline and follow-up measurements are $B=\begin{pmatrix}130&90\\140&110\end{pmatrix}$ and $F=\begin{pmatrix}125&95\\132&105\end{pmatrix}$. The change matrix is $F-B=\begin{pmatrix}-5&5\\-8&-5\end{pmatrix}$. Each column retains its own measurement units; adding columns is not automatically meaningful.
+
+## Matrix multiplication and composition
+
+For $A\in\mathbb R^{m\times n}$ and $x\in\mathbb R^n$, the $i$th entry of $Ax$ is $\sum_{j=1}^n a_{ij}x_j$. Equivalently $Ax=\sum_j x_j a_j$, where $a_j$ is column $j$. The first interpretation describes individual measurements; the second describes the combined response of all unknown components. For $B\in\mathbb R^{n\times p}$, $(AB)_{ij}=\sum_{k=1}^n a_{ik}b_{kj}$. The product has dimensions $m\times p$. Associativity follows by expanding both $(AB)C$ and $A(BC)$ into the same finite double sum. Distributivity follows from scalar distributivity. In general $AB\ne BA$, and one product may exist while the other does not.
+
+**Worked example --- Order matters.** Let $S=\begin{pmatrix}2&0\\0&1\end{pmatrix}$ and $H=\begin{pmatrix}1&1\\0&1\end{pmatrix}$. Then $SH=\begin{pmatrix}2&2\\0&1\end{pmatrix}$ whereas $HS=\begin{pmatrix}2&1\\0&1\end{pmatrix}$. Scaling after shear differs from shear after scaling.
+
+The transpose reverses product order: $(AB)^T=B^TA^T$, since entry $(i,j)$ of either side equals $\sum_k b_{ki}a_{jk}$. This identity will be central to least squares in Chapter 5.
+
+##### Guided practice.
+
+A response matrix has four rows and three columns. What are the dimensions of the concentration vector, predicted readings and $A^TA$? Explain the meaning of each.
+
+## Linear systems and geometry
+
+A system of $m$ equations in $n$ unknowns is written $Ax=b$. Each row defines a hyperplane (unless its coefficient vector is zero). Solutions are the common intersection of these constraints. For two equations in two unknowns, the lines may intersect once, coincide, or be parallel and distinct.
+
+::: center
+![image](chapter02/figures/systems.png){width="95%"}
+:::
+
+**Worked example.** The system $2x+y=10$, $x+3y=10$ gives $y=10-2x$ and $x+30-6x=10$, so $x=4$, $y=2$. Substitution verifies both equations.
+
+A homogeneous system $Ax=0$ always has the zero solution. If $x_p$ solves $Ax=b$, every solution has the form $x_p+z$ where $Az=0$: subtraction proves necessity, and multiplication proves sufficiency. Thus nonuniqueness is precisely the existence of a nonzero homogeneous solution.
+
+## Gaussian elimination
+
+Elementary row operations are swapping rows, multiplying a row by a nonzero scalar, and adding a multiple of one row to another. Each is reversible, so applying it to the entire augmented matrix preserves the solution set. Applying it only to the coefficient matrix generally changes the problem.
+
+**Worked example --- Three analytes.** Consider $$\left[\begin{array}{rrr|r}1&2&1&9\\2&5&3&23\\1&1&2&9\end{array}\right].$$ Subtract twice row 1 from row 2 and row 1 from row 3: $$\left[\begin{array}{rrr|r}1&2&1&9\\0&1&1&5\\0&-1&1&0\end{array}\right].$$ Add row 2 to row 3, giving $2z=5$. Back substitution gives $z=2.5$, $y=2.5$, $x=1.5$. Verify the original readings before interpreting the result.
+
+In row echelon form, nonzero rows precede zero rows, leading entries move strictly rightward down the rows, and entries below leading entries are zero. A pivot is a leading nonzero entry. Gaussian elimination creates echelon form, followed by back substitution. Gauss--Jordan elimination also scales pivots to one and eliminates entries above them, yielding reduced row echelon form (RREF).
+
+**Worked example --- Free variables.** The augmented matrix $\left[\begin{array}{rrr|r}1&2&1&5\\0&1&-1&1\end{array}\right]$ reduces by subtracting twice row 2 from row 1 to $\left[\begin{array}{rrr|r}1&0&3&3\\0&1&-1&1\end{array}\right]$. With $z=t$, the solutions are $(3-3t,1+t,t)^T$. Nonnegative concentrations restrict $t$ to $[0,1]$, but do not make the solution unique.
+
+**Worked example --- Inconsistency.** The equations $x+y=4$ and $2x+2y=9$ reduce to $0=1$ after subtracting twice the first equation. No exact solution exists. In measured data, such a contradiction may indicate noise rather than a defective physical model.
+
+**Theorem.** A linear system is consistent exactly when its augmented echelon form contains no row of the form $[0\ \cdots\ 0\mid c]$ with $c\ne0$. A consistent system has a unique solution exactly when every unknown column contains a pivot.
+
+**Proof.** A contradictory row rules out every candidate. Otherwise assign arbitrary values to nonpivot variables and solve the pivot equations from bottom to top. If no free variable exists this construction gives one solution; otherwise distinct free values yield distinct solutions.
+
+##### Guided practice.
+
+Reduce $x+2y=7$, $2x+4y=14$. Describe all solutions and then impose $x,y\ge0$.
+
+## Elementary matrices and inverses
+
+An elementary matrix is obtained by performing one elementary row operation on an identity matrix. Left multiplication by it performs that same operation on any compatible matrix. For example $E=\begin{pmatrix}1&0\\-2&1\end{pmatrix}$ subtracts twice the first row from the second. Its inverse replaces $-2$ by $2$. A square matrix is invertible if a matrix $A^{-1}$ satisfies $AA^{-1}=A^{-1}A=I$. If it exists it is unique, because $B=BI=BAC=C$ for any two inverses $B,C$. The equation $Ax=b$ then has the unique solution $A^{-1}b$.
+
+**Worked example.** For $A=\begin{pmatrix}2&1\\1&3\end{pmatrix}$, augment with $I$ and reduce: $$\left[\begin{array}{rr|rr}2&1&1&0\\1&3&0&1\end{array}\right]\to\left[\begin{array}{rr|rr}1&0&3/5&-1/5\\0&1&-1/5&2/5\end{array}\right].$$ Thus $A^{-1}=\frac15\begin{pmatrix}3&-1\\-1&2\end{pmatrix}$. Multiplying by $(10,10)^T$ gives $(4,2)^T$.
+
+If row operations reduce $A$ to $I$, their product $E_k\cdots E_1$ is the inverse. If a pivot is missing, the homogeneous system has a nonzero solution, which contradicts invertibility. This proves the equivalence of full pivots, invertibility and unique solvability for every right-hand side. For actual computation, solve directly rather than forming an inverse unnecessarily.
+
+## Determinants and geometric meaning
+
+For a two-by-two matrix, $\det A=ad-bc$. This is the signed area of the parallelogram formed by its columns. Its magnitude measures area scaling and its sign records orientation. For larger matrices define the determinant recursively by cofactor expansion, with $\det[a]=a$: $$\det A=\sum_{j=1}^n(-1)^{1+j}a_{1j}\det A_{1j},$$ where $A_{1j}$ deletes row 1 and column $j$. Expansion along any row or column gives the same value, as follows from the permutation formula for the determinant.
+
+**Worked example.** For $A=\begin{pmatrix}1&2&1\\2&5&3\\1&1&2\end{pmatrix}$, expansion gives $7-2(4-3)+(2-5)=2$. The elimination pivots $1,1,2$ also multiply to $2$.
+
+The determinant is alternating and multilinear in the rows: a swap reverses its sign, scaling a row scales the determinant, and adding a multiple of another row leaves it unchanged. These properties follow by expanding the permutation formula; the terms with repeated rows cancel in pairs. For triangular matrices the determinant is the product of diagonal entries. Therefore elimination computes determinants efficiently, tracking swaps and scaling. A square matrix is invertible exactly when its determinant is nonzero.
+
+**Worked example --- Anatomical calibration.** A diagonal coordinate calibration with spacings $0.5,0.5,2$ mm per index unit has determinant $0.5$ mm$^3$ per index-volume unit. A voxel block of 24 index-volume units occupies 12 mm$^3$.
+
+Cramer's rule follows from multilinearity in columns: if $b=\sum_i x_i a_i$, replacing column $j$ by $b$ yields determinant $x_j\det A$ because all other terms have repeated columns. Thus $x_j=\det A_j(b)/\det A$. It is useful theoretically, but elimination is generally preferable computationally.
+
+## Numerical accuracy and conditioning
+
+The residual $r=b-A\widehat x$ measures equation mismatch, whereas $e=x-\widehat x$ measures solution error. If $A$ is invertible, $e=A^{-1}r$. A small residual can coexist with a large solution error when the inverse amplifies perturbations. Define $\|A\|_\infty=\max_i\sum_j|a_{ij}|$. The inequality $\|Ax\|_\infty\le\|A\|_\infty\|x\|_\infty$ follows by applying the triangle inequality row by row. For a perturbation $\delta b$ with fixed $A$, $\delta x=A^{-1}\delta b$, hence $$\frac{\|\delta x\|_\infty}{\|x\|_\infty}\le \kappa_\infty(A)\frac{\|\delta b\|_\infty}{\|b\|_\infty},\qquad \kappa_\infty(A)=\|A\|_\infty\|A^{-1}\|_\infty.$$ This bound assumes nonzero $x,b$. It is a worst-case bound, not a prediction of the actual error.
+
+**Worked example --- Nearly indistinguishable analytes.** Let $A=\begin{pmatrix}1&1\\1&1.001\end{pmatrix}$ and $b=(2,2.001)^T$. The solution is $(1,1)^T$. Changing the second reading by $0.001$ changes the solution to $(0,2)^T$. The detector responses are nearly redundant.
+
+::: center
+![image](chapter02/figures/conditioning.png){width="85%"}
+:::
+
+Partial pivoting selects the largest absolute entry in the current column among remaining rows. This avoids division by an unnecessarily small pivot and controls elimination multipliers. Pivoting improves algorithmic stability but cannot cure inherent ill-conditioning. For example, eliminating the first column of $\begin{pmatrix}10^{-8}&1\\1&1\end{pmatrix}$ without a swap creates a multiplier $10^8$; swapping first creates multiplier $10^{-8}$.
+
+##### Guided practice.
+
+For $A=\operatorname{diag}(1,0.01)$, calculate $\kappa_\infty(A)$ and determine the effect of changing the second reading by $0.001$.
+
+## Biomedical case study: compartment mass balance
+
+Consider two well-mixed compartments with concentrations $x,y$ in arbitrary units. At steady state the first receives input 12 units per hour, loses material at rate $2x$, and exchanges material with the second at net rate $x-y$. The second loses material at rate $y$ and receives $x-y$. The balances are $$3x-y=12,\qquad -x+2y=0.$$ Solving gives $x=4.8,y=2.4$. Total external removal $2x+y=12$ verifies conservation. The exchange terms cancel when the two equations are added. This model assumes constant volumes, linear removal and a steady state; it does not describe transient behavior or dosing recommendations. If the input increases to 15, linearity predicts concentrations $6,3$. If clearance changes instead, the coefficient matrix changes and simple proportional scaling need not hold. Students should distinguish these two types of perturbations.
+
+## Biomedical case study: simplified image reconstruction
+
+A two-by-two image has unknown intensities $(a,b,c,d)^T$. Suppose the detector records row sums $a+b=5,c+d=7$ and column sums $a+c=6,b+d=6$. Adding the row equations gives the same total as adding the column equations, so one measurement is redundant. Setting $a=t$ gives $(t,5-t,6-t,1+t)^T$. Nonnegative intensities allow $0\le t\le5$. An additional diagonal measurement $a+d=7$ gives $2t+1=7$, hence $t=3$ and image $\begin{pmatrix}3&2\\3&4\end{pmatrix}$. The additional measurement resolves the ambiguity because it is not redundant with the previous measurements.
+
+::: center
+![image](chapter02/figures/imaging.png){width="85%"}
+:::
+
+Real tomography involves many more rays, noise, geometric weights and reconstruction algorithms. This simplified model illustrates identifiability, not a clinical CT reconstruction pipeline.
+
+## Biomedical case study: resource planning
+
+Two hypothetical service types consume nurse-hours and equipment-hours. A type A service requires 2 nurse-hours and 1 equipment-hour; type B requires 1 nurse-hour and 3 equipment-hours. If the available amounts are 100 and 90, the full-utilization equations are $2a+b=100$, $a+3b=90$. Solving gives $a=42,b=16$. The result is feasible in this simplified model because both quantities are nonnegative integers. Actual scheduling requires inequalities, integer constraints, uncertain demand and patient safety requirements. A linear system alone does not optimize these decisions.
+
+## Computational investigations using R
+
+Run the following script from the project root. The direct solver handles the square nonsingular calibration and balance systems; the residual checks verify the equations. The imaging example uses an independent subset of measurements and checks all five observations. The conditioning experiment changes only the second detector reading.
+
+    A <- matrix(c(2,1,1,3),2,byrow=TRUE)
+    b <- c(10,10)
+    x <- solve(A,b)
+    print(x)
+    stopifnot(max(abs(A %*% x-b)) < 1e-10)
+    M <- matrix(c(3,-1,-1,2),2,byrow=TRUE)
+    y <- solve(M,c(12,0))
+    print(y)
+    stopifnot(abs(2*y[1]+y[2]-12)<1e-10)
+    P <- rbind(c(1,1,0,0),c(0,0,1,1),c(1,0,1,0),
+               c(0,1,0,1),c(1,0,0,1))
+    q <- c(5,7,6,6,7)
+    i <- c(1,2,3,5)
+    z <- solve(P[i,],q[i])
+    print(z)
+    stopifnot(max(abs(P %*% z-q))<1e-10)
+    C <- matrix(c(1,1,1,1.001),2,byrow=TRUE)
+    print(kappa(C,exact=TRUE,norm='I'))
+    print(solve(C,c(2,2.001)))
+    print(solve(C,c(2,2.002)))
+
+## Computational investigations using Python
+
+The equivalent Python script uses NumPy. The operator @ denotes matrix multiplication, whereas \* denotes elementwise multiplication. The solver expects a square nonsingular matrix. For rectangular systems, later chapters introduce least squares and pseudoinverses.
+
+    import numpy as np
+    A = np.array([[2.,1.],[1.,3.]])
+    b = np.array([10.,10.])
+    x = np.linalg.solve(A,b)
+    print('Calibration:', x)
+    assert np.allclose(A@x,b)
+    M = np.array([[3.,-1.],[-1.,2.]])
+    y = np.linalg.solve(M,[12.,0.])
+    print('Balance:',y)
+    assert np.isclose(2*y[0]+y[1],12)
+    P = np.array([[1,1,0,0],[0,0,1,1],[1,0,1,0],
+                  [0,1,0,1],[1,0,0,1]],float)
+    q = np.array([5,7,6,6,7],float)
+    idx = [0,1,2,4]
+    z = np.linalg.solve(P[idx],q[idx])
+    assert np.allclose(P@z,q)
+    print('Image:',z)
+    C = np.array([[1.,1.],[1.,1.001]])
+    print('Condition:',np.linalg.cond(C,np.inf))
+    print('Original:',np.linalg.solve(C,[2,2.001]))
+    print('Perturbed:',np.linalg.solve(C,[2,2.002]))
+
+##### Interpretation.
+
+Compare the calibration estimate $(4,2)$, compartment estimate $(4.8,2.4)$ and image $(3,2,3,4)$. Verify that the perturbed detector system returns $(0,2)$ despite a small change in readings. Explain why a residual check is necessary but insufficient for establishing accuracy.
+
+## Matrix algebra as a language of measurement
+
+A matrix is more than a rectangular table: its columns describe the responses to individual unit inputs, while its rows describe individual measurement rules. In a linear assay model, the entry $a_{ij}$ has units of detector $i$ output per unit of analyte $j$. Thus the products $a_{ij}x_j$ have compatible units within a row, even if different rows have different units. The model assumes additivity and proportionality over the range being studied. Saturation, interference and baseline drift may invalidate those assumptions.
+
+**Worked example --- Three-channel assay.** Suppose the response matrix and concentration vector are $$A=\begin{pmatrix}2&1\\1&3\\4&2\end{pmatrix},\qquad x=\begin{pmatrix}3\\2\end{pmatrix}.$$ The predicted readings are $(8,9,16)^T$. The third row is twice the first, so it adds no independent equation in the noiseless model. However, repeated measurements can still be useful for assessing noise. If the third reading is 17, the exact model is inconsistent. It would be inappropriate to conclude that the underlying concentrations do not exist; instead the measurement model and its error assumptions require investigation.
+
+### Why multiplication is associative
+
+For conformable matrices $A,B,C$, the $(i,j)$ entry of $(AB)C$ is $\sum_k(\sum_l a_{il}b_{lk})c_{kj}$. Interchanging the finite sums gives $\sum_l a_{il}(\sum_k b_{lk}c_{kj})$, the $(i,j)$ entry of $A(BC)$. This proves associativity. The proof also explains why one may choose the order of evaluation to reduce computational work, but may not change the order of the factors.
+
+**Worked example --- Processing a laboratory batch.** Let $A$ be a $100\times 5$ matrix of specimen features, $B$ a $5\times 3$ conversion matrix, and $C$ a $3\times 2$ summary matrix. Computing $(AB)C$ requires $1500+600=2100$ scalar multiplications using ordinary dense multiplication. Computing $A(BC)$ requires $30+1000=1030$. Both produce the same $100\times2$ matrix in exact arithmetic. Floating-point results can differ slightly because rounding occurs in different orders.
+
+### Block matrices
+
+Partitioning a matrix can reveal separate populations or mechanisms. If $A$ and $D$ are square matrices, the block diagonal system $$\begin{pmatrix}A&0\\0&D\end{pmatrix}\begin{pmatrix}x\\y\end{pmatrix}=\begin{pmatrix}b\\c\end{pmatrix}$$ reduces to two independent systems. Nonzero off-diagonal blocks introduce coupling. For example, two laboratory instruments may initially be calibrated independently, but a shared reference measurement can introduce a common unknown offset. A block representation makes the distinction between independent and coupled unknowns explicit.
+
+**Worked example --- Eliminating a shared offset.** Two instruments produce readings $2x+z=7$ and $3y+z=10$. A reference channel gives $z=1$. Substitution yields $x=3,y=3$. If the reference is unavailable, $z$ is free and the two concentrations cannot be separately identified. Adding more observations is useful only when they supply information not already encoded by the existing equations.
+
+## Elimination in three dimensions
+
+Consider the system $$x+y+z=6,\quad 2x-y+z=3,\quad x+2y-z=2.$$ Each equation describes a plane. Elimination replaces these planes by new constraints without changing their common intersection. Subtract twice the first row from the second, and subtract the first row from the third: $$\left[\begin{array}{ccc|c}1&1&1&6\\0&-3&-1&-9\\0&1&-2&-4\end{array}\right].$$ Adding three times the third row to the second gives $-7z=-21$, hence $z=3$. The third row gives $y=2$ and the first gives $x=1$. Direct substitution into all three original equations is essential: it checks the algebra against the original constraints, not merely the transformed equations.
+
+### A line of solutions and an empty intersection
+
+Replace the third equation by the sum of the first two: $3x+2z=9$. It is now redundant. Set $z=t$; the second reduced equation gives $y=3-t/3$, and the first gives $x=3-2t/3$. The solution is a line. If the replacement equation instead reads $3x+2z=10$, the system is inconsistent because the first two equations force the left side to equal 9. This illustrates that a count of equations alone does not determine uniqueness.
+
+![Three independent planes meeting at a single point. Each plane represents a separate measurement constraint.](chapter02/figures/planes.png){width="80%"}
+
+## Pivoting and reusable factorizations
+
+A pivot is the coefficient used to eliminate entries below it. A zero pivot may require a row interchange even when the matrix is invertible. A very small pivot can cause large multipliers and magnify rounding effects. Partial pivoting chooses the largest available absolute entry in the current column. It does not change the exact solution, and it does not repair ill-conditioning intrinsic to the measurement problem.
+
+**Worked example --- A small pivot.** For $A=\begin{pmatrix}0.0001&1\\1&1\end{pmatrix}$, eliminating without swapping uses multiplier 10000. Swapping the rows first uses multiplier 0.0001. The latter avoids unnecessarily large intermediate quantities. The original system is not nearly singular: its determinant is $-0.9999$. This example separates algorithmic instability from problem sensitivity.
+
+### LU factorization
+
+When elimination proceeds without row swaps, the multipliers can be stored in a unit lower triangular matrix $L$ and the reduced coefficients in an upper triangular matrix $U$. For example, $$\begin{pmatrix}2&1&0\\4&5&1\\2&4&4\end{pmatrix}=\begin{pmatrix}1&0&0\\2&1&0\\1&1&1\end{pmatrix}\begin{pmatrix}2&1&0\\0&3&1\\0&0&3\end{pmatrix}.$$ To solve $Ax=b$, solve $Ly=b$ by forward substitution, then $Ux=y$ by backward substitution. For $b=(4,17,22)^T$, the intermediate vector is $(4,9,9)^T$ and the solution is $(1,2,3)^T$. If many specimens share the same calibration matrix, the factorization can be reused with different right-hand sides. With row pivoting the factorization takes the form $PA=LU$, where $P$ records the swaps. See also the NIST Digital Library of Mathematical Functions, Section 3.2, <https://dlmf.nist.gov/3.2>.
+
+### Residual correction
+
+For an approximate solution $\widehat x$, define $r=b-A\widehat x$. The exact error satisfies $A(x-\widehat x)=r$. Solving $A\delta=r$ and updating $\widehat x+\delta$ is the basis of iterative refinement. In exact arithmetic this correction recovers the exact solution in one step; in floating-point arithmetic the quality of the residual and correction matters. A small residual alone does not imply a small error if $A^{-1}$ is large.
+
+## Determinants, orientation and volume
+
+The determinant of a square matrix is the signed volume multiplier of its linear action. For a two-dimensional map with columns $u,v$, the parallelogram area is $|u_1v_2-u_2v_1|$. In three dimensions the signed volume is the scalar triple product. Interchanging columns reverses orientation; scaling a column scales signed volume; adding a multiple of another column leaves signed volume unchanged because the added contribution has two parallel directions.
+
+**Worked example --- Anisotropic imaging calibration.** A voxel has physical side lengths $0.5,0.5,2$ mm. The diagonal calibration matrix has determinant $0.5$; a unit index cube therefore represents $0.5$ cubic mm. A shear of determinant 1 can change angles and lengths without changing volume. A reflection of determinant $-1$ preserves volume but reverses orientation. The determinant does not by itself describe shape distortion.
+
+### Cofactors and the inverse
+
+For square $A$, define $C_{ij}=(-1)^{i+j}\det A_{ij}$, where $A_{ij}$ deletes row $i$ and column $j$. The adjugate is $C^T$. The diagonal entries of $AC^T$ are cofactor expansions of $\det A$; off-diagonal entries are expansions of determinants with two identical rows, hence zero. Consequently $AC^T=(\det A)I$. If $\det A\ne0$, this gives $A^{-1}=C^T/\det A$. Although useful for proofs and small symbolic examples, this formula is not the recommended computational method for large systems.
+
+## A network model for specimen routing
+
+A laboratory routes specimens through two processing stations. In a hypothetical steady-flow model, station 1 receives 60 specimens per hour externally and station 2 receives 20. Of the total flow processed at station 1, one quarter proceeds to station 2; of station 2 flow, one tenth returns to station 1 for reprocessing. Let $x,y$ denote total station throughputs, including repeat visits. Then $$x=60+0.1y,\qquad y=20+0.25x.$$ Substitution gives $0.975x=62$, so $x\approx63.59$ and $y\approx35.90$. External departures are $0.75x+0.9y=80$, which verifies conservation. Throughput is not the same as the number of unique specimens. If station capacities are 65 and 35 per hour, the second station is overloaded in this model. An exact algebraic solution is not necessarily operationally feasible.
+
+![Synthetic laboratory routing model. Fractions label internal transfers and external departures.](chapter02/figures/routing.png){width="80%"}
+
+### Guided investigation
+
+Change the return fraction from 0.1 to 0.2 while retaining all other inputs. Derive the new equations and compare throughputs. Explain why increased reprocessing increases workload without increasing the external arrival rate. Finally, identify which assumptions would fail if queues grew without bound. A steady-flow equation does not describe waiting-time distributions or transient congestion.
+
+## Computational laboratory: comparing algorithms
+
+The following laboratory uses the same matrix for multiple right-hand sides, checks residuals and investigates the effect of nearly dependent measurements. Run the R program first if using R, or the Python program independently. Both use synthetic inputs. For the LU example, expect $(1,2,3)$ and $(2,4,6)$ as the two solution columns. For the routing model, expect approximately $(63.59,35.90)$. Compare the infinity norm condition numbers for detector separations $0.1,0.01,0.001$: they are approximately $44.1,404.01,4004.001$. Explain why decreasing the separation amplifies the same measurement perturbation.
+
+### R laboratory
+
+    A <- matrix(c(2,1,0,4,5,1,2,4,4),3,byrow=TRUE)
+    b <- c(4,17,22)
+    B <- cbind(b,2*b)
+    X <- solve(A,B)
+    print(X)
+    print(norm(B-A %*% X,'I'))
+    for(q in c(.1,.2)) {
+      M <- matrix(c(1,-q,-.25,1),2,byrow=TRUE)
+      z <- solve(M,c(60,20)); print(z)
+      stopifnot(abs(.75*z[1]+(1-q)*z[2]-80)<1e-8)
+    }
+    for(e in c(.1,.01,.001)) {
+      M <- matrix(c(1,1,1,1+e),2,byrow=TRUE)
+      z <- solve(M,M %*% c(1,1)+c(0,.001))
+      print(c(e,norm(M,'I')*norm(solve(M),'I'),z))
+    }
+
+### Python laboratory
+
+    import numpy as np
+    A = np.array([[2,1,0],[4,5,1],[2,4,4]],float)
+    b = np.array([4,17,22])
+    B = np.column_stack([b,2*b])
+    X = np.linalg.solve(A,B)
+    print(X, 'residual:', np.linalg.norm(B-A@X))
+    assert np.allclose(X, [[1,2],[2,4],[3,6]])
+    for q in [.1,.2]:
+        M = np.array([[1,-q],[-.25,1]])
+        x,y = np.linalg.solve(M,[60,20])
+        print(q,x,y)
+        assert np.isclose(.75*x+(1-q)*y,80)
+    for e in [.1,.01,.001]:
+        M = np.array([[1,1],[1,1+e]])
+        z = np.linalg.solve(M,M@np.ones(2)+[0,.001])
+        print(e,np.linalg.cond(M,np.inf),z)
+        assert np.allclose(z,[1-.001/e,1+.001/e])
+
+## Additional guided practice
+
+1.  For the three-plane example, replace the right side of the third equation by 9. Solve and verify the result.
+
+2.  Derive the inverse of $\begin{pmatrix}2&1\\1&2\end{pmatrix}$ using cofactors. Explain why the determinant is nonzero.
+
+3.  For the routing model, calculate the throughput with return fraction 0.2 and check conservation.
+
+4.  Explain why multiplying every detector reading and every coefficient by 100 changes the determinant but not the solution or condition number.
+
+5.  A third detector repeats the first detector exactly. Explain why a new measurement may be useful statistically even though it does not increase the number of independent constraints.
+
+## Elimination as a mathematical algorithm
+
+A pivot is not merely the first nonzero number in a row. It identifies a variable whose coefficient can be used to eliminate that variable from other equations. At each stage, the remaining equations describe the constraints not yet accounted for by previous pivots. This interpretation matters when measurements are redundant: adding another reading does not necessarily add another pivot.
+
+### Why row operations preserve solutions
+
+**Theorem.** Interchanging two equations, multiplying an equation by a nonzero scalar, or adding a multiple of one equation to another preserves the solution set.
+
+**Proof.** A solution of the original equations satisfies each transformed equation by linearity. Conversely, every operation has an inverse: interchange the same rows, divide by the scalar, or subtract the same multiple. Applying the inverse proves the reverse inclusion of solution sets.
+
+**Worked example --- Three-analyte assay.** A synthetic detector array produces readings $9,8,7$ from three unknown concentrations. Its calibration equations are $$x+y+z=9,\quad 2x+y=8,\quad y+2z=7.$$ The augmented matrix and successive elimination steps are $$\left[\begin{array}{ccc|c}1&1&1&9\\2&1&0&8\\0&1&2&7\end{array}\right]
+\longrightarrow
+\left[\begin{array}{ccc|c}1&1&1&9\\0&-1&-2&-10\\0&1&2&7\end{array}\right]
+\longrightarrow
+\left[\begin{array}{ccc|c}1&1&1&9\\0&-1&-2&-10\\0&0&0&-3\end{array}\right].$$ The final equation is impossible. No concentrations, even negative ones, reproduce all readings. The coefficient rows satisfy $2r_1=r_2+r_3$, so compatible readings must satisfy $2b_1=b_2+b_3$. Here $18\ne15$. A scientist should investigate calibration and noise rather than silently discard the contradictory equation.
+
+**Worked example --- Repairing the model, not the data.** Suppose a separate repeat experiment yields readings $(9,8,10)$. These are compatible. Elimination now gives $y+2z=10$ and $x+y+z=9$. Setting $z=t$ yields $(x,y,z)=(t-1,10-2t,t)$. Nonnegativity requires $1\le t\le5$. Thus even a consistent experiment cannot identify the three concentrations uniquely. A fourth detector measuring $z$ directly would remove the ambiguity.
+
+##### Guided practice.
+
+If the fourth detector reports $z=3$, recover the concentrations and check all four equations. Explain why repeating the first detector cannot play the same role.
+
+### A full Gauss--Jordan reduction
+
+**Worked example --- Independent detector responses.** Let the calibration matrix and readings be $$A=\begin{pmatrix}1&1&0\\2&1&1\\0&1&2\end{pmatrix},\qquad b=\begin{pmatrix}5\\11\\8\end{pmatrix}.$$ Subtract twice row 1 from row 2, multiply row 2 by $-1$, then subtract row 2 from row 3: $$\left[\begin{array}{ccc|c}1&1&0&5\\0&1&-1&-1\\0&0&3&9\end{array}\right].$$ Divide row 3 by 3. Add row 3 to row 2, then subtract row 2 from row 1. The resulting augmented matrix is $[I\mid(3,2,3)^T]$. Direct substitution gives $(5,11,8)^T$. The identity on the left certifies a unique solution.
+
+### Partial pivoting and finite precision
+
+Consider $10^{-5}x+y=1$ and $x+y=2$. Eliminating with the first coefficient requires a multiplier of $10^5$. In limited precision, the subtraction of large quantities can destroy useful digits. Interchanging the rows instead uses multiplier $10^{-5}$. The exact solution is unchanged, but the arithmetic path is safer. Partial pivoting selects the largest available absolute coefficient in the current column. It controls elimination multipliers, but cannot remove sensitivity intrinsic to the original problem.
+
+## Determinants: a deeper development
+
+For a square matrix, define the determinant by the signed permutation sum $$\det A=\sum_{\sigma\in S_n}\operatorname{sgn}(\sigma)\prod_{i=1}^n a_{i,\sigma(i)}.$$ Each term selects exactly one entry from each row and column. The sign records whether the permutation has even or odd parity. For three rows there are six terms; for ten rows there are already $10!$ terms. This definition is useful for proofs, not for routine large computations.
+
+**Theorem.** The determinant is linear in each row separately, changes sign under a row interchange, and equals one on the identity matrix.
+
+**Proof.** Each product contains one factor from a specified row, so distributing a sum or scalar in that row proves linearity. Interchanging two rows pairs each permutation with one of opposite parity, reversing the sum. For the identity only the identity permutation contributes.
+
+Two equal rows therefore give determinant zero. Adding a multiple of one row to another leaves the determinant unchanged: linearity splits the new determinant into the old determinant and a multiple of a determinant with repeated rows. For a triangular matrix only the diagonal product can contribute. Consequently elimination provides a practical determinant algorithm, with a sign correction for row swaps and a scaling correction if rows were normalized.
+
+**Worked example --- Anatomical coordinate calibration.** A local coordinate map is represented by $$T=\begin{pmatrix}0.5&0.1&0\\0&0.5&0\\0&0&2\end{pmatrix}.$$ A unit cube in index coordinates maps to a parallelepiped of volume $0.5$ cubic millimeters. The off-diagonal shear changes shape but not the diagonal product. A region containing 120 unit voxels therefore has modeled volume 60 cubic millimeters, assuming the same affine calibration throughout. This is a geometric calculation, not a segmentation accuracy guarantee.
+
+**Theorem.** For square matrices of equal size, $\det(AB)=\det(A)\det(B)$.
+
+**Proof.** For fixed $B$, the determinant of $AB$ is alternating and multilinear in the rows of $A$. Expand every row of $A$ in the standard coordinate basis. Terms with repeated basis rows vanish; all other terms equal the sign of the corresponding permutation times $\det B$. The remaining sum is exactly $\det A\det B$.
+
+If $A$ is invertible, multiplicativity gives $\det A\det A^{-1}=1$. Conversely, elimination of a singular square matrix produces a zero row, so its determinant is zero. These observations establish the equivalence between nonzero determinant, full pivot count and unique solvability for every right-hand side.
+
+##### Guided practice.
+
+A calibration map doubles the first coordinate, reverses the second, and triples the third. Determine its determinant, volume multiplier and orientation.
+
+## Sparse systems and local biomedical interactions
+
+A matrix is sparse when most entries are zero. In a spatial model, each cell may interact only with its immediate neighbors. For example, a simplified steady diffusion model along a chain of four tissue regions is $$\begin{pmatrix}2&-1&0&0\\-1&2&-1&0\\0&-1&2&-1\\0&0&-1&2\end{pmatrix}x=\begin{pmatrix}10\\0\\0\\0\end{pmatrix}.$$ This corresponds to boundary values 10 and 0, with each interior value equal to the average of its two neighbors. The solution is $(8,6,4,2)^T$. The matrix is tridiagonal: only the main diagonal and its two neighbors can be nonzero. For $n$ regions there are $3n-2$ nonzero entries instead of $n^2$. Specialized elimination can exploit this structure, requiring only a number of operations proportional to $n$.
+
+![Synthetic steady diffusion profile and its tridiagonal coefficient matrix.](chapter02/figures/diffusion.png){width="80%"}
+
+### Deriving the tridiagonal solver
+
+Write row $i$ as $a_i x_{i-1}+d_i x_i+c_i x_{i+1}=b_i$. At each step eliminate the subdiagonal coefficient using $m_i=a_i/d_{i-1}$. Update $d_i\leftarrow d_i-m_i c_{i-1}$ and $b_i\leftarrow b_i-m_i b_{i-1}$. Back substitution starts with $x_n=b_n/d_n$ and proceeds using $x_i=(b_i-c_i x_{i+1})/d_i$. This algorithm assumes nonzero modified pivots; arbitrary tridiagonal matrices may require pivoting.
+
+##### Guided practice.
+
+Change the right boundary to 5 while keeping the left boundary at 10. Predict the four interior values before running software. Explain why the profile is linear.
+
+## Case study: hospital resource planning
+
+A hypothetical hospital schedules three types of service sessions. Each consumes nursing, imaging and laboratory capacity. In standardized resource units, the columns of the following matrix describe the three session types: $$A=\begin{pmatrix}2&1&1\\1&2&0\\0&1&2\end{pmatrix},\qquad b=\begin{pmatrix}50\\40\\30\end{pmatrix}.$$ The equation $Ax=b$ asks whether all resources can be used exactly. From the second row $x=40-2y$, and from the third $z=15-y/2$. Substitution in the first gives $95-3.5y=50$, hence $y=90/7$, $x=100/7$, $z=60/7$. All are nonnegative but none is integral. A schedule of whole sessions cannot achieve this exact allocation. Rounding to $(14,13,9)$ consumes $(50,40,31)$ and exceeds laboratory capacity. A feasible alternative $(14,13,8)$ consumes $(49,40,29)$, leaving one nursing and one laboratory unit unused.
+
+![Resource use under a feasible integer schedule compared with available capacity.](chapter02/figures/resources.png){width="80%"}
+
+The distinction between equality constraints and capacity inequalities is essential. An operational model might maximize a weighted service benefit subject to $Ax\le b$, $x\ge0$ and integer restrictions. Linear algebra provides the representation, but optimization is needed to choose a best feasible schedule. The example does not incorporate staffing rules, clinical priorities or patient safety requirements.
+
+## Case study: reconstructing a larger image
+
+For a $3\times3$ image, row and column sums supply six measurements. Their grand totals must agree. In fact, only five are independent: the final column sum follows from the other five. A perturbation confined to any two rows and two columns with pattern $\begin{pmatrix}1&-1\\-1&1\end{pmatrix}$ preserves all sums. Four such patterns, using the last row and last column as anchors, span the ambiguity: choose the upper-left $2\times2$ entries freely, then use row and column totals to recover the remaining five entries.
+
+**Worked example.** The images $$X=\begin{pmatrix}2&1&3\\1&4&2\\3&2&1\end{pmatrix},\quad Y=\begin{pmatrix}3&0&3\\0&5&2\\3&2&1\end{pmatrix}$$ share row sums $(6,7,6)$ and column sums $(6,7,6)$. Yet their main diagonal sums are 7 and 9. A diagonal measurement distinguishes this pair, but one extra scalar constraint cannot generally eliminate all four degrees of freedom.
+
+![Distinct synthetic images with identical horizontal and vertical projections.](chapter02/figures/images3.png){width="85%"}
+
+## Computational laboratory: structured systems
+
+The following programs compare a dense solver with the mathematical predictions for the tissue chain, examine integer resource feasibility, and construct the image measurement matrix explicitly. Run each program in its own language. Compare residuals with the predicted values, and distinguish a small residual from a unique solution.
+
+### R implementation
+
+    n <- 4
+    A <- 2*diag(n)
+    A[cbind(1:3,2:4)] <- -1
+    A[cbind(2:4,1:3)] <- -1
+    x <- solve(A,c(10,0,0,0))
+    print(x)
+    stopifnot(isTRUE(all.equal(x,c(8,6,4,2))))
+    A <- matrix(c(2,1,1,1,2,0,0,1,2),3,byrow=TRUE)
+    b <- c(50,40,30)
+    print(solve(A,b))
+    print(b-A %*% c(14,13,8))
+    M <- rbind(kronecker(diag(3),matrix(1,1,3)),
+               do.call(cbind,rep(list(diag(3)),3)))
+    X <- c(2,1,3,1,4,2,3,2,1)
+    Y <- c(3,0,3,0,5,2,3,2,1)
+    stopifnot(all(M %*% X == M %*% Y))
+    print(qr(M)$rank)
+
+### Python implementation
+
+    import numpy as np
+    n = 4
+    A = 2*np.eye(n)-np.eye(n,k=1)-np.eye(n,k=-1)
+    b = np.array([10.,0,0,0])
+    x = np.linalg.solve(A,b)
+    print('Tissue:',x)
+    assert np.allclose(x,[8,6,4,2])
+    A = np.array([[2,1,1],[1,2,0],[0,1,2]])
+    b = np.array([50,40,30])
+    print('Fractional schedule:',np.linalg.solve(A,b))
+    slack = b-A@np.array([14,13,8])
+    print('Slack:',slack)
+    assert np.array_equal(slack,[1,0,1])
+    M = np.vstack([np.kron(np.eye(3),np.ones((1,3))),
+                   np.tile(np.eye(3),(1,3))])
+    X = np.array([[2,1,3],[1,4,2],[3,2,1]])
+    Y = np.array([[3,0,3],[0,5,2],[3,2,1]])
+    assert np.allclose(M@X.ravel(),M@Y.ravel())
+    print('Measurement rank:',np.linalg.matrix_rank(M))
+    assert np.linalg.matrix_rank(M)==5
+
+##### Interpreting the output.
+
+The tissue profile is $(8,6,4,2)$; the resource solution is approximately $(14.286,12.857,8.571)$; the feasible integer schedule has slack $(1,0,1)$. The image measurement matrix has rank five and four free dimensions. A zero measurement residual is therefore insufficient evidence that an image has been uniquely recovered.
+
+## Additional integrative exercises
+
+1.  Prove that multiplying one row by a nonzero constant preserves the solution set, but multiplying by zero need not.
+
+2.  For the dependent assay above, derive the compatibility condition and solve for concentrations when readings are $(10,9,11)$.
+
+3.  Find the determinant of the independent assay matrix and explain its implication for identifiability.
+
+4.  Compute the volume multiplier of a diagonal calibration with entries $0.4,0.4,2.5$.
+
+5.  Explain why a row swap reverses orientation but does not change absolute volume.
+
+6.  Solve the tissue chain with boundary values 10 and 5.
+
+7.  Derive the interior values for $n$ tissue regions with boundary values $L,R$.
+
+8.  Verify the resource slack for $(14,13,8)$ and test $(15,12,9)$.
+
+9.  Explain why a fractional resource solution is not automatically an implementable schedule.
+
+10. Construct a third nonnegative image with the same row and column sums as $X$.
+
+11. Prove that every row-column measurement perturbation has zero grand total.
+
+12. Generalize the number of free entries to an $m\times n$ image with consistent row and column sums.
+
+## Integrated project: spatial transport and resource feasibility
+
+Develop two reproducible models. First, simulate a tissue chain with 4, 10 and 50 interior regions, holding the boundary values fixed at 10 and 0. Derive the exact profile, compare it with a numerical solve, report the maximum absolute error, and plot the profiles against normalized position. Explain the effect of grid refinement and why the model assumes homogeneous steady transport. Second, enumerate integer service schedules with each session count between 0 and 30 under the resource constraints above. Maximize total sessions, then compare with an objective that weights the three types by $(2,1,3)$. Report all tied optima, resource slack, and the limitations of the chosen objectives. Submit a mathematical derivation, code, figures and a short interpretation. Do not interpret these synthetic results as actual hospital recommendations.
+
+## Block elimination and coupled biomedical systems
+
+Large models often contain groups of variables with different meanings. For example, a laboratory may estimate concentrations and unknown instrument offsets simultaneously. Partition the unknown vector into $u\in\mathbb R^p$ and $v\in\mathbb R^q$. A square system can then be written as $$\begin{pmatrix}B&C\\D&E\end{pmatrix}\begin{pmatrix}u\\v\end{pmatrix}=\begin{pmatrix}f\\g\end{pmatrix}.$$ Here $B$ and $E$ are square, while $C$ and $D$ need not be. The first block equation is $Bu+Cv=f$; the second is $Du+Ev=g$. If $B$ is invertible, the first equation determines $u=B^{-1}(f-Cv)$. Substitution gives $$(E-DB^{-1}C)v=g-DB^{-1}f.$$ The matrix $S=E-DB^{-1}C$ is called the Schur complement of $B$. It incorporates the indirect effect of the first group on the second. Simply solving $Ev=g$ would ignore this coupling. In software, compute $B^{-1}C$ and $B^{-1}f$ using solves rather than forming an inverse.
+
+**Theorem.** If $B$ is nonsingular, the full block matrix is nonsingular exactly when $S$ is nonsingular. Moreover, $\det A=\det B\det S$.
+
+**Proof.** Multiply on the left by the invertible block matrix $$M=\begin{pmatrix}I&0\\-DB^{-1}&I\end{pmatrix}.$$ Then $MA=\begin{pmatrix}B&C\\0&S\end{pmatrix}$. The determinant of $M$ is one, and the determinant of the block triangular product is $\det B\det S$. The determinant criterion proves the claim.
+
+**Worked example --- Instrument offset estimation.** Two channels measure analyte concentrations $u_1,u_2$ with a shared offset $v$. A reference reading constrains the offset and the concentrations: $$2u_1+v=7,\quad 3u_2+v=10,\quad u_1+u_2+2v=9.$$ Here $B=\operatorname{diag}(2,3)$, $C=(1,1)^T$, $D=(1,1)$ and $E=2$. Thus $S=2-1/2-1/3=7/6$ and the reduced right side is $9-7/2-10/3=13/6$. Therefore $v=13/7$, $u_1=18/7$, $u_2=19/7$. Substitution into all three equations verifies the result. The offset is an estimated nuisance parameter, not an additional analyte.
+
+##### Guided practice.
+
+Replace the reference reading 9 by 10. Find the new offset and explain why both concentration estimates decrease.
+
+## Matrix norms and perturbation bounds
+
+For a vector, the infinity norm is its largest absolute component. The induced matrix infinity norm is the maximum absolute row sum: $$\|A\|_\infty=\max_i\sum_j|a_{ij}|.$$ Indeed, $|(Ax)_i|\le\sum_j|a_{ij}|\|x\|_\infty$. Equality in the bound can be attained by choosing the signs of $x$ to match a maximizing row. Consequently $\|Ax\|_\infty\le\|A\|_\infty\|x\|_\infty$ and $\|AB\|_\infty\le\|A\|_\infty\|B\|_\infty$. The latter follows by applying the first inequality twice and taking the supremum over unit vectors. The Frobenius norm $\|A\|_F=(\sum_{ij}a_{ij}^2)^{1/2}$ instead treats the entries as a single vector. It is useful for comparing calibration tables, but is not the induced infinity norm. Cauchy--Schwarz gives $\|Ax\|_2\le\|A\|_F\|x\|_2$ by applying the inequality to each row and summing.
+
+**Worked example --- Comparing matrix norms.** For $A=\begin{pmatrix}2&-1\\1&3\end{pmatrix}$, the row sums are 3 and 4, so $\|A\|_\infty=4$. Its Frobenius norm is $\sqrt{15}$. Its inverse is $\frac17\begin{pmatrix}3&1\\-1&2\end{pmatrix}$, giving $\kappa_\infty(A)=16/7$.
+
+### Uncertainty in both coefficients and readings
+
+Suppose $(A+H)(x+e)=b+d$ and $Ax=b$. Subtraction yields $Ae=d-Hx-He$. Therefore $$\|e\|\le\|A^{-1}\|(\|d\|+\|H\|\|x\|+\|H\|\|e\|).$$ If $\|A^{-1}\|\|H\|<1$, rearrangement gives $$\frac{\|e\|}{\|x\|}\le\frac{\kappa(A)}{1-\kappa(A)\eta_A}(\eta_b+\eta_A),$$ where $\eta_A=\|H\|/\|A\|$, $\eta_b=\|d\|/\|b\|$, assuming nonzero $b,x$. We used $\|b\|\le\|A\|\|x\|$. The condition also guarantees invertibility of $A+H$: if $(A+H)z=0$, then $\|z\|\le\|A^{-1}\|\|H\|\|z\|$, forcing $z=0$. This is a deterministic worst-case guarantee, not a confidence interval.
+
+**Worked example --- Calibration tolerance.** With the preceding matrix, suppose $\eta_A=0.01$ and $\eta_b=0.02$. The bound is $(16/7)(0.03)/(1-16/700)\approx0.0702$. Thus the relative infinity-norm error is bounded by about 7.02 percent under these assumptions. The actual error may be smaller.
+
+##### Guided practice.
+
+Explain why the bound becomes uninformative when $\kappa(A)\eta_A\ge1$. Does this prove that every perturbed matrix is singular?
+
+## Case study: multicomponent spectroscopy
+
+A synthetic spectrometer measures three wavelengths. In a simplified linear absorbance model, $b=Ac$, where each column of $A$ is a reference response per unit concentration and each row corresponds to a wavelength. Assume background correction, additive responses and a fixed optical path. Consider $$A=\begin{pmatrix}1&0.2&0.1\\0.2&1&0.3\\0.1&0.3&1\end{pmatrix},\quad b=\begin{pmatrix}2.9\\4.6\\4.1\end{pmatrix}.$$ The concentration vector is $(2,3,3)^T$ only if the readings match: the predicted readings are $(2.9,4.3,4.1)^T$. The discrepancy of 0.3 in the second reading must not be silently ignored. Solving the actual system gives approximately $(1.9415,3.3406,2.9037)^T$. A residual near zero does not establish that these are the true concentrations. The square model fits any reading vector when nonsingular.
+
+::: center
+![image](chapter02/figures/spectra.png){width="83%"}
+:::
+
+A fourth wavelength with reference row $(0.5,0.4,0.2)$ provides an independent check of the predicted response. For the nominal concentrations the reading is 2.8. Compare the prediction from the fitted concentrations with this value. If the fourth measurement is inconsistent, an exact solution of all four equations is impossible; least squares in Chapter 5 will provide a principled compromise. Replicate readings can help quantify noise, but systematic model error requires separate investigation.
+
+##### Investigation.
+
+Replace the third reference column by the second column plus $\epsilon(0,0,1)^T$. Explain why the determinant tends to zero as $\epsilon$ approaches zero. Use the same nominal concentration vector to generate readings at each value of $\epsilon$; then perturb only the third reading by 0.001. Plot the concentration error against $\epsilon$. This design isolates sensitivity rather than changing the underlying concentration.
+
+## Case study: a three-station biomedical network
+
+A laboratory routes specimens among three stations. Let $x_i$ denote expected visits per hour, including repeated visits. The external arrivals are $(40,20,10)^T$. A fraction 0.2 of visits to station 1 goes to station 2, 0.3 of station 2 visits goes to station 3, and 0.1 of station 3 visits returns to station 1. All other visits leave the network. The balance equations are $$x_1=40+0.1x_3,\quad x_2=20+0.2x_1,\quad x_3=10+0.3x_2.$$ Substituting the second equation into the third gives $x_3=16+0.06x_1$. The first equation becomes $0.994x_1=41.6$. Thus $x_1\approx41.851$, $x_2\approx28.370$, $x_3\approx18.511$. External departures are $0.8x_1+0.7x_2+0.9x_3=70$, equal to arrivals. Internal visits are not new specimens.
+
+::: center
+![image](chapter02/figures/network3.png){width="85%"}
+:::
+
+Write the system as $(I-P)x=a$, where $P_{ij}$ is the fraction of visits at station $j$ routed to station $i$. The maximum column sum of $P$ is 0.3, so the induced one-norm is less than one. Repeated substitution produces $x=a+Pa+P^2a+\cdots$. The series converges because $\|P^k a\|_1\le0.3^k\|a\|_1$. Multiplying the partial sum by $I-P$ leaves $a-P^{k+1}a$, which tends to $a$. This gives a second interpretation of the solution: the total expected workload across successive routing stages.
+
+##### Operational interpretation.
+
+If capacities are $(45,30,18)$ visits per hour, the third station exceeds capacity even though the algebraic solution is positive. This model does not estimate waiting times or guarantee safe operation. Capacity changes alone do not change the routing equations; a revised routing policy changes $P$.
+
+## Computational laboratory: R
+
+Run the following program. First verify the block solution against a direct solve. Next compare the nominal and observed spectroscopy readings, and finally check network conservation. The printed residuals should be close to machine precision. The fourth wavelength prediction is an out-of-system check, not a residual of the fitted three equations.
+
+    B <- diag(c(2,3)); C <- matrix(1,2,1); D <- t(C)
+    f <- c(7,10); g <- 9
+    S <- 2 - drop(D %*% solve(B,C))
+    v <- (g-drop(D %*% solve(B,f)))/S
+    u <- solve(B,f-drop(C)*v)
+    stopifnot(isTRUE(all.equal(c(u,v),c(18,19,13)/7)))
+    print(c(u,v))
+    A <- matrix(c(1,.2,.1,.2,1,.3,.1,.3,1),3,byrow=TRUE)
+    cfit <- solve(A,c(2.9,4.6,4.1))
+    print(c(cfit,sum(c(.5,.4,.2)*cfit)))
+    for (eps in c(.1,.01,.001)) {
+      M <- A; M[,3] <- M[,2]+c(0,0,eps)
+      b <- drop(M %*% c(2,3,3)); b[3] <- b[3]+.001
+      z <- solve(M,b)
+      print(c(eps,norm(M,'I')*norm(solve(M),'I'),max(abs(z-c(2,3,3)))))
+    }
+    for (q in seq(0,.3,.05)) {
+      P <- matrix(c(0,0,q,.2,0,0,0,.3,0),3,byrow=TRUE)
+      x <- solve(diag(3)-P,c(40,20,10))
+      stopifnot(abs(sum((1-colSums(P))*x)-70)<1e-10)
+      print(c(q,x,c(45,30,18)-x))
+    }
+
+## Computational laboratory: Python
+
+The equivalent NumPy program uses `solve` for all square systems. Inspect the condition numbers and distinguish the measured perturbation from the computed concentration error. Change the network routing fraction and rerun the program; report which capacity is first exceeded.
+
+    import numpy as np
+    from numpy.linalg import solve, norm, cond
+    B=np.diag([2.,3.]); C=np.ones((2,1)); D=C.T
+    f=np.array([7.,10.]); g=9.
+    S=2-(D@solve(B,C)).item()
+    v=(g-(D@solve(B,f)).item())/S
+    u=solve(B,f-C[:,0]*v)
+    assert np.allclose([*u,v],[18/7,19/7,13/7])
+    print('Block solution:',u,v)
+    A=np.array([[1,.2,.1],[.2,1,.3],[.1,.3,1]])
+    c=solve(A,[2.9,4.6,4.1])
+    print('Assay:',c,'fourth prediction:',np.dot([.5,.4,.2],c))
+    for eps in [.1,.01,.001]:
+        M=A.copy(); M[:,2]=M[:,1]+[0,0,eps]
+        b=M@np.array([2.,3.,3.]); b[2]+=.001
+        z=solve(M,b)
+        print(eps,cond(M,np.inf),norm(z-[2,3,3],np.inf))
+    for q in np.arange(0,.301,.05):
+        P=np.array([[0,0,q],[.2,0,0],[0,.3,0]])
+        x=solve(np.eye(3)-P,[40,20,10])
+        exits=(1-P.sum(axis=0))@x
+        assert np.isclose(exits,70)
+        print(q,x, np.array([45,30,18])-x)
+
+## Additional integrative exercises
+
+1.  Derive the Schur complement by eliminating $v$ instead, assuming $E$ is invertible.
+
+2.  For the offset example, replace the reference reading by 10 and compute all three unknowns.
+
+3.  Show that $\|I_n\|_\infty=1$ but $\|I_n\|_F=\sqrt n$.
+
+4.  Compute both norms of $\begin{pmatrix}1&-2\\3&4\end{pmatrix}$.
+
+5.  Prove that $\kappa_\infty(A)\ge1$ for nonsingular $A$.
+
+6.  For $\kappa=20$, $\eta_A=0.01$, $\eta_b=0.005$, calculate the relative error bound.
+
+7.  Explain why a small residual does not certify accurate concentrations in a nearly singular assay.
+
+8.  Compute the fourth wavelength prediction for the fitted spectroscopy concentrations.
+
+9.  Verify the three-station network solution by substitution and conservation.
+
+10. Change the return fraction from 0.1 to 0.2. Calculate the new workloads and departures.
+
+11. Explain why column sums, rather than row sums, represent outgoing fractions under the chosen convention for $P$.
+
+12. Show that the remainder after $k$ routing stages has one-norm at most $\|a\|_1(0.3)^{k+1}/0.7$.
+
+## Integrated project: assay design and network feasibility
+
+Use the spectroscopy and routing models above. In Part A, generate synthetic readings from known concentrations $(2,3,3)$ for $\epsilon=0.1,0.01,0.001$. Add a fixed perturbation of 0.001 to the third reading. Tabulate the determinant, condition number, residual norm and concentration error. Explain why a small residual can coexist with a large error. Propose a fourth measurement row that distinguishes the second and third analytes, and justify the proposal algebraically. In Part B, vary the return fraction from zero to 0.3 in increments of 0.05. Compute all workloads, external departures and capacity slacks. Plot workloads against the return fraction. Determine whether any tested policy satisfies all capacities. Submit derivations, reproducible code, labeled figures and a discussion of assumptions. All quantities are synthetic; no clinical decisions should be based on this model.
+
+## A complete elimination investigation: laboratory calibration
+
+Consider three synthetic analytes measured by three detector channels. The diagonal entries of the response matrix represent primary responses, while off-diagonal entries represent cross-sensitivity. Suppose the measured response is $(9,10,11)^T$ and the calibration matrix is $$A=\begin{pmatrix}2&1&1\\1&3&1\\1&1&4\end{pmatrix}.$$ Before calculating, identify the unknowns, the units of each column, and the assumptions of proportionality and additivity. The augmented matrix is $$\left[\begin{array}{ccc|c}2&1&1&9\\1&3&1&10\\1&1&4&11\end{array}\right].$$
+
+**Worked example --- Elimination with exact arithmetic.** Subtract half the first row from each of the other rows. Then subtract one fifth of the second row from the third row: $$\left[\begin{array}{ccc|c}2&1&1&9\\0&5/2&1/2&11/2\\0&1/2&7/2&13/2\end{array}\right]\longrightarrow
+\left[\begin{array}{ccc|c}2&1&1&9\\0&5/2&1/2&11/2\\0&0&17/5&27/5\end{array}\right].$$ Back substitution gives $c_3=27/17$, $c_2=(11-c_3)/5=32/17$, and $c_1=(9-c_2-c_3)/2=47/17$. Substitution into the original equations verifies the result. The determinant is the product of the pivots, $17$. No row exchanges or row scaling occurred, so no determinant correction is required.
+
+**Worked example --- Continuing to reduced row echelon form.** Scale the third row by $5/17$, then eliminate its entries above the pivot. Scale the second row by $2/5$ and eliminate the second entry of the first row. Finally divide the first row by two. The result is $$\left[\begin{array}{ccc|c}1&0&0&47/17\\0&1&0&32/17\\0&0&1&27/17\end{array}\right].$$ The reduced form exposes the solution directly, whereas ordinary elimination stops at an upper triangular matrix. For large square systems, the latter is generally preferable when only a solution is needed.
+
+##### Guided practice.
+
+Replace the first reading by 10. Predict whether the coefficient matrix, determinant and pivot sequence change. Compute the new solution by solving for the change vector rather than repeating the entire calculation.
+
+## Designing independent measurements
+
+A useful measurement is not necessarily an independent measurement. Suppose two channels respond to two analytes according to $(1,2)$ and $(2,4)$. The second channel provides no new exact linear information. If the readings are 5 and 10, the concentrations satisfy $c_1=5-2c_2$. Nonnegativity restricts $0\le c_2\le 5/2$, but does not identify a unique concentration pair.
+
+**Worked example --- Selecting a third channel.** A proposed channel has response $(3,6)$; another has response $(1,1)$. The first is redundant. The second yields determinant $-1$ when paired with $(1,2)$, and a reading of 3 gives $(c_1,c_2)=(1,2)$. This distinction is structural, not a consequence of the observed readings. Independence should be assessed before data collection.
+
+##### Guided practice.
+
+Compare candidate responses $(1,2.01)$ and $(1,0)$. Compute their determinants with the original first channel. Explain why a nonzero determinant alone does not guarantee robust estimation.
+
+## Scaling and dimensionless systems
+
+Different analytes may be reported in different units. If $x=Dz$ for a diagonal matrix $D$ with positive entries, then $Ax=b$ becomes $(AD)z=b$. The solution in physical units is recovered by multiplying by $D$. Row scaling, in contrast, multiplies both sides of each equation by the same nonzero factor. Neither operation changes the physical solution when carried out consistently.
+
+**Worked example --- Unit conversion.** Suppose $A=\operatorname{diag}(1000,1)$ and $b=(2,3)^T$. The solution is $(0.002,3)^T$. Setting $D=\operatorname{diag}(0.001,1)$ gives $AD=I$ and $z=(2,3)^T$. The infinity-norm condition number changes from 1000 to 1. This does not improve the instrument; it changes the coordinates in which relative errors are measured.
+
+##### Interpretation.
+
+A condition number is meaningful only together with the chosen units, norm and perturbation model. Rescaling should reflect physically meaningful reference magnitudes, rather than merely making a reported condition number smaller.
+
+## A spatial transport model with consumption
+
+Extend the tissue chain by allowing a first-order loss term. At interior node $i$, the dimensionless steady balance is $$-x_{i-1}+(2+\lambda)x_i-x_{i+1}=0,\qquad \lambda\ge0.$$ For four interior nodes and boundary concentrations 10 and 0, the right-hand side is $(10,0,0,0)^T$. The matrix is symmetric and tridiagonal. When $\lambda=0$, the profile is linear. Positive consumption produces a curved profile with lower interior concentrations.
+
+**Theorem.** For $\lambda>0$, this matrix is nonsingular.
+
+**Proof.** Suppose $Ax=0$ and choose an index where $|x_i|$ is maximal. Extend the vector with zero boundary values. The equation implies $(2+\lambda)|x_i|\le |x_{i-1}|+|x_{i+1}|\le2|x_i|$. Thus $x_i=0$ and every entry is zero.
+
+The same argument shows that nonnegative boundary data produce nonnegative interior values: a negative minimum would contradict the balance equation. This is a discrete maximum principle. It connects a physical constraint to an algebraic property of the matrix.
+
+::: center
+![image](chapter02/figures/consumption.png){width="85%"}
+:::
+
+##### Model limitations.
+
+The loss parameter combines physical coefficients and grid spacing. If the grid is refined while holding the physical diffusion and reaction rates fixed, the dimensionless loss parameter must be rescaled with the square of the grid spacing. Holding it constant instead changes the modeled physical problem.
+
+## Computational laboratory: R
+
+The following laboratory verifies the calibration example, compares scaled and unscaled systems, and computes the consumption profiles. Inspect the printed residuals before interpreting the estimates. A small residual confirms agreement with the equations, not the validity of the underlying model.
+
+    A <- matrix(c(2,1,1,1,3,1,1,1,4),3,3,byrow=TRUE)
+    b <- c(9,10,11)
+    x <- solve(A,b)
+    stopifnot(isTRUE(all.equal(as.numeric(x),c(47,32,27)/17)))
+    print(x); print(sqrt(sum((A%*%x-b)^2)))
+    print(solve(A,c(1,0,0)))
+    D <- diag(c(.001,1)); B <- diag(c(1000,1))
+    print(c(kappa(B,exact=TRUE),kappa(B%*%D,exact=TRUE)))
+    for(loss in c(0,.25,1)) {
+      T <- diag(2+loss,4)
+      for(i in 1:3) { T[i,i+1] <- -1; T[i+1,i] <- -1 }
+      rhs <- c(10,0,0,0); u <- solve(T,rhs)
+      stopifnot(all(u>=0),max(abs(T%*%u-rhs))<1e-10)
+      print(c(loss,u))
+    }
+
+## Computational laboratory: Python
+
+The Python version uses the same synthetic inputs and checks. Compare the output with the exact fractions from the elimination example. The transport experiment should show decreasing interior concentrations as consumption increases.
+
+    import numpy as np
+    A = np.array([[2,1,1],[1,3,1],[1,1,4]], float)
+    b = np.array([9,10,11])
+    x = np.linalg.solve(A,b)
+    assert np.allclose(x, np.array([47,32,27])/17)
+    print('Calibration:', x, 'residual:', np.linalg.norm(A@x-b))
+    print('Change:', np.linalg.solve(A,[1,0,0]))
+    D = np.diag([.001,1]); B = np.diag([1000,1])
+    print('Condition numbers:', np.linalg.cond(B,np.inf),np.linalg.cond(B@D,np.inf))
+    for loss in [0,.25,1]:
+        n=4
+        T=np.diag(np.full(n,2+loss))-np.eye(n,k=1)-np.eye(n,k=-1)
+        rhs=np.array([10,0,0,0])
+        u=np.linalg.solve(T,rhs)
+        assert np.all(u>=0) and np.allclose(T@u,rhs)
+        print(loss,u)
+
+## Integrative practice: model construction and verification
+
+1.  Verify the calibration solution by multiplying by the original matrix.
+
+2.  Compute the change vector when the first reading increases by one.
+
+3.  Compute the determinant of the calibration matrix by cofactor expansion and compare with the pivot product.
+
+4.  Find all nonnegative solutions of $c_1+2c_2=5$.
+
+5.  Explain why adding the equation $3c_1+6c_2=16$ makes that system inconsistent.
+
+6.  Compare the determinants of the two proposed channels in the guided practice.
+
+7.  Explain why scaling both sides of an equation preserves the solution.
+
+8.  For two interior tissue nodes, derive the solution for arbitrary $\lambda\ge0$ with boundaries 10 and 0.
+
+9.  Prove that the two-node solution decreases as $\lambda$ increases.
+
+10. Describe how an experimental measurement could be used to challenge the tissue model rather than merely verify its algebra.
+
+## Integrated project: synthetic tissue transport
+
+Build a reproducible comparison of the transport models with and without consumption. Use 4, 10 and 20 interior nodes and choose $\lambda=\alpha/(n+1)^2$ for $\alpha=0,4,16$. Report the matrix dimensions, nonzero counts, residual norms and midpoint concentrations (interpolate if necessary). Plot all profiles against normalized position. Explain the role of the boundary conditions and why the loss parameter changes with resolution. Compare the zero-consumption case with its exact linear solution. For positive consumption, investigate whether the profiles approach a common curve as the resolution increases. Submit a mathematical derivation, reproducible code and a discussion of limitations. These synthetic calculations are not a clinical tissue model.
+
+## Determinants as alternating volume functions
+
+The determinant can be characterized without starting from a cofactor formula. Suppose $F$ is multilinear in the columns, changes sign when two columns are exchanged, and satisfies $F(I)=1$. Expand each column in the standard coordinate vectors. Multilinearity gives a sum over all choices of coordinate vectors. Every term containing a repeated coordinate vector vanishes, because exchanging those equal columns changes the sign but not the value. The remaining choices are permutations of the coordinate vectors. Each contributes its permutation sign multiplied by the corresponding product of entries. Consequently $F$ must equal the determinant. Conversely the permutation formula satisfies these three properties, so the characterization is unique.
+
+**Theorem.** For square matrices $A,B$ of equal size, $\det(AB)=\det(A)\det(B)$, including when either matrix is singular.
+
+**Proof.** For fixed $A$, the function $G(B)=\det(AB)$ is alternating and multilinear in the columns of $B$, because multiplication by $A$ is linear. Expanding in coordinate vectors as above gives $G(B)=G(I)\det(B)$. Since $G(I)=\det(A)$, the claim follows without assuming invertibility.
+
+**Worked example --- Volume calibration with shear.** A synthetic imaging coordinate system has calibration matrix $$A=\begin{pmatrix}0.5&0.1&0\\0&0.5&0.2\\0&0&2\end{pmatrix}.$$ The determinant is $0.5$ cubic millimeters per index-volume unit. Off-diagonal entries change the shape of a voxel but do not change this triangular matrix's determinant. A second transformation $B=\operatorname{diag}(2,1,1)$ doubles the volume. The combined determinant is $1$. The order of multiplication can change the shape even though the determinant is the same.
+
+##### Guided practice.
+
+Replace the first column of $A$ by its negative. Explain why the signed determinant changes but the physical volume does not.
+
+### A rank-one update to a calibration matrix
+
+Suppose a detector recalibration changes the response matrix from $A$ to $A+uv^T$. The update adds a multiple of the same vector $u$ to every column. If $A$ is nonsingular, write $A+uv^T=A(I+wv^T)$, where $w=A^{-1}u$. Expanding the determinant of $I+wv^T$ by multilinearity, all terms involving two or more copies of $w$ vanish. The term with no copies is 1; the term replacing column $j$ contributes $w_jv_j$. Thus $$\det(A+uv^T)=\det(A)(1+v^TA^{-1}u).$$ This identity gives a direct test for whether a particular structured calibration change destroys invertibility.
+
+**Worked example.** Let $A=\operatorname{diag}(2,3)$, $u=(1,1)^T$, and $v=(t,0)^T$. Then $w=(1/2,1/3)^T$ and the updated determinant is $6(1+t/2)=6+3t$. At $t=-2$ the first column becomes $(0,-2)^T$, parallel to the second column. The two unknown concentrations can no longer be uniquely identified.
+
+### Updating a solution without recomputing an inverse
+
+Let $Ax=b$ and $(A+uv^T)y=b$. Multiplying the latter equation by $A^{-1}$ yields $y+w(v^Ty)=x$. Multiplying by $v^T$ and solving the scalar equation gives $$y=x-w\frac{v^Tx}{1+v^Tw},$$ provided the denominator is nonzero. In computation obtain $x$ and $w$ by solving systems, not by forming an inverse. A small denominator warns that this particular update may produce a large change. It does not by itself quantify the full condition number.
+
+**Worked example.** For the previous matrix with $b=(4,9)^T$ and $t=2$, $x=(2,3)^T$, $v^Tx=4$, and $1+v^Tw=2$. Therefore $y=(1,7/3)^T$. Direct multiplication by the updated matrix $\begin{pmatrix}4&0\\2&3\end{pmatrix}$ recovers $(4,9)^T$.
+
+##### Guided practice.
+
+Repeat with $t=-1$. Compare the updated solution with the original and explain why a negative estimate, if obtained in an assay model, would require interpretation rather than automatic truncation.
+
+## Biomedical electrical networks: a resistive sensor model
+
+A simplified resistive network can represent an educational model of electrical conduction between measurement sites. It is not a model of a specific patient or a device safety calculation. Let three unknown node potentials be $v_1,v_2,v_3$ in volts. Conductances between adjacent nodes are 1 mS, and each node has a conductance of 1 mS to a reference at zero volts. Current injections are $(3,0,1)^T$ mA. Kirchhoff's current law gives $$Gv=i,\qquad G=\begin{pmatrix}2&-1&0\\-1&3&-1\\0&-1&2\end{pmatrix}.$$ Each diagonal entry is the sum of conductances leaving its node; an off-diagonal entry is the negative conductance between the two nodes. The reference connection makes absolute potentials identifiable. Without a reference, adding a common constant to every potential would leave all inter-node currents unchanged.
+
+::: center
+![image](chapter02/figures/resistive.png){width="80%"}
+:::
+
+**Worked example --- Solving the network.** The first and third equations give $v_1=(3+v_2)/2$ and $v_3=(1+v_2)/2$. Substitute into the middle equation to obtain $2v_2=2$. Thus $v=(2,1,1)^T$. The currents to reference are 2, 1 and 1 mA; their sum equals the total injected current of 4 mA. The current from node 1 to node 2 is 1 mA and from node 2 to node 3 is zero.
+
+### Energy and uniqueness
+
+For any vector $z$, direct expansion gives $$z^TGz=z_1^2+z_2^2+z_3^2+(z_1-z_2)^2+(z_2-z_3)^2.$$ Every term is nonnegative, and equality requires $z=0$. If $Gz=0$, then $z^TGz=0$, so $z=0$. This proves nonsingularity. More generally, a connected network with positive edge conductances and at least one positive reference conductance has this property: zero energy forces equality across every edge and zero potential at the reference-connected node. This anticipates positive definite matrices in Chapter 6.
+
+##### Guided practice.
+
+Remove all reference conductances. Show that the vector $(1,1,1)^T$ is in the null space. Explain why the original current injection vector cannot satisfy the resulting system.
+
+## Three-compartment steady-state transport
+
+Consider a synthetic mass-transfer network with equal unit volumes. Material enters compartment 1 at 12 units per hour. Adjacent compartments exchange material at net rates $x_1-x_2$ and $x_2-x_3$, and each compartment loses material at rate $x_i$. At steady state, $$\begin{pmatrix}2&-1&0\\-1&3&-1\\0&-1&2\end{pmatrix}x=\begin{pmatrix}12\\0\\0\end{pmatrix}.$$ The same matrix as in the electrical network appears because both models obey linear conservation laws. This illustrates the value of recognizing mathematical structure across disciplines rather than memorizing separate algorithms.
+
+**Worked example.** From the third equation $x_3=x_2/2$. The second equation gives $x_1=5x_2/2$. Substitution into the first yields $4x_2=12$, so $x=(7.5,3,1.5)^T$. Summing the balances verifies $x_1+x_2+x_3=12$.
+
+### Changing a clearance parameter
+
+Increase the clearance coefficient in compartment 2 from 1 to 2. The new matrix is $G+e_2e_2^T$. Solving $Gw=e_2$ gives $w=(1/4,1/2,1/4)^T$. The rank-one update formula gives $$y=x-w\frac{3}{1+1/2}=(7,2,1)^T.$$ The new conservation check is $7+2(2)+1=12$. Although only the second clearance coefficient changed, all three concentrations changed because the compartments are coupled.
+
+::: center
+![image](chapter02/figures/clearance.png){width="80%"}
+:::
+
+##### Guided practice.
+
+Instead double the input while keeping the original clearance rates. Predict the concentrations without solving a new system. Contrast this change with the clearance change.
+
+## Reconstruction from additional projection measurements
+
+For a four-by-four synthetic image, row and column totals provide only seven independent equations for sixteen unknowns. To see why, choose the upper-left three-by-three block freely. The remaining entry in each of the first three rows and columns is determined by its corresponding total. The last entry is then determined consistently if the sum of the row totals equals the sum of the column totals. This leaves nine free parameters. Nonnegativity can restrict their range but need not eliminate ambiguity.
+
+**Worked example --- An invisible perturbation.** The matrix $$H=\begin{pmatrix}1&-1&0&0\\-1&1&0&0\\0&0&0&0\\0&0&0&0\end{pmatrix}$$ has zero row and column totals. For any image $X$, $X+tH$ therefore has the same measured totals. If all four affected pixels initially equal 2, any $t$ between $-2$ and 2 preserves nonnegativity. A main diagonal sum distinguishes this particular perturbation, because its change is $2t$. However, one diagonal measurement cannot remove all nine free parameters.
+
+::: center
+![image](chapter02/figures/projections4.png){width="85%"}
+:::
+
+### Building a measurement matrix
+
+Number the pixels by rows, from 1 to 16. Each measurement is represented by a row of a matrix $M$. For example, the first row-sum measurement has ones in positions 1 through 4 and zeros elsewhere. The first column-sum measurement has ones in positions 1, 5, 9 and 13. A diagonal measurement has ones in positions 1, 6, 11 and 16. The equation $Mx=b$ now represents the complete measurement process.
+
+The matrix has nine rows if the eight row and column sums and one diagonal sum are recorded. Its rank is eight, not nine, because one row-column relation remains. To verify this, the original seven independent measurements cannot generate the diagonal measurement: the perturbation $H$ is invisible to all original measurements but visible to the diagonal. Hence eight free parameters remain. A numerical rank calculation should use a tolerance; the exact argument explains the structural result.
+
+##### Guided practice.
+
+Construct a nonzero perturbation with zero row sums, column sums and main diagonal sum. Hint: use a two-by-two block that avoids the main diagonal. Explain why adding more measurements of the same type may fail to identify an image.
+
+## Computational laboratory: structured updates and inverse problems
+
+The following paired scripts use identical synthetic inputs. Run the R script first or use the Python version independently. Each solves the resistive network, evaluates a clearance change, constructs a projection matrix and verifies a null-space perturbation. The programs also export a synthetic image dataset for further experimentation.
+
+### R implementation
+
+    G <- matrix(c(2,-1,0,-1,3,-1,0,-1,2),3,byrow=TRUE)
+    v <- solve(G,c(3,0,1)); print(v)
+    x <- solve(G,c(12,0,0)); e <- c(0,1,0)
+    w <- solve(G,e); y <- x-w*sum(e*x)/(1+sum(e*w))
+    stopifnot(isTRUE(all.equal(y,solve(G+outer(e,e),c(12,0,0)))))
+    print(x); print(y)
+    M <- rbind(kronecker(diag(4),matrix(1,1,4)),kronecker(matrix(1,1,4),diag(4)),as.vector(diag(4)))
+    H <- matrix(0,4,4); H[1:2,3:4] <- matrix(c(1,-1,-1,1),2,byrow=TRUE)
+    stopifnot(all(M %*% as.vector(t(H))==0))
+    print(qr(M)$rank)
+    X <- matrix(2,4,4); write.table(X,'image4.csv',sep=',',row.names=FALSE,col.names=FALSE)
+    stopifnot(all(M %*% as.vector(t(X))==M %*% as.vector(t(X+H))))
+
+### Python implementation
+
+    import numpy as np
+    G = np.array([[2,-1,0],[-1,3,-1],[0,-1,2]],float)
+    v = np.linalg.solve(G,[3,0,1]); print('Network',v)
+    x = np.linalg.solve(G,[12,0,0]); e = np.array([0,1,0])
+    w = np.linalg.solve(G,e); y = x-w*(e@x)/(1+e@w)
+    assert np.allclose(y,np.linalg.solve(G+np.outer(e,e),[12,0,0]))
+    print('Transport',x,y)
+    M = np.vstack([np.repeat(np.eye(4),4,axis=1),np.tile(np.eye(4),(1,4)),np.eye(4).ravel()])
+    H = np.zeros((4,4)); H[:2,2:]=[[1,-1],[-1,1]]
+    assert np.allclose(M@H.ravel(),0)
+    print('Rank',np.linalg.matrix_rank(M))
+    X = np.full((4,4),2); np.savetxt('image4.csv',X,delimiter=',',fmt='%d')
+    assert np.allclose(M@X.ravel(),M@(X+H).ravel())
+
+### Interpreting the output
+
+The network solution is $(2,1,1)^T$ and the original transport solution is $(7.5,3,1.5)^T$. The updated transport solution is $(7,2,1)^T$. The direct solve and structured update agree to floating-point precision. The measurement matrix has rank 8; its product with the vectorized invisible perturbation is zero. These checks address different questions: conservation tests the physical bookkeeping, residuals test equation satisfaction, and rank tests identifiability. None establishes that a simplified model accurately represents a real biomedical system.
+
+## Integrative practice: structured systems
+
+1.  Prove that $\det(I+uv^T)=1+v^Tu$ using multilinearity.
+
+2.  For $A=\operatorname{diag}(2,3)$ and $u=(1,1)^T$, determine the value of $t$ that makes $A+u(t,0)$ singular.
+
+3.  Compute the updated solution for $b=(4,9)^T$ when $t=-1$.
+
+4.  Verify the network energy identity by expansion.
+
+5.  For the resistive network, change the injection to $(0,4,0)^T$ and solve.
+
+6.  Remove the reference connections and explain why the sum of the injected currents must vanish.
+
+7.  For the original transport model, double the input and verify conservation.
+
+8.  Increase clearance in compartment 1 instead of compartment 2 by one unit. Compute the new steady state.
+
+9.  Explain why a four-by-four image with row and column sums has nine free parameters.
+
+10. Construct an invisible perturbation that also preserves the main diagonal sum.
+
+11. Compare the determinant and condition number as measures of numerical sensitivity. Give an example of a matrix with determinant 1 and large condition number.
+
+12. Explain why an exact residual of zero is insufficient evidence of a unique image reconstruction.
+
+## Integrated project: measurement design and network validation
+
+A research team is evaluating two synthetic measurement systems: a three-node conduction network and a four-by-four projection imaging system. Prepare a reproducible report containing the following components.
+
+1.  Derive the network matrix from current balance. Solve for three different injection vectors and verify conservation. Report units and assumptions.
+
+2.  Vary the middle reference conductance from 0 to 3 mS in increments of 0.25 mS, holding the other conductances fixed. Plot the three potentials and explain the trends. Compare direct solutions with rank-one updates.
+
+3.  Construct the image measurement matrix and verify its rank before and after adding the main diagonal. Propose two additional independent measurement rows and justify their independence computationally.
+
+4.  Generate two nonnegative images with identical original measurements. Determine whether your additional measurements distinguish them. Discuss why distinguishing one pair is weaker than proving uniqueness for every image.
+
+5.  Include reproducible code, labeled figures, residual checks and a limitations paragraph. Distinguish numerical accuracy, identifiability and model validity.
+
+## Chapter summary
+
+Matrix multiplication represents combined linear effects. Elementary row operations preserve solution sets, and pivot structure determines consistency and uniqueness. Inverses and determinants characterize square nonsingular systems. Conditioning describes sensitivity to data perturbations, distinct from numerical stability. Biomedical models require explicit units, assumptions and feasibility checks.
+
+## Review exercises
+
+1.  Find the dimensions of $A^TB$ if $A$ is $5\times3$ and $B$ is $5\times2$.
+
+2.  Explain why $AB$ and $BA$ need not both exist.
+
+3.  Compute $\begin{pmatrix}1&2\\3&4\end{pmatrix}(2,-1)^T$.
+
+4.  Compute the transpose of $\begin{pmatrix}1&2&3\\4&5&6\end{pmatrix}$.
+
+5.  Prove that $A^TA$ is symmetric.
+
+6.  Solve $x+y=7$, $2x-y=2$.
+
+7.  Solve $2x+3y=12$, $x-y=1$.
+
+8.  Classify $x+2y=3$, $2x+4y=8$.
+
+9.  Parameterize $x+y+z=5$, $y-z=1$.
+
+10. Find the nonnegative portion of the preceding solution.
+
+11. Find the inverse of $\begin{pmatrix}3&1\\2&1\end{pmatrix}$.
+
+12. Find the determinant of $\begin{pmatrix}2&4\\1&2\end{pmatrix}$. Interpret.
+
+13. Find the determinant of a triangular matrix with diagonal $2,-3,4$.
+
+14. Explain why a row swap changes the determinant sign.
+
+15. Use Cramer's rule to solve $2x+y=7$, $x+2y=8$.
+
+16. For $A=\operatorname{diag}(2,0.02)$ find $\kappa_\infty(A)$.
+
+17. If $A=\operatorname{diag}(1,0.01)$ and $r=(0,0.002)^T$, find solution error.
+
+18. Explain why partial pivoting does not remove measurement sensitivity.
+
+19. A detector reads $3x+y=11$ and $x+2y=7$. Estimate concentrations.
+
+20. Two detectors have identical response rows but different readings. Explain.
+
+21. A steady compartment receives input 20 and loses $4x$. Find equilibrium.
+
+22. For the chapter two-compartment model, change input to 30. Solve.
+
+23. In that model replace first clearance 2 by 3 with input 12. Solve.
+
+24. An image has row sums 4 and 6 and column sums 5 and 5. Parameterize.
+
+25. Add diagonal sum 5 to the preceding image. Recover pixels.
+
+26. Explain why row and column totals cannot uniquely recover a general $2\times2$ image.
+
+27. Two service types require resource columns $(2,1)^T,(1,3)^T$. Available resources are $(80,65)^T$. Solve.
+
+28. Why might a negative resource allocation be mathematically valid but practically invalid?
+
+29. An anatomical calibration scales axes by $0.4,0.4,2$. Find volume scale.
+
+30. Compute the determinant of a reflection $\operatorname{diag}(-1,1,1)$.
+
+31. Prove that if $Ax=0$ has a nonzero solution, $A$ has no inverse.
+
+32. Explain why $Ax=b$ and $EAx=Eb$ have identical solutions when $E$ is invertible.
+
+33. Find an elementary matrix that swaps rows 1 and 2 in a three-row matrix.
+
+34. For $A=\begin{pmatrix}1&1\\1&1.01\end{pmatrix}$, perturb $b=(2,2.01)$ by $(0,0.001)$. Find the new solution.
+
+35. Explain why determinant magnitude alone is not a scale-invariant measure of conditioning.
+
+36. Use software to solve the chapter calibration example and report the residual.
+
+37. Use software to compare condition numbers for detector differences $0.1$ and $0.001$.
+
+38. Explain the difference between a model residual and a clinical prediction error.
+
+39. Construct a consistent overdetermined system with two unknowns and three equations.
+
+40. Construct an inconsistent overdetermined system by changing one reading.
+
+## Integrated modeling projects
+
+### Project 1: Reconstruction from projection measurements
+
+Use the image measurements in the chapter and construct the full measurement matrix. Reduce the first four equations by hand; describe the free parameter and its nonnegative interval. Add the diagonal measurement and solve with R or Python. Perturb the diagonal reading by $0.2$ and quantify the pixel changes. Then perturb one row total without changing the column totals and explain why no exact solution exists. Submit a mathematical derivation, reproducible script, image panels, residual table and a discussion of limitations.
+
+### Project 2: Laboratory calibration and sensitivity
+
+Compare detector matrices $A_\epsilon=\begin{pmatrix}1&1\\1&1+\epsilon\end{pmatrix}$ for $\epsilon=0.1,0.01,0.001$. Generate readings from true concentrations $(1,1)^T$, add $0.001$ to the second reading, and solve. Derive the exact perturbation formula, compute condition numbers, and plot concentration error against $\epsilon$. Discuss detector design and why a small residual does not establish concentration accuracy. Submit code, derivations, figures and a one-page interpretation.
+
+## Integrative investigation: Sensitivity of a two-channel assay
+
+Two synthetic assay channels satisfy $x+y=4$ and $x+1.01y=4.02$.
+
+**Worked example.** Subtracting the first equation from the second gives $.01y=.02$, hence $y=2$ and $x=2$. A perturbation $\delta$ in the second reading changes the solution by $(-100\delta,100\delta)^T$.
+
+##### Guided practice.
+
+Change the second reading to 4.03. Find the solution and explain the amplification.
+
+##### Solution.
+
+The solution is $(1,3)^T$. A change of .01 in one observation produces a solution change of Euclidean norm $\sqrt2$.
+
+##### Interpretation and verification.
+
+Explain which assumptions make the calculation valid, identify the units of the inputs and outputs, and reproduce the calculation in R and Python. Compare the analytical result with the numerical result using a tolerance rather than exact floating-point equality. These synthetic measurements are not clinical evidence.
+
+## Extended biomedical laboratory: Cross-reactive laboratory assay
+
+Two synthetic assays respond to two analytes. Each row gives the response of one assay to a unit amount of each analyte. All numbers are synthetic. Write the observation model as $$A=\begin{pmatrix}2&1\\1&3\end{pmatrix},\qquad y=\begin{pmatrix}10\\10\end{pmatrix},\qquad y=Ax+e.$$
+
+### Mathematical formulation
+
+The least-squares objective is $F(x)=\|y-Ax\|_2^2$. Expanding the square gives $F(x)=y^Ty-2x^TA^Ty+x^TA^TAx$. Its gradient is $2A^T(Ax-y)$. The columns here are independent, so $A^TA$ is positive definite: for every nonzero $v$, $v^TA^TAv=\|Av\|^2>0$. Consequently the stationary point is the unique global minimizer. In practice, solve with QR or SVD rather than explicitly inverting the Gram matrix.
+
+**Worked example.** The Gram matrix and right-hand side are $$A^TA=\begin{pmatrix}5.0&5.0\\5.0&10.0\end{pmatrix},\qquad A^Ty=\begin{pmatrix}30.0\\40.0\end{pmatrix}.$$ The coefficient vector is $(4, 2)^T$, and the residual vector is $(1.7764e-15, 3.5527e-15)^T$ (rounded). The residual sum of squares is 1.57772e-29. Verify $A^Te=0$ using unrounded values. The coefficients estimate analyte amounts under the assumed linear calibration.
+
+### Perturbation and interpretation
+
+Suppose the final observation increases by 0.1 while the response matrix stays fixed. The new coefficients are $(3.98, 2.04)^T$. The change has norm 0.0447214. The singular values of $A$ are 3.618, 1.382; their ratio is 2.61803. Since $\Delta x=A^+\Delta y$, the bound $\|\Delta x\|\leq \|\Delta y\|/\sigma_{\min}$ equals 0.0723607. This is a worst-case bound, not a confidence interval. A small residual alone does not imply accurate coefficients.
+
+### R laboratory
+
+    A <- matrix(c(2, 1, 1, 3), nrow=2, byrow=TRUE)
+    y <- c(10, 10)
+    x <- qr.solve(A,y)
+    e <- y - A %*% x
+    s <- svd(A)$d
+    yp <- y; yp[length(y)] <- yp[length(y)] + 0.1
+    z <- qr.solve(A,yp)
+    stopifnot(max(abs(crossprod(A,e))) < 1e-8)
+    print(x); print(e); print(s); print(z)
+
+### Python laboratory
+
+    import numpy as np
+    A = np.array([[2, 1], [1, 3]], dtype=float)
+    y = np.array([10, 10], dtype=float)
+    x = np.linalg.lstsq(A, y, rcond=None)[0]
+    e = y - A @ x
+    s = np.linalg.svd(A, compute_uv=False)
+    yp = y.copy(); yp[-1] += 0.1
+    z = np.linalg.lstsq(A, yp, rcond=None)[0]
+    assert np.allclose(A.T @ e, 0)
+    print(x, e, s, z, sep="\n")
+
+##### Guided investigation.
+
+Repeat the calculation with a decrease of 0.1 in the final observation. Predict the coefficient change before running the program. Then double every observation and compare the fitted coefficients and residuals. Explain why the condition number does not change.
+
+##### Solution.
+
+Linearity gives the new coefficients $(4.02, 1.96)^T$. Doubling the observations doubles both coefficients and residuals, and quadruples the residual sum of squares. The condition number depends only on the unchanged response matrix.
+
+##### Extension.
+
+Plot the observed and fitted values, report the units and discuss whether the assumptions of linearity and fixed calibration are plausible. Describe one source of measurement error that the model does not represent. No clinical inference is justified by these synthetic data.
+
+## Interactive investigation: Linear systems
+
+Change the input and predict the result before checking the output. This is an illustrative mathematical model, not a clinical tool.
+
+```{=html}
+<div class="investigation"><label>Diagonal perturbation: <input type="range" min="0.01" max="1" step="0.01" value="0.2" oninput="let v=Number(this.value); this.parentElement.nextElementSibling.textContent=v; this.parentElement.parentElement.querySelector('output').textContent=(1/v).toFixed(4)"></label> <span>0.2</span><p>Solution sensitivity for diag(1,v): <output></output></p><script>document.currentScript.parentElement.querySelector("input").dispatchEvent(new Event("input"));</script></div>
+```
+
+## Companion programs
+
+- [advanced02.R](chapter02/code/advanced02.R)
+- [advanced02.py](chapter02/code/advanced02.py)
+- [capstone02.R](chapter02/code/capstone02.R)
+- [capstone02.py](chapter02/code/capstone02.py)
+- [chapter02.R](chapter02/code/chapter02.R)
+- [chapter02.py](chapter02/code/chapter02.py)
+- [extended02.R](chapter02/code/extended02.R)
+- [extended02.py](chapter02/code/extended02.py)
+- [final02.R](chapter02/code/final02.R)
+- [final02.py](chapter02/code/final02.py)
+- [qa2_extended.R](chapter02/code/qa2_extended.R)
+- [qa2_extended.py](chapter02/code/qa2_extended.py)
+- [structured02.R](chapter02/code/structured02.R)
+- [structured02.py](chapter02/code/structured02.py)

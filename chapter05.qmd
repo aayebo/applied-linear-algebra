@@ -1,0 +1,1134 @@
+# Orthogonality, Projections, and Least Squares
+
+## Motivating problem: calibrating a biomedical instrument
+
+A laboratory instrument returns readings of 2, 4, 5 and 8 for reference concentrations of 0, 1, 2 and 3 units. No single straight line passes through all four observations. Rather than discard a reading, we seek a line that minimizes the sum of squared discrepancies. This is a geometric problem: the observed vector lies outside the space of all possible fitted vectors. Orthogonal projection identifies the closest vector in that space. All datasets in this chapter are synthetic and intended for mathematical instruction, not clinical decision making.
+
+### Learning objectives {#learning-objectives .unnumbered}
+
+After studying this chapter, students should be able to define inner products, construct orthonormal bases, derive projection and least squares formulas, interpret residuals and leverage, distinguish weighted from ordinary least squares, and implement stable computations in R and Python.
+
+## Inner products and orthogonality
+
+**Definition.** An inner product on a real vector space is a symmetric bilinear function $\langle u,v\rangle$ satisfying $\langle v,v\rangle>0$ for every nonzero $v$. The induced norm is $\|v\|=\sqrt{\langle v,v\rangle}$. Vectors are orthogonal when their inner product is zero.
+
+In $\mathbb R^n$ the standard inner product is $u^Tv$. For a symmetric positive definite matrix $W$, the weighted inner product is $u^TWv$. For continuous functions on $[a,b]$, another inner product is $\int_a^b f(t)g(t)\,dt$.
+
+**Theorem --- Cauchy--Schwarz.** $|\langle u,v\rangle|\leq \|u\|\|v\|$.
+
+**Proof.** For $v\ne0$, expand the nonnegative squared norm of $u-tv$ at $t=\langle u,v\rangle/\|v\|^2$. This gives $0\leq\|u\|^2-\langle u,v\rangle^2/\|v\|^2$. Multiply by $\|v\|^2$ and take square roots. The case $v=0$ is immediate.
+
+The triangle inequality follows by expanding $\|u+v\|^2$ and applying this bound. When $u\perp v$, the cross term vanishes and the Pythagorean identity holds.
+
+**Worked example.** Two centered sensor profiles are $u=(1,-1,0)^T$ and $v=(1,1,-2)^T$. Their dot product is zero. Their norms are $\sqrt2$ and $\sqrt6$, respectively. Dividing each by its norm produces orthonormal profiles.
+
+##### Guided practice 1.
+
+Verify that $(1,1)$ and $(2,-1)$ are orthogonal under $W=\operatorname{diag}(1,2)$ but not under the standard inner product.
+
+## Orthogonal complements and projections
+
+For a subspace $S\subseteq\mathbb R^n$, define $S^\perp=\{v:v^Ts=0\text{ for all }s\in S\}$. If $Q$ has orthonormal columns spanning $S$, then every $y$ decomposes uniquely as $y=QQ^Ty+(I-QQ^T)y$. The first component belongs to $S$ and the second is perpendicular to every column of $Q$.
+
+**Theorem --- Closest point.** The unique closest point in $S$ to $y$ is $p=QQ^Ty$.
+
+**Proof.** For any $s\in S$, $y-s=(y-p)+(p-s)$ is an orthogonal sum. Hence $\|y-s\|^2=\|y-p\|^2+\|p-s\|^2$, minimized uniquely when $s=p$.
+
+![Orthogonal decomposition into a fitted component and residual.](chapter05/figures/projection.png){width="75%"}
+
+**Worked example.** Project $y=(4,2)^T$ onto $a=(1,1)^T$. The coefficient is $a^Ty/(a^Ta)=3$, so $p=(3,3)^T$ and $r=(1,-1)^T$. The residual is orthogonal to $a$ and its squared norm is 2.
+
+The projection matrix $P=QQ^T$ is symmetric and idempotent. Conversely, if $P^T=P$ and $P^2=P$, then $Py$ belongs to its image and $(I-P)y$ is orthogonal to its image, because $P(I-P)=0$. Thus symmetry distinguishes orthogonal projections from general projections.
+
+##### Guided practice 2.
+
+Find the projection matrix onto the constant vectors in $\mathbb R^3$ and apply it to $(2,5,8)^T$.
+
+## Gram--Schmidt and QR factorization
+
+For independent columns $a_1,\ldots,a_p$, define recursively $$v_j=a_j-\sum_{i<j}(q_i^Ta_j)q_i,\qquad q_j=v_j/\|v_j\|.$$ Independence ensures $v_j\ne0$. Inductively the $q_i$ are orthonormal and span the same successive column spaces. Set $r_{ij}=q_i^Ta_j$ for $i\le j$ and zero otherwise. Then $A=QR$ with $Q^TQ=I$ and upper triangular $R$ with positive diagonal. In finite precision, modified Gram--Schmidt or Householder QR is generally preferable to classical Gram--Schmidt.
+
+**Worked example.** For $a_1=(1,1,1)^T$ and $a_2=(0,1,2)^T$, $q_1=a_1/\sqrt3$. Subtracting the projection of $a_2$ onto $q_1$ gives $(-1,0,1)^T$, so $q_2=(-1,0,1)^T/\sqrt2$. The triangular factor is $R=\begin{pmatrix}\sqrt3&\sqrt3\\0&\sqrt2\end{pmatrix}$.
+
+##### Guided practice 3.
+
+Apply Gram--Schmidt to $(1,0,1)^T$ and $(1,1,0)^T$.
+
+## Least squares and normal equations
+
+Let $A$ be an $n\times p$ design matrix and $y$ the observation vector. Least squares minimizes $\|y-A\beta\|^2$. By the closest point theorem, the residual must be perpendicular to the column space, giving $$A^T A\widehat\beta=A^Ty.$$ If $A$ has full column rank, $A^TA$ is positive definite since $z^TA^TAz=\|Az\|^2>0$ for nonzero $z$. The coefficient vector is unique and $P=A(A^TA)^{-1}A^T$. This inverse expression is useful for theory, but solving via QR avoids explicitly forming an inverse. If rank is deficient, fitted values remain unique but coefficients need not be unique: any two solutions differ by a vector in $\ker A$.
+
+**Worked example --- Instrument calibration.** For the opening data, $$A=\begin{pmatrix}1&0\\1&1\\1&2\\1&3\end{pmatrix},\quad y=\begin{pmatrix}2\\4\\5\\8\end{pmatrix},\quad A^TA=\begin{pmatrix}4&6\\6&14\end{pmatrix},\quad A^Ty=\begin{pmatrix}19\\38\end{pmatrix}.$$ Solving gives intercept $1.9$ and slope $1.9$. The fitted values are $(1.9,3.8,5.7,7.6)^T$ and residuals $(0.1,0.2,-0.7,0.4)^T$. Both the sum of residuals and their dot product with the concentration column are zero. The residual sum of squares is $0.70$.
+
+![Synthetic calibration observations and least squares fit.](chapter05/figures/calibration.png){width="75%"}
+
+##### Guided practice 4.
+
+Fit a line to concentrations $(0,1,2)$ and readings $(1,3,4)$. Verify the normal equations.
+
+## Multiple regression and clinical features
+
+For a synthetic blood pressure study, let the columns of $A$ represent an intercept, centered age and a binary treatment indicator. A coefficient measures the change in fitted response for a unit change in its predictor while holding the others fixed. It does not by itself establish a causal effect. Consider the balanced design $$A=\begin{pmatrix}1&-1&0\\1&1&0\\1&-1&1\\1&1&1\end{pmatrix},\quad y=(120,126,116,118)^T.$$ The two group means are 123 and 117. The common slope is the average of the two within-group slopes, $(3+1)/2=2$. Thus $\widehat\beta=(123,2,-6)^T$, fitted values are $(121,125,115,119)^T$, and residuals are $(-1,1,1,-1)^T$. The residual pattern suggests an interaction, but four observations cannot support an independent estimate of noise in a saturated four-parameter model.
+
+## Residuals, leverage and model assessment
+
+The diagonal entries $h_{ii}$ of $P$ are leverages. Because $P$ is an orthogonal projection, $h_{ii}=\|Pe_i\|^2\in[0,1]$. Their sum equals $\operatorname{tr}(P)=p$ for a full-rank design. Large leverage indicates an unusual predictor configuration, not necessarily an unusual response. In simple regression with intercept, $h_{ii}=1/n+(x_i-\bar x)^2/\sum_j(x_j-\bar x)^2$. In the calibration example the leverages are $(0.7,0.3,0.3,0.7)$. A residual plot can reveal curvature or nonconstant variability; a small residual alone does not validate a model. With an intercept, $\|y-\bar y\mathbf1\|^2=\|\widehat y-\bar y\mathbf1\|^2+\|r\|^2$. This yields $R^2=1-\mathrm{SSE}/\mathrm{SST}$ when SST is positive. Statistical confidence intervals additionally require assumptions about the data-generating process; the projection identities alone are deterministic.
+
+## Weighted least squares
+
+Suppose independent measurements have known positive variances $\sigma_i^2$. Set $W=\operatorname{diag}(1/\sigma_i^2)$. Minimize $(y-A\beta)^TW(y-A\beta)$, or equivalently $\|W^{1/2}y-W^{1/2}A\beta\|^2$. The weighted normal equations are $A^TW A\widehat\beta=A^TWy$. For correlated errors with positive definite covariance $\Sigma$, the analogous generalized least squares uses $W=\Sigma^{-1}$.
+
+**Worked example.** Three assays of a constant concentration return 10, 12 and 14 with variances 1, 1 and 4. The weighted estimate is $(10+12+14/4)/(1+1+1/4)=34/3\approx11.333$, compared with the ordinary mean 12. The less precise assay receives less weight.
+
+##### Guided practice 5.
+
+Estimate a constant from readings 5 and 9 with variances 1 and 3. Compare with the unweighted mean.
+
+## Numerical stability and QR-based least squares
+
+For full column rank $A=QR$, the residual decomposes into an orthogonal component outside the column space and $Q(Q^Ty-R\beta)$. Thus solve $R\widehat\beta=Q^Ty$ by triangular substitution. In the Euclidean norm, $\kappa_2(A^TA)=\kappa_2(A)^2$, because the eigenvalues of $A^TA$ are squared singular values. Forming normal equations can therefore magnify numerical conditioning problems. Near-collinear clinical predictors may yield unstable coefficients even when fitted values are relatively stable. Scaling may help numerical computation but does not eliminate structural redundancy.
+
+## Computational laboratory: R
+
+Run the following code in order. Compare the QR solution, fitted values, residual orthogonality and leverage with the hand calculations. Weighted least squares is implemented by transforming the rows before solving.
+
+    x <- 0:3
+    y <- c(2,4,5,8)
+    A <- cbind(1,x)
+    b <- qr.solve(A,y)
+    Q <- qr.Q(qr(A))
+    r <- y - A %*% b
+    stopifnot(max(abs(crossprod(A,r))) < 1e-10)
+    print(b)
+    print(sum(r^2))
+    print(rowSums(Q^2))
+    w <- c(1,1,1,0.25)
+    bw <- qr.solve(A*sqrt(w),y*sqrt(w))
+    print(bw)
+    stopifnot(max(abs(crossprod(A,w*(y-A%*%bw)))) < 1e-10)
+
+## Computational laboratory: Python
+
+The equivalent NumPy implementation uses a least squares solver and reduced QR. Avoid explicit inversion in the computational workflow.
+
+    import numpy as np
+    x = np.arange(4.)
+    y = np.array([2.,4.,5.,8.])
+    A = np.column_stack((np.ones(4), x))
+    b = np.linalg.lstsq(A,y,rcond=None)[0]
+    Q,R = np.linalg.qr(A)
+    assert np.allclose(b,np.linalg.solve(R,Q.T@y))
+    r = y-A@b
+    assert np.allclose(A.T@r,0)
+    print('Coefficients:',b,'SSE:',r@r)
+    print('Leverage:',np.sum(Q**2,axis=1))
+    w = np.array([1.,1.,1.,.25])
+    bw = np.linalg.lstsq(A*np.sqrt(w)[:,None],y*np.sqrt(w),rcond=None)[0]
+    print('Weighted coefficients:',bw)
+    assert np.allclose(A.T@(w*(y-A@bw)),0)
+
+## Orthogonal functions and continuous approximation
+
+A sampled signal is a vector, but a continuous signal can also be treated as an element of a vector space. On $[-1,1]$, define $\langle f,g\rangle=\int_{-1}^1 f(t)g(t)\,dt$. Positivity follows because a continuous nonzero function is bounded away from zero on some interval. Orthogonality now means that the integral of the product vanishes, not that the functions have disjoint supports.
+
+**Worked example --- Orthogonal polynomial basis.** Apply Gram--Schmidt to $1,t,t^2$. The first two functions are orthogonal by symmetry. Subtract the constant projection from $t^2$ to obtain $p_2=t^2-1/3$. Its squared norm is $2/5-4/9+2/9=8/45$. Thus an orthonormal basis is $$q_0=1/\sqrt2,\quad q_1=\sqrt{3/2}\,t,\quad q_2=\sqrt{45/8}(t^2-1/3).$$ The odd and even functions are orthogonal. Direct integration verifies all three unit norms.
+
+**Theorem --- Finite orthogonal approximation.** If $q_1,\ldots,q_p$ are orthonormal in an inner product space, the unique closest element of their span to $f$ is $s=\sum_j\langle f,q_j\rangle q_j$. Moreover, $\|f-s\|^2=\|f\|^2-\sum_j|\langle f,q_j\rangle|^2$.
+
+**Proof.** The residual has zero inner product with each basis function. For any other approximation $h$ in the span, the squared distance is $\|f-s\|^2+\|s-h\|^2$. The energy identity follows by expanding the orthogonal decomposition $f=s+(f-s)$.
+
+**Worked example --- Approximating a rehabilitation trajectory.** A normalized synthetic trajectory is $f(t)=2+t+t^3$. Its projection onto the linear functions is $2+8t/5$, since $\langle t^3,t\rangle/\langle t,t\rangle=(2/5)/(2/3)=3/5$. The residual is $t^3-3t/5$, with squared norm $2/7-6/25=8/175$. Adding the quadratic basis function does not improve the fit: the residual is odd and the quadratic is even. Adding a cubic basis function yields an exact representation.
+
+![Continuous synthetic trajectory and its best linear approximation under integrated squared error.](chapter05/figures/trajectory.png){width="82%"}
+
+##### Guided practice 6.
+
+Find the projection of $t^2$ onto the constant functions and compute its squared error.
+
+### Periodic physiological signals
+
+On $[0,2\pi]$, the functions $1,\cos t,\sin t$ are mutually orthogonal. Their squared norms are $2\pi,\pi,\pi$. For a synthetic signal $f(t)=70+4\cos t-3\sin t+2\cos(3t)$, projection onto the first three functions removes the third harmonic. The discarded energy is $4\pi$. The retained oscillation has amplitude $\sqrt{4^2+(-3)^2}=5$. This is an approximation under an explicit mathematical criterion; it does not establish that the discarded component is physiological noise.
+
+##### Guided practice 7.
+
+Approximate $5+2\sin t+3\cos(2t)$ by the constant and first harmonic. Find the discarded energy.
+
+## A complete three-column QR calculation
+
+Consider three equally spaced measurement times $x=(-1,0,1)^T$. For the quadratic design $A=[\mathbf1,x,x^2]$, the first two columns are orthogonal. The third has constant projection $(2/3)\mathbf1$ and zero projection onto $x$. The residual is $(1,-2,1)^T/3$. Therefore $$Q=\begin{pmatrix}1/\sqrt3&-1/\sqrt2&1/\sqrt6\\1/\sqrt3&0&-2/\sqrt6\\1/\sqrt3&1/\sqrt2&1/\sqrt6\end{pmatrix},\qquad R=\begin{pmatrix}\sqrt3&0&2/\sqrt3\\0&\sqrt2&0\\0&0&\sqrt6/3\end{pmatrix}.$$ Each column of $A$ is recovered by the corresponding linear combination of columns of $Q$. For readings $y=(4,2,6)^T$, the transformed response is $(12/\sqrt3,2/\sqrt2,6/\sqrt6)^T$. Back substitution yields $\widehat\beta=(2,1,3)^T$. Because the design is square and nonsingular, this is interpolation, not a model with residual degrees of freedom.
+
+### Discrete orthogonal polynomial regression
+
+For five visits $x=(-2,-1,0,1,2)^T$, use the columns $1,x,x^2-2$. Their pairwise dot products vanish and their squared norms are $5,10,14$. Suppose the synthetic biomarker readings are $y=(15,11,10,13,21)^T$. The coefficients in this orthogonal basis are $70/5=14$, $14/10=1.4$, and $28/14=2$. The equivalent ordinary polynomial is $10+1.4x+2x^2$. The residual vector is $(-0.2,0.4,0,-0.4,0.2)^T$ and SSE is $0.4$. Orthogonalizing the predictors changes the coefficient coordinates but not the fitted values.
+
+##### Guided practice 8.
+
+Verify the three dot products and calculate the fitted values at all five visits.
+
+![Synthetic biomarker trajectory: quadratic least squares fit in an orthogonal polynomial basis.](chapter05/figures/polynomial.png){width="80%"}
+
+## Statistical properties of least squares
+
+Geometry alone determines the fitted vector. Statistical inference requires a model for repeated observations. Assume a fixed full-column-rank design $X$, response $Y=X\beta+\varepsilon$, $E\varepsilon=0$, and $\operatorname{Cov}(\varepsilon)=\sigma^2 I$. Write $L=(X^TX)^{-1}X^T$. Then $LX=I$, so $E(LY)=\beta$ and $$\operatorname{Cov}(LY)=\sigma^2 LL^T=\sigma^2(X^TX)^{-1}.$$ The residual vector is $(I-P)\varepsilon$. Its covariance is $\sigma^2(I-P)$, which means residuals generally are not independent even when the original errors are. The expected SSE is $\sigma^2\operatorname{tr}(I-P)=(n-p)\sigma^2$. Thus $s^2=\mathrm{SSE}/(n-p)$ is unbiased when $n>p$.
+
+**Theorem --- Gauss--Markov.** Under these assumptions, ordinary least squares has minimum variance among linear unbiased estimators of every linear contrast of $\beta$.
+
+**Proof.** Let $CY$ be any linear unbiased estimator of $\beta$. Then $CX=I$ and $C=L+D$ with $DX=0$. Since $LD^T=(X^TX)^{-1}(DX)^T=0$, the covariance difference is $\sigma^2 DD^T$. For any contrast $a$, the difference in variance is $\sigma^2\|D^Ta\|^2\ge0$. Normality is not needed for this result.
+
+The theorem does not compare biased estimators, nonlinear estimators, or models with incorrectly specified error covariance. In clinical observational data, zero conditional mean is a substantive assumption, not a consequence of the normal equations.
+
+## Confidence and prediction intervals
+
+For exact small-sample inference, additionally assume Gaussian errors. Orthogonal coordinates separate the fitted and residual components into independent Gaussian vectors. Consequently $\mathrm{SSE}/\sigma^2$ has a chi-squared distribution with $n-p$ degrees of freedom and is independent of $\widehat\beta$. For a contrast $a^T\beta$, the usual interval is $$a^T\widehat\beta\ \pm\ t_{1-\alpha/2,n-p}\,s\sqrt{a^T(X^TX)^{-1}a}.$$ For a new independent observation with predictor vector $a$, the prediction interval instead uses $s\sqrt{1+a^T(X^TX)^{-1}a}$. The extra one represents new observation noise. Neither interval includes uncertainty in the predictor itself or model misspecification.
+
+**Worked example --- Calibration uncertainty.** For the opening four-point calibration, $s^2=0.35$ and $(X^TX)^{-1}=\frac1{20}\begin{pmatrix}14&-6\\-6&4\end{pmatrix}$. At concentration 2, the fitted mean is 5.7 and $a^T(X^TX)^{-1}a=0.3$. With two residual degrees of freedom, the 95 percent critical value is approximately 4.303. The mean-response interval is $5.7\pm 4.303\sqrt{0.105}$, or approximately $(4.31,7.09)$. The prediction interval is $5.7\pm4.303\sqrt{0.455}$, or approximately $(2.80,8.60)$. The wide intervals reflect the small sample.
+
+![Pointwise 95 percent mean-response and prediction intervals for the synthetic calibration. Bands are not simultaneous confidence bands.](chapter05/figures/intervals.png){width="83%"}
+
+##### Guided practice 9.
+
+Calculate the standard error of the fitted mean at concentration 0 and explain why it is larger than at concentration 2.
+
+## Computational laboratory: orthogonal bases and inference in R
+
+Run the following script. Compare the orthogonal-basis coefficients with the ordinary polynomial coefficients. The interval calculation uses triangular solves rather than explicitly inverting the normal-equation matrix.
+
+    x <- -2:2
+    y <- c(15,11,10,13,21)
+    B <- cbind(1,x,x^2-2)
+    cc <- drop(crossprod(B,y))/colSums(B^2)
+    A <- cbind(1,x,x^2)
+    b <- qr.solve(A,y)
+    stopifnot(max(abs(B%*%cc-A%*%b)) < 1e-10)
+    print(cc); print(b)
+    print(sum((y-A%*%b)^2))
+    x <- 0:3; y <- c(2,4,5,8)
+    X <- cbind(1,x)
+    fit <- qr(X)
+    b <- qr.coef(fit,y)
+    s <- sqrt(sum((y-X%*%b)^2)/2)
+    a <- c(1,2)
+    h <- sum(forwardsolve(t(qr.R(fit)),a)^2)
+    for (extra in c(0,1)) {
+      margin <- qt(.975,2)*s*sqrt(h+extra)
+      print(sum(a*b)+c(-1,1)*margin)
+    }
+
+## Computational laboratory: orthogonal bases and inference in Python
+
+The Python script performs the same computations. SciPy supplies the Student critical value. Verify that the two polynomial parameterizations produce identical fitted vectors.
+
+    import numpy as np
+    from scipy.stats import t
+    x = np.arange(-2., 3.)
+    y = np.array([15, 11, 10, 13, 21.])
+    B = np.column_stack([np.ones(5), x, x*x-2])
+    c = (B.T @ y) / np.sum(B*B, axis=0)
+    A = np.column_stack([np.ones(5), x, x*x])
+    b = np.linalg.lstsq(A, y, rcond=None)[0]
+    assert np.allclose(B @ c, A @ b)
+    assert np.allclose(A.T @ (y-A@b), 0)
+    print('Orthogonal coefficients:', c)
+    print('Ordinary coefficients:', b)
+    print('SSE:', np.sum((y-A@b)**2))
+    x = np.arange(4.)
+    y = np.array([2, 4, 5, 8.])
+    X = np.column_stack([np.ones(4), x])
+    Q, R = np.linalg.qr(X)
+    b = np.linalg.solve(R, Q.T @ y)
+    s = np.linalg.norm(y-X@b)/np.sqrt(2)
+    a = np.array([1., 2.])
+    h = np.linalg.norm(np.linalg.solve(R.T, a))**2
+    crit = t.ppf(.975, 2)
+    for extra in [0, 1]:
+        margin = crit*s*np.sqrt(h+extra)
+        print('Interval:', a@b-margin, a@b+margin)
+
+## Additional exercises and modeling investigation
+
+1.  Prove that $1,t,t^2-1/3$ are mutually orthogonal on $[-1,1]$.
+
+2.  Normalize each function in Exercise 1.
+
+3.  Project $t^3$ onto the span of $t$ and compute its squared error.
+
+4.  Explain why adding an even basis function cannot improve the approximation of an odd function on a symmetric interval.
+
+5.  Project $4+3\cos t+2\sin(2t)$ onto the first harmonic and constant.
+
+6.  Verify the displayed three-column QR factorization.
+
+7.  Explain why the three-point quadratic interpolation has no residual degrees of freedom.
+
+8.  For the five-visit biomarker data, verify residual orthogonality.
+
+9.  Derive the covariance of the ordinary least squares estimator under independent equal-variance errors.
+
+10. Prove that $E(\mathrm{SSE})=(n-p)\sigma^2$.
+
+11. Explain why Gauss--Markov does not require Gaussian errors.
+
+12. Calculate the 95 percent slope interval for the opening calibration.
+
+13. Compare the mean-response and prediction intervals at concentration 3.
+
+14. Explain why the calibration interval cannot be interpreted as an interval for an unknown concentration given a noisy instrument reading.
+
+### Project 4: Orthogonal biomarker trajectory modeling {#project-4-orthogonal-biomarker-trajectory-modeling .unnumbered}
+
+Use the five-visit data above. Fit constant, linear and quadratic models, compare SSE and residual degrees of freedom, and verify the fitted values using both ordinary and orthogonal polynomial bases. Plot the residuals and calculate a pointwise mean-response interval at visit zero under the Gaussian model. Repeat after adding 2 units to the final observation. Discuss sensitivity, extrapolation and why a small synthetic dataset cannot validate a clinical prediction model. Submit mathematical derivations and sequential R and Python implementations.
+
+## Correlated observations and generalized least squares
+
+Repeated measurements from the same patient often share sources of variation. Treating these observations as independent can give misleading uncertainty estimates. Suppose $y=X\beta+\varepsilon$, with $E\varepsilon=0$ and positive definite covariance $\Sigma$. The generalized least squares (GLS) criterion is $$J(b)=(y-Xb)^T\Sigma^{-1}(y-Xb).$$
+
+**Theorem.** If $X$ has full column rank and $\Sigma=LL^T$ is a Cholesky factorization, GLS is ordinary least squares on $Z=L^{-1}X$ and $w=L^{-1}y$.
+
+**Proof.** Since $\Sigma^{-1}=L^{-T}L^{-1}$, the criterion equals $\|w-Zb\|^2$. The matrix $L$ is invertible, so $Z$ retains the rank of $X$. The normal equations yield $X^T\Sigma^{-1}X\widehat\beta=X^T\Sigma^{-1}y$.
+
+The transformed errors have covariance $I$. In practice solve triangular systems rather than forming $L^{-1}$. The GLS estimator has covariance $(X^T\Sigma^{-1}X)^{-1}$ when the covariance is known exactly. If it is estimated, this expression alone does not account for covariance estimation uncertainty.
+
+**Worked example --- Repeated assay readings.** Two readings from one patient are 10 and 14, with covariance $\Sigma=\left(\begin{smallmatrix}1&1\\1&4\end{smallmatrix}\right)$. A third independent reading is 13 with variance 1. The first two readings have inverse covariance $\frac13\left(\begin{smallmatrix}4&-1\\-1&1\end{smallmatrix}\right)$. Multiplying by the constant column gives weights $(1,0)^T$ for that pair. Including the independent reading, GLS estimates the common mean as $(10+13)/2=11.5$, with variance $1/2$. The ordinary mean is $37/3$. The second reading contributes no additional information about the common mean under this particular covariance model; this is not a general rule for repeated measurements.
+
+##### Guided practice 10.
+
+Two readings have variance 4 and covariance 2. Compute the variance of their average and compare with the independent case.
+
+## Repeated measures and within-patient contrasts
+
+For two visits per patient, suppose the covariance block is $\sigma^2\left(\begin{smallmatrix}1&\rho\\\rho&1\end{smallmatrix}\right)$, with $|\rho|<1$. The orthonormal coordinates $(y_1+y_2)/\sqrt2$ and $(y_2-y_1)/\sqrt2$ have variances $\sigma^2(1+\rho)$ and $\sigma^2(1-\rho)$ respectively. Thus positive correlation increases uncertainty about the average but decreases uncertainty about the change. For $m$ independent patients, the variance of the average change is $2\sigma^2(1-\rho)/m$.
+
+**Worked example.** Four synthetic patients have baseline readings 120, 130, 125, 135 and follow-up readings 116, 124, 122, 128. Their changes are $-4,-6,-3,-7$, averaging $-5$. With known $\sigma^2=9$ and $\rho=0.6$, the standard error is $\sqrt{18(0.4)/4}=\sqrt{1.8}$. Ignoring correlation would instead give $\sqrt{4.5}$. This example assumes independent patients and a specified covariance; it does not establish treatment causality.
+
+![Synthetic paired observations; each line connects measurements from the same patient.](chapter05/figures/paired.png){width="76%"}
+
+## Categorical predictors and interactions
+
+Let $g=0$ denote a reference group and $g=1$ a comparison group. The model $y=\beta_0+\beta_1t+\beta_2g+\beta_3tg+\varepsilon$ has reference slope $\beta_1$ and comparison slope $\beta_1+\beta_3$. The group contrast at time $t$ is $\beta_2+\beta_3t$. Centering time changes the interpretation of the intercept and group contrast but not the fitted values.
+
+**Worked example.** At times $-1,0,1$, group zero has readings $(10,12,14)$ and group one $(11,14,17)$. The four coefficients are $(12,2,2,1)^T$. At time 1 the fitted group difference is 3; at time $-1$ it is 1. An additive model would incorrectly constrain the two slopes to be equal.
+
+![A group-by-time interaction in synthetic biomarker trajectories.](chapter05/figures/interaction.png){width="72%"}
+
+## Partial regression and the Frisch--Waugh--Lovell theorem
+
+Partition the design as $X=[A\ B]$, where $A$ contains adjustment variables. Let $M_A=I-P_A$ be the residual projection. For full column rank $X$, the coefficient of $B$ is the least squares solution obtained by regressing $M_Ay$ on $M_AB$.
+
+**Proof.** For fixed $b$, minimizing $\|y-Aa-Bb\|^2$ over $a$ leaves the squared norm $\|M_A(y-Bb)\|^2$. Minimizing this expression over $b$ gives the stated result. Full rank guarantees uniqueness.
+
+**Worked example.** Use $A=[\mathbf1,t]$ with $t=(-1,0,1,-1,0,1)^T$ and $B=(0,0,0,1,1,1)^T$. For response $(10,12,14,11,14,17)^T$, residualizing $B$ gives $(-.5,-.5,-.5,.5,.5,.5)^T$. Its squared norm is 1.5 and its dot product with the residualized response is 3. The adjusted additive group coefficient is therefore 2.
+
+##### Guided practice 11.
+
+Explain why residualizing only the response, but not the predictor, generally fails to recover the partial coefficient.
+
+## Nested models and the geometry of ANOVA
+
+Suppose $\mathcal C(X_0)\subseteq\mathcal C(X_1)$, with ranks $p_0<p_1$. Their orthogonal projections satisfy $P_1P_0=P_0P_1=P_0$. Consequently $P_1-P_0$ is an orthogonal projection of rank $p_1-p_0$. The Pythagorean identity gives $$\mathrm{SSE}_0-\mathrm{SSE}_1=y^T(P_1-P_0)y.$$ Under independent Gaussian errors of common variance and the null hypothesis that the mean lies in the smaller space, the two quadratic forms associated with $P_1-P_0$ and $I-P_1$ are independent scaled chi-square variables. Thus $$F=\frac{(\mathrm{SSE}_0-\mathrm{SSE}_1)/(p_1-p_0)}{\mathrm{SSE}_1/(n-p_1)}$$ has an $F_{p_1-p_0,n-p_1}$ distribution, provided $n>p_1$. This test compares nested mean models, not arbitrary models with different predictors.
+
+**Worked example.** For six synthetic assay readings $y=(10,12,15,11,15,16)^T$ at the preceding group and time settings, compare the additive model with the interaction model. The additive SSE is $5/3$ and the interaction SSE is also $5/3$, so $F=0$ with degrees of freedom $(1,2)$. The small residual degrees of freedom limit the usefulness of the test.
+
+## Influence, leverage and collinearity
+
+For full rank OLS with residual variance estimate $s^2>0$, the internally standardized residual is $r_i/(s\sqrt{1-h_{ii}})$ when $h_{ii}<1$. Deleting observation $i$ changes the coefficient by $$\widehat\beta-\widehat\beta_{(-i)}=(X^TX)^{-1}x_i\frac{r_i}{1-h_{ii}}.$$ This follows by subtracting the full and deleted normal equations and solving the rank-one update. Cook's distance measures the squared change in fitted values divided by $ps^2$: $$D_i=\frac{r_i^2}{ps^2}\frac{h_{ii}}{(1-h_{ii})^2}.$$ A large value warrants investigation, not automatic deletion. A rare but valid patient profile may be scientifically important. For predictor $j$ in a design with intercept, regress that predictor on all other predictors. Its variance inflation factor is $1/(1-R_j^2)$. By partial regression, the coefficient variance is $\sigma^2/\|M_Ax_j\|^2$, which equals $\sigma^2\mathrm{VIF}_j/\sum_i(x_{ij}-\bar x_j)^2$. Exact redundancy makes the coefficient nonidentifiable; near redundancy inflates uncertainty.
+
+##### Guided practice 12.
+
+If $R_j^2=.96$, find the VIF and the factor by which the standard error increases relative to an orthogonal design with the same centered predictor norm.
+
+## Computational laboratory: R
+
+Use triangular whitening, compare nested models, and verify deletion diagnostics. The data are synthetic and the covariance is specified for teaching purposes.
+
+    S <- matrix(c(1,1,0,1,4,0,0,0,1),3,3)
+    y <- c(10,14,13); X <- matrix(1,3,1)
+    L <- t(chol(S))
+    Z <- forwardsolve(L,X); w <- forwardsolve(L,y)
+    b <- qr.solve(Z,w); print(b)
+    stopifnot(isTRUE(all.equal(as.numeric(b),11.5)))
+    t <- rep(-1:1,2); g <- rep(0:1,each=3)
+    y <- c(10,12,15,11,15,16)
+    m0 <- lm(y~t+g); m1 <- lm(y~t*g)
+    print(anova(m0,m1)); print(cooks.distance(m0))
+
+## Computational laboratory: Python
+
+Repeat the investigation using NumPy. Compare the numerical outputs with the mathematical derivations.
+
+    import numpy as np
+    S = np.array([[1,1,0],[1,4,0],[0,0,1.]])
+    y = np.array([10,14,13.]); X = np.ones((3,1))
+    L = np.linalg.cholesky(S)
+    Z = np.linalg.solve(L,X); w = np.linalg.solve(L,y)
+    b = np.linalg.lstsq(Z,w,rcond=None)[0]
+    print('GLS mean:', b)
+    assert np.allclose(b,11.5)
+    t = np.tile([-1,0,1],2); g = np.repeat([0,1],3)
+    A = np.column_stack([np.ones(6),t,g]); B = np.column_stack([A,t*g])
+    y = np.array([10,12,15,11,15,16.])
+    def fit(X,y):
+        b = np.linalg.lstsq(X,y,rcond=None)[0]
+        r = y-X@b
+        return b,r,r@r
+    b,r,s0 = fit(A,y); c,e,s1 = fit(B,y)
+    print('Nested SSE:',s0,s1,'F:',(s0-s1)/(s1/2))
+    Q,_ = np.linalg.qr(A); h = np.sum(Q**2,axis=1)
+    D = r**2/(3*(s0/3))*h/(1-h)**2
+    for i in range(6):
+        keep = np.arange(6)!=i
+        bd,_,_ = fit(A[keep],y[keep])
+        assert np.allclose(D[i],np.sum((A@(b-bd))**2)/s0)
+    print('Cook distances:',D)
+
+## Additional practice and integrated investigation
+
+1.  Prove that whitening produces identity covariance.
+
+2.  Compute the GLS estimate for independent readings 8 and 12 with variances 1 and 3.
+
+3.  Derive the variance of a paired difference with unequal variances.
+
+4.  Explain why positive correlation affects a mean and a difference differently.
+
+5.  Construct the four-column interaction design for two groups at three visits.
+
+6.  Interpret each coefficient of the interaction example at time zero.
+
+7.  Prove that $M_A$ is symmetric and idempotent.
+
+8.  Verify the partial regression example by direct least squares.
+
+9.  Prove that $P_1-P_0$ is idempotent for nested spaces.
+
+10. Calculate the nested-model $F$ statistic when SSE decreases from 24 to 18, with ranks 2 and 4 and sample size 16.
+
+11. Explain why the $F$ reference distribution requires more than a projection identity.
+
+12. Compute Cook's distance when $r_i=2$, $s^2=4$, $p=3$ and $h_{ii}=.5$.
+
+13. Compute the VIF when $R_j^2=.8$.
+
+14. Explain why a high VIF does not necessarily imply poor prediction.
+
+### Project 5: Repeated-measures biomarker analysis {#project-5-repeated-measures-biomarker-analysis .unnumbered}
+
+Construct a dataset of six independent synthetic patients, three per group, with three visits each. Use baseline levels $(10,11,12,10,11,12)$, group slopes 1 and 2, and add the deterministic perturbations $(0,.3,-.2)$, $(.2,-.1,.4)$ and $(-.3,.1,0)$ in each group. Fit additive and interaction models using OLS and GLS with within-patient covariance blocks having diagonal 1 and off-diagonal .5. Compare fitted coefficients, weighted residual norms, and standard errors under the specified covariance. Verify whitening, investigate deletion of an entire patient, and explain why treating visits as independent may be inappropriate. Submit R and Python scripts, figures and a discussion of limitations.
+
+## Stable orthogonalization: Householder and Givens methods
+
+In a biomedical calibration study, several sensors may respond to nearly the same underlying concentration. Subtracting nearly equal vectors can destroy significant digits. Orthogonal transformations provide an alternative to forming normal equations. In exact arithmetic, orthogonal transformations preserve Euclidean lengths; in floating-point arithmetic, well-designed implementations also control the accumulation of rounding errors.
+
+**Definition.** For a nonzero vector $v$, the Householder reflector is $H=I-2vv^T/(v^Tv)$.
+
+**Theorem.** A Householder reflector is symmetric and orthogonal. It reverses the component parallel to $v$ and fixes every vector perpendicular to $v$.
+
+**Proof.** Write $P=vv^T/(v^Tv)$. Since $P^2=P=P^T$, we have $H^TH=(I-2P)^2=I$. For $x=av+w$, where $v^Tw=0$, we obtain $Hx=-av+w$.
+
+To eliminate the entries below the first coordinate of $x$, choose $\alpha=-\operatorname{sign}(x_1)\|x\|$ (use sign 1 when $x_1=0$), and set $v=x-\alpha e_1$. For nonzero $x$, $v^Tx=\|x\|^2-\alpha x_1$ and $v^Tv=2(\|x\|^2-\alpha x_1)$. Hence $Hx=x-v=\alpha e_1$. The sign choice avoids subtracting nearly equal positive numbers in the first coordinate. Applying reflectors to successively smaller trailing blocks gives $Q^TA=R$, with $Q$ orthogonal and $R$ upper trapezoidal. For a tall full-rank design, solve the leading triangular system using the first $p$ coordinates of $Q^Ty$; the remaining coordinates determine the residual norm.
+
+**Worked example --- Three-channel calibration.** Let $x=(4,3,0)^T$. Then $\alpha=-5$, $v=(9,3,0)^T$ and $$H=\begin{pmatrix}-4/5&-3/5&0\\-3/5&4/5&0\\0&0&1\end{pmatrix}.$$ For a second calibration column $z=(1,2,2)^T$, $Hz=(-2,1,2)^T$. A second reflector acting on the final two coordinates reduces $(1,2)^T$ to $(-\sqrt5,0)^T$. The resulting leading triangular matrix is $\left(\begin{smallmatrix}-5&-2\\0&-\sqrt5\end{smallmatrix}\right)$. Its nonzero diagonal confirms independence. For response $y=2x+3z$, the triangular solve recovers coefficients 2 and 3 exactly.
+
+A Givens rotation acts on only two coordinates. For a pair $(a,b)$, choose $r=\sqrt{a^2+b^2}$, $c=a/r$, $s=b/r$ when $r>0$. Then $$G=\begin{pmatrix}c&s\\-s&c\end{pmatrix},\qquad G(a,b)^T=(r,0)^T.$$ If both entries vanish, use the identity. Implementations use a scaled hypotenuse calculation to avoid overflow. Givens rotations are useful when updating a triangular factor after a new observation arrives.
+
+**Worked example --- Sequential assay update.** An existing triangular factor for a one-parameter fit is $R=(3)$ and its transformed response is 6. A new observation has design entry 4 and response 9. Apply the rotation with $c=3/5,s=4/5$ to both stacked vectors. The updated factor is 5 and the updated response coordinate is $54/5$. The estimate is $54/25=2.16$; the new orthogonal residual coordinate is $3/5$. If the earlier fit had nonzero residuals, their squared norm must also be retained.
+
+##### Guided practice 13.
+
+Construct a Givens rotation eliminating the second entry of $(5,12)^T$. Apply it to $(2,1)^T$.
+
+### Classical versus modified Gram--Schmidt
+
+Classical Gram--Schmidt computes all coefficients $r_{ij}=q_i^Ta_j$ from the original column before subtracting their contributions. Modified Gram--Schmidt instead updates a working vector after each subtraction and computes the next coefficient from that updated vector. The two methods are algebraically equivalent in exact arithmetic, but not in finite precision. Monitor both $\|Q^TQ-I\|_F$ and $\|A-QR\|_F/\|A\|_F$: a small reconstruction error alone does not certify orthogonality. Modified Gram--Schmidt often improves orthogonality, but severe ill-conditioning may still require reorthogonalization or Householder QR. Numerical rank requires a tolerance related to the scale of the matrix and the intended application.
+
+## Rank-deficient and constrained least squares
+
+When the design is rank deficient, all least squares minimizers have the same fitted vector but need not have the same coefficients. If $b_0$ is one minimizer, the complete solution set is $b_0+\ker A$. Decompose $b_0=b_\perp+b_N$ with $b_N\in\ker A$ and $b_\perp\perp\ker A$. Then $b_\perp$ is also a minimizer, and every other minimizer has squared norm $\|b_\perp\|^2+\|z\|^2$ for some $z\in\ker A$. This proves existence and uniqueness of the minimum-norm solution. It does not establish that the minimum-norm coefficients are scientifically correct.
+
+**Worked example --- Duplicated biomarker channels.** For $A=\left(\begin{smallmatrix}1&1\\2&2\\3&3\end{smallmatrix}\right)$ and $y=(2,5,5)^T$, only the sum $s=b_1+b_2$ is identifiable. The scalar normal equation gives $s=(2+10+15)/14=27/14$. The minimum-norm pair is $(27/28,27/28)$. The residual is $(1/14,8/7,-11/14)^T$, orthogonal to $(1,2,3)^T$.
+
+Equality constraints can express known conservation relationships. For full column rank $A$, minimize $\|Ab-y\|^2$ subject to $Cb=d$, with independent rows of $C$. Differentiating the Lagrangian gives $$\begin{pmatrix}A^TA&C^T\\C&0\end{pmatrix}\begin{pmatrix}b\\\lambda\end{pmatrix}=\begin{pmatrix}A^Ty\\d\end{pmatrix}.$$ Alternatively, choose a feasible $b_f$ and a basis $Z$ of $\ker C$. Every feasible vector is $b_f+Zt$; solve the reduced least squares problem with design $AZ$ and response $y-Ab_f$. This approach avoids forming normal equations.
+
+**Worked example --- Tracer allocation.** Two direct measurements suggest compartment fractions 0.7 and 0.5. Enforce the known total $b_1+b_2=1$. Write $b=(t,1-t)$; minimizing $(t-.7)^2+(.5-t)^2$ gives $t=.6$. The fitted fractions are $(.6,.4)$. If nonnegativity is also required, this solution is feasible. In other examples an equality-constrained solution may violate nonnegativity, requiring an inequality-constrained solver.
+
+##### Guided practice 14.
+
+Repeat the tracer example for readings $(.9,.4)$ with weights 4 and 1. Derive the constrained estimate.
+
+## Ridge regression and penalized signal smoothing
+
+Ridge regression minimizes $\|Xb-y\|^2+\lambda\|b\|^2$ for $\lambda>0$. Its normal equations are $(X^TX+\lambda I)b=X^Ty$. The coefficient matrix is positive definite because $z^T(X^TX+\lambda I)z=\|Xz\|^2+\lambda\|z\|^2>0$ for nonzero $z$. The augmented least squares design $[X^T,\sqrt\lambda I]^T$ permits a QR solution. For regression with an intercept, center predictors and response and recover the intercept separately, so it is not penalized. Scale predictors when their units differ substantially.
+
+**Worked example --- Correlated assay features.** For the duplicated-channel example, the criterion depends on the sum $s$ and the penalty is minimized by $b_1=b_2=s/2$. Thus the objective is $14s^2-54s+54+\lambda s^2/2$. The solution is $s=27/(14+\lambda/2)$. With $\lambda=2$, each coefficient is $0.9$. Unlike the unpenalized minimum-norm solution, the fitted response also changes.
+
+Under the classical linear model, ridge has expectation $(X^TX+\lambda I)^{-1}X^TX\beta$ and covariance $\sigma^2 B X^TX B$, where $B=(X^TX+\lambda I)^{-1}$. Its bias is $-\lambda B\beta$. Reduced variance can compensate for bias, but improvement is not guaranteed for every parameter or dataset.
+
+![Ridge coefficients for two nearly redundant synthetic assay features. The intercept is not penalized.](chapter05/figures/ridge3.png){width="78%"}
+
+For a sampled physiological signal $y$, a first-difference penalty uses $D$ with rows $e_{i+1}^T-e_i^T$. Minimize $\|z-y\|^2+\lambda\|Dz\|^2$. The solution satisfies $(I+\lambda D^TD)z=y$. The constant component is preserved because $D\mathbf1=0$. As $\lambda$ increases, the fitted signal approaches its mean; this follows by comparing the objective with the constant mean and observing that $\|Dz\|\to0$. The sum of fitted values equals the sum of observations for every $\lambda$. Smoothing may suppress genuine short-duration events, so the penalty must be selected for the scientific objective.
+
+**Worked example.** For $y=(2,5,2)^T$ and $\lambda=1$, the system has diagonal $(2,3,2)$ and adjacent entries $-1$. Symmetry implies $z_1=z_3=a$; solving $2a-b=2$, $-2a+3b=5$ gives $a=2.75$, $b=3.5$. The total remains 9.
+
+![Synthetic physiological signal and first-difference penalized estimates.](chapter05/figures/smooth3.png){width="78%"}
+
+##### Guided practice 15.
+
+For two samples $(4,8)$ and penalty $\lambda=2$, solve the smoothing equations and verify conservation of the mean.
+
+## Heteroscedasticity and robust covariance
+
+If errors are independent but have unequal variances, OLS remains unbiased under zero conditional mean and full column rank. Its covariance is $B X^T\Omega X B$, with $B=(X^TX)^{-1}$ and $\Omega=\operatorname{diag}(\sigma_i^2)$. HC0 replaces unknown variances by squared residuals. HC3 instead uses $r_i^2/(1-h_{ii})^2$, for leverages strictly below one. These estimators change estimated uncertainty, not OLS coefficients. They are not exact finite-sample covariance formulas; HC3 is a leverage-adjusted approximation. Neither handles within-patient correlation automatically.
+
+**Worked example --- Unequal assay precision.** Fit a line to concentrations $0,1,2,3,4$ and readings $2,4,5,9,8$. The fitted coefficients are $(2.2,1.7)^T$. Residuals are $(-.2,.1,-.6,1.7,-1)^T$. With centered predictor $u=(-2,-1,0,1,2)^T$, the HC0 slope variance is $\sum u_i^2r_i^2/100=.0706$. The classical slope variance is $\sum r_i^2/(3\cdot10)=.143333\ldots$. Robust estimates need not exceed classical estimates. Five observations are too few to rely on asymptotic inference.
+
+## Validation and out-of-sample prediction
+
+Training error decreases as a nested unpenalized model grows, but prediction error need not. For a fixed full-rank OLS design with $h_{ii}<1$, the leave-one-out residual is $r_i/(1-h_{ii})$, by the deletion identity established earlier. The prediction sum of squares (PRESS) is the sum of their squares. For ridge with a fixed penalty and fixed preprocessing, the same formula uses the diagonal of the ridge smoother matrix. When scaling or feature selection is learned from the data, repeat those operations within each training fold instead. For repeated clinical observations, split by patient rather than by individual row; for forecasting, preserve temporal ordering. A held-out test set must not guide penalty selection.
+
+**Worked example.** For the calibration readings $(2,4,5,8)$ at concentrations $(0,1,2,3)$, the residuals are $(.1,.2,-.7,.4)$ and leverages $(.7,.3,.3,.7)$. PRESS is $1/9+4/49+1+16/9=2.9705\ldots$, considerably larger than the training SSE of .7.
+
+##### Guided practice 16.
+
+Explain why randomly splitting visits from the same patient can give an overly optimistic estimate of prediction accuracy for new patients.
+
+## Computational laboratory: stable and penalized estimation
+
+Run the following scripts in order. Compare orthogonality errors, verify constrained and minimum-norm estimates, and examine the smoothing penalty. The examples use synthetic data only. Change the near-dependence parameter and explain why numerical results can vary across platforms.
+
+### R implementation {#r-implementation .unnumbered}
+
+    gs <- function(A, modified=FALSE) {
+      p <- ncol(A); Q <- A*0; R <- matrix(0,p,p)
+      for(j in seq_len(p)) {
+        v <- A[,j]
+        if(j>1) for(i in seq_len(j-1)) {
+          R[i,j] <- sum(Q[,i]*if(modified) v else A[,j])
+          v <- v-R[i,j]*Q[,i]
+        }
+        R[j,j] <- sqrt(sum(v^2)); Q[,j] <- v/R[j,j]
+      }
+      list(Q=Q,R=R)
+    }
+    A <- rbind(rep(1,3),1e-7*diag(3))
+    for(m in c(FALSE,TRUE)) {
+      f <- gs(A,m)
+      print(c(norm(crossprod(f$Q)-diag(3),'F'),
+              norm(A-f$Q%*%f$R,'F')))
+    }
+    Q <- qr.Q(qr(A,LAPACK=TRUE))
+    print(norm(crossprod(Q)-diag(3),'F'))
+    A <- cbind(1:3,1:3); y <- c(2,5,5)
+    f <- svd(A); keep <- f$d>1e-10
+    b <- f$v[,keep,drop=FALSE]%*%
+         (crossprod(f$u[,keep,drop=FALSE],y)/f$d[keep])
+    stopifnot(max(abs(b-27/28))<1e-10)
+    ridge <- qr.solve(rbind(A,sqrt(2)*diag(2)),c(y,0,0))
+    stopifnot(max(abs(ridge-.9))<1e-10)
+    D <- diff(diag(3)); z <- solve(diag(3)+crossprod(D),c(2,5,2))
+    stopifnot(max(abs(z-c(2.75,3.5,2.75)))<1e-10)
+    print(list(minimum_norm=b,ridge=ridge,smooth=z))
+    X <- cbind(1,0:4); y <- c(2,4,5,9,8)
+    f <- qr(X); Q <- qr.Q(f); R <- qr.R(f)
+    b <- backsolve(R,crossprod(Q,y)); r <- y-X%*%b
+    h <- rowSums(Q^2); B <- backsolve(R,t(Q))
+    HC3 <- B%*%diag(as.vector((r/(1-h))^2))%*%t(B)
+    print(HC3)
+    for(i in 1:5) {
+      bi <- qr.solve(X[-i,],y[-i])
+      stopifnot(abs(y[i]-sum(X[i,]*bi)-r[i]/(1-h[i]))<1e-10)
+    }
+    print(sum((r/(1-h))^2))
+
+### Python implementation {#python-implementation .unnumbered}
+
+    import numpy as np
+
+    def gs(A, modified):
+        Q = np.zeros_like(A)
+        R = np.zeros((A.shape[1], A.shape[1]))
+        for j in range(A.shape[1]):
+            v = A[:, j].copy()
+            for i in range(j):
+                R[i,j] = Q[:,i] @ (v if modified else A[:,j])
+                v -= R[i,j]*Q[:,i]
+            R[j,j] = np.linalg.norm(v)
+            Q[:,j] = v/R[j,j]
+        return Q,R
+    A = np.vstack((np.ones(3), 1e-7*np.eye(3)))
+    for modified in (False, True):
+        Q,R = gs(A, modified)
+        print(modified, np.linalg.norm(Q.T@Q-np.eye(3)),
+              np.linalg.norm(A-Q@R))
+    Q,R = np.linalg.qr(A)
+    print('Householder QR', np.linalg.norm(Q.T@Q-np.eye(3)))
+    A = np.tile(np.arange(1.,4.)[:,None], (1,2))
+    y = np.array([2.,5.,5.])
+    b = np.linalg.lstsq(A,y,rcond=None)[0]
+    assert np.allclose(b,27/28)
+    ridge = np.linalg.lstsq(np.vstack((A,np.sqrt(2)*np.eye(2))),
+                           np.r_[y,0,0],rcond=None)[0]
+    assert np.allclose(ridge,.9)
+    D = np.diff(np.eye(3),axis=0)
+    z = np.linalg.solve(np.eye(3)+D.T@D,[2,5,2])
+    assert np.allclose(z,[2.75,3.5,2.75])
+    print('Minimum norm, ridge, smoothing:',b,ridge,z)
+    X = np.c_[np.ones(5),np.arange(5)]
+    y = np.array([2,4,5,9,8])
+    Q,R = np.linalg.qr(X)
+    b = np.linalg.solve(R,Q.T@y)
+    r = y-X@b
+    h = np.sum(Q**2,axis=1)
+    B = np.linalg.solve(R,Q.T)
+    HC3 = (B*(r/(1-h))**2)@B.T
+    print('HC3 covariance:',HC3)
+    for i in range(5):
+        keep = np.arange(5)!=i
+        bi = np.linalg.lstsq(X[keep],y[keep],rcond=None)[0]
+        assert np.isclose(y[i]-X[i]@bi,r[i]/(1-h[i]))
+    print('PRESS:',sum((r/(1-h))**2))
+
+## Additional review exercises
+
+1.  Prove that a Householder reflector has determinant $-1$.
+
+2.  Construct a reflector sending $(3,4)^T$ to $(-5,0)^T$.
+
+3.  Compute a Givens rotation for $(8,15)^T$.
+
+4.  Explain why QR avoids squaring the condition number of a design.
+
+5.  Find the minimum-norm solution to $b_1+2b_2=5$.
+
+6.  Prove that $\ker A$ is orthogonal to every row of $A$.
+
+7.  Find the closest point to $(.8,.6)$ subject to $b_1+b_2=1$.
+
+8.  Derive the augmented least squares formulation of ridge regression.
+
+9.  For $X=I_2$, $y=(3,6)^T$, compute ridge estimates at $\lambda=2$.
+
+10. Show that the first-difference smoother preserves the sample mean.
+
+11. Solve the smoothing problem for $(1,4,1)^T$ at $\lambda=1$.
+
+12. Explain why a robust covariance estimator does not correct omitted-variable bias.
+
+13. Compute the HC3 adjustment factor for leverage .8.
+
+14. Compute a leave-one-out residual when $r_i=.4$ and $h_{ii}=.6$.
+
+15. Describe a validation scheme for predicting a biomarker in previously unseen patients.
+
+### Project 6: Stable calibration and physiological signal recovery {#project-6-stable-calibration-and-physiological-signal-recovery .unnumbered}
+
+Construct 30 synthetic calibration observations with two nearly redundant features $x$ and $x+\epsilon z$, where $x$ is equally spaced on $[-1,1]$ and $z_i=\cos(i)$ for $i=1,\ldots,30$. Use response $y=2+3x+0.05\sin(2i)$. Compare QR, normal equations and ridge for $\epsilon=10^{-2},10^{-5},10^{-8}$. Record condition numbers, residual norms and coefficient changes after adding $10^{-4}z$ to the response. Select a ridge penalty by five-fold validation with preprocessing learned within each fold. Separately smooth the synthetic signal $y_i=\sin(i/5)+0.2\cos(2i)$ for 60 samples using penalties 0, 1, 10 and 100. Plot the results, discuss bias and information loss, and submit reproducible R and Python scripts with mathematical explanations. Do not interpret synthetic performance as clinical validation.
+
+## Nonlinear least squares and local linear models
+
+In a calibration experiment, a response may depend nonlinearly on unknown parameters. Let $f(\theta)$ be the vector of predicted observations and $r=y-f(\theta)$. We minimize $S(\theta)=r^Tr$. Unlike linear regression, the column space of the local design can change with the parameter values. For a differentiable model, the Jacobian $J_{ij}=\partial f_i/\partial\theta_j$ gives $$f(\theta+d)=f(\theta)+Jd+o(\|d\|).$$ The Gauss--Newton step minimizes $\|r-Jd\|^2$. Solve this local least squares problem using QR, then update $\theta$ by $d$. The gradient is $-2J^Tr$; the exact Hessian is $2J^TJ-2\sum_i r_i\nabla^2 f_i$. Gauss--Newton omits the second term. This approximation is especially useful near a good fit with small residuals, but it does not guarantee convergence from arbitrary starting values.
+
+**Worked example --- Synthetic tracer clearance.** Suppose normalized tracer concentration follows $f(t;a,k)=ae^{-kt}$. Here $a$ is the initial concentration and $k$ is a decay rate in inverse hours. At times $0,1,2$, take observations $(8,4,2)^T$. Starting at $(a,k)=(8,\log 2)$ gives zero residual. The Jacobian at this point is $$J=\begin{pmatrix}1&0\\1/2&-4\\1/4&-4\end{pmatrix}.$$ The two columns are independent, so the parameters are locally identifiable in the linearized model. If all observations were made at time zero, the second column would vanish. Repeated measurements at that time cannot identify the decay rate. This is an experimental design issue, not a software issue.
+
+**Worked example --- One explicit Gauss--Newton step.** For the same observations, start at $(6,0)$. The predicted vector is $(6,6,6)^T$ and $r=(2,-2,-4)^T$. The Jacobian has columns $(1,1,1)^T$ and $(0,-6,-12)^T$. Thus $$J^TJ=\begin{pmatrix}3&-18\\-18&180\end{pmatrix},\quad J^Tr=\begin{pmatrix}-4\\60\end{pmatrix}.$$ Solving yields $d=(5/3,1/2)^T$. The updated parameters are $(23/3,1/2)$. The linearized residual is not the actual nonlinear residual at the updated parameters: recompute the predictions before deciding whether to accept the step.
+
+##### Guided practice 17.
+
+Compute the Jacobian at $(a,k)=(4,\log 2)$ for times $0,1,2$. Explain why the derivative with respect to $k$ is negative at positive times.
+
+### Damping, scaling and uncertainty
+
+A damped step solves $\min_d\|Jd-r\|^2+\mu\|d\|^2$, with $\mu>0$. Equivalently, stack $J$ above $\sqrt\mu I$ and $r$ above zeros. Reject steps that increase the original objective and increase damping if necessary. A positive parameter can be represented as $k=e^\eta$, with derivative $\partial f/\partial\eta=-kte^{-kt}a$. This prevents negative rates but changes the scale of the Jacobian. Local covariance estimates $s^2(J^TJ)^{-1}$ require full local rank and suitable error assumptions; they are approximate, not exact finite-sample confidence statements. A log transformation of measured concentrations changes the error model and should not be treated as equivalent to fitting the original scale.
+
+![Synthetic tracer clearance: nonlinear fit on the original measurement scale.](chapter05/figures/clearance4.png){width="82%"}
+
+## Nonnegative least squares and mixture reconstruction
+
+When unknown coefficients represent concentrations, negative estimates may be physically meaningless. Consider $\min_{x\ge0}\frac12\|Ax-y\|^2$. Write $g=A^T(Ax-y)$. The necessary and sufficient optimality conditions are $$x\ge0,\quad g\ge0,\quad x_jg_j=0\quad\text{for every }j.$$ To see sufficiency, expand the objective at $x$ for any feasible $z$: the difference is $g^T(z-x)+\|A(z-x)\|^2/2\ge0$. Necessity follows by considering feasible coordinate perturbations, in both directions when $x_j>0$. Full column rank guarantees strict convexity and uniqueness. Nonnegativity alone does not guarantee unique reconstruction in a rank-deficient system.
+
+**Worked example --- Overlapping spectral signatures.** Let $A=\left(\begin{smallmatrix}1&1\\0&1\\1&0\end{smallmatrix}\right)$ and $y=(1,-1,2)^T$. The unconstrained normal equations give $x=(2,-1)^T$. Restricting the second component to zero gives $x_1=(1+2)/2=1.5$. At $x=(1.5,0)^T$, the residual $Ax-y=(.5,1,-.5)^T$ gives $g=(0,1.5)^T$. The optimality conditions hold. The constrained estimate is not obtained simply by clipping the negative unconstrained coefficient: clipping would give $(2,0)^T$.
+
+##### Guided practice 18.
+
+Repeat the mixture calculation for $y=(2,-1,2)^T$ and verify the optimality conditions.
+
+## Tikhonov regularization and inverse problems
+
+A general penalty uses a matrix $L$ to express a scientific preference for small coefficients, smoothness, or closeness to a reference $x_0$: $$\min_x\|Ax-y\|^2+\lambda\|L(x-x_0)\|^2.$$ The augmented design is $[A^T,\sqrt\lambda L^T]^T$ and the augmented response stacks $y$ and $\sqrt\lambda Lx_0$. For $\lambda>0$, uniqueness holds exactly when $\ker A\cap\ker L=\{0\}$. Indeed, the quadratic form of the normal matrix is $\|Av\|^2+\lambda\|Lv\|^2$, which vanishes exactly on that intersection. A penalty can resolve a numerical ambiguity by imposing a preference; it does not create new measured information.
+
+**Worked example --- Two-region imaging.** One detector measures the sum of two region intensities, $A=(1,1)$, $y=10$. Choose $L=(1,-1)$ and $x_0=0$. The objective is $(x_1+x_2-10)^2+\lambda(x_1-x_2)^2$. For any positive penalty, the unique minimizer is $(5,5)^T$. The data determine the sum, but the equal split comes from the penalty. If the true intensities were $(8,2)^T$, the measurement would be identical. A unique estimate is therefore not proof of biological accuracy.
+
+## Robust regression and iteratively reweighted least squares
+
+Ordinary least squares gives quadratic weight to large residuals. The Huber loss with threshold $c>0$ is $$\rho_c(r)=\begin{cases}r^2/2& |r|\le c,\\c|r|-c^2/2& |r|>c.\end{cases}$$ Its derivative is $\psi_c(r)=\max(-c,\min(c,r))$. For a fixed threshold in response units, a stationary regression solution satisfies $X^T\psi_c(y-X\beta)=0$. Define weights $w_i=1$ when $|r_i|\le c$ and $w_i=c/|r_i|$ otherwise. Then solve a weighted least squares problem, recompute residuals, and repeat until the coefficient change is small. This is iteratively reweighted least squares (IRLS). The objective is convex, but uniqueness requires more than convexity. Robust fitting reduces the influence of large response residuals; it does not automatically protect against high-leverage predictors.
+
+**Worked example --- Contaminated assay readings.** For readings $(10,11,12,30)$, the ordinary mean is $15.75$. With $c=2$, the Huber location estimate is $35/3$. Indeed the residuals at this estimate are $-5/3,-2/3,1/3,55/3$; the clipped residuals sum to zero. The large reading is downweighted, not deleted. In an actual assay study, investigate the cause of the discrepancy rather than assuming it is an error.
+
+![Quadratic and Huber losses with threshold two.](chapter05/figures/huber4.png){width="82%"}
+
+##### Guided practice 19.
+
+Compute the first IRLS weights for the assay example starting at the ordinary mean. Explain why the threshold must be interpreted in measurement units.
+
+## Spline regression for longitudinal trajectories
+
+A continuous piecewise-linear model with knot $\tau$ is $f(t)=\beta_0+\beta_1t+\beta_2(t-\tau)_+$, where $(u)_+=\max(u,0)$. The design is linear in the coefficients, despite being nonlinear in time. Before the knot the slope is $\beta_1$; after it the slope is $\beta_1+\beta_2$. Continuity follows because the hinge term vanishes at the knot. A fixed knot can represent a prespecified intervention time; choosing it after examining outcomes requires additional validation.
+
+**Worked example --- Synthetic rehabilitation scores.** At visits $t=0,1,2,3,4$, observe scores $(2,4,6,7,8)^T$. With knot two the design rows are $(1,t,(t-2)_+)$. The exact coefficient vector is $(2,2,-1)^T$. The pre-knot slope is two units per visit and the post-knot slope is one. The fitted change in slope is descriptive and is not evidence that an intervention caused the change.
+
+![Continuous piecewise-linear approximation of synthetic rehabilitation scores.](chapter05/figures/spline4.png){width="82%"}
+
+## Experimental design and measurement allocation
+
+For independent errors with common variance $\sigma^2$, the information matrix for a linear model is $X^TX/\sigma^2$. In a straight-line calibration, $\operatorname{Var}(\widehat\beta_1)=\sigma^2/\sum_i(t_i-\bar t)^2$. On the interval $[0,1]$, the identity $t_i^2\le t_i$ implies $\sum_i(t_i-\bar t)^2\le n\bar t(1-\bar t)\le n/4$. For even $n$, equal allocation to the endpoints attains this bound. However, endpoint-only designs cannot test curvature. Scientific design balances precision, model checking, feasible sampling times and ethical constraints.
+
+**Worked example --- Six calibration measurements.** Compare $t=(0,0,0,1,1,1)$ with $t=(0,.2,.4,.6,.8,1)$. Both have mean $.5$, but their centered sums of squares are $1.5$ and $.7$. The slope variances are $2\sigma^2/3$ and $10\sigma^2/7$. The evenly spaced design sacrifices some slope precision in exchange for intermediate measurements that can reveal departures from linearity.
+
+##### Guided practice 20.
+
+For four observations at $0,0,1,1$, compute the determinant of $X^TX$ and compare with four observations all at $.5$.
+
+## Computational laboratory: R
+
+The following laboratory uses synthetic measurements. Compare the fitted parameters, optimality conditions and design precision with the worked examples. The nonlinear iteration uses a backtracking step to ensure the objective decreases.
+
+    t <- c(0,1,2); y <- c(8,4,2)
+    p <- c(6,0)
+    for (i in 1:100) {
+      f <- p[1]*exp(-p[2]*t)
+      J <- cbind(exp(-p[2]*t), -t*f)
+      d <- qr.solve(J,y-f)
+      if (sqrt(sum(d^2)) < 1e-10) break
+      step <- 1
+      repeat {
+        q <- p+step*d
+        if (sum((y-q[1]*exp(-q[2]*t))^2) < sum((y-f)^2)) break
+        step <- step/2
+        if (step < 1e-10) stop('Step failed')
+      }
+      p <- q
+    }
+    print(p); stopifnot(max(abs(p-c(8,log(2))))<1e-6)
+    A <- rbind(c(1,1),c(0,1),c(1,0)); y <- c(1,-1,2)
+    x <- c(sum(A[,1]*y)/sum(A[,1]^2),0)
+    print(x); print(crossprod(A,A%*%x-y))
+    print(qr.solve(rbind(c(1,1),c(1,-1)),c(10,0)))
+    y <- c(10,11,12,30); m <- mean(y)
+    for(i in 1:200){
+      w <- 2/pmax(2,abs(y-m)); new <- weighted.mean(y,w)
+      if(abs(new-m)<1e-10) break
+      m <- new
+    }
+    print(new); stopifnot(abs(new-35/3)<1e-6)
+    t <- 0:4; X <- cbind(1,t,pmax(t-2,0))
+    print(qr.solve(X,c(2,4,6,7,8)))
+    for(t in list(rep(c(0,1),each=3),seq(0,1,length.out=6)))
+      print(1/sum((t-mean(t))^2))
+
+## Computational laboratory: Python
+
+Repeat the investigation using NumPy and SciPy. Compare the numerical output with the R implementation rather than assuming that different algorithms produce identical intermediate iterates.
+
+    import numpy as np
+    from scipy.optimize import least_squares, nnls
+
+    t = np.array([0., 1., 2.])
+    y = np.array([8., 4., 2.])
+    def pred(p):
+        return p[0]*np.exp(-p[1]*t)
+    p = least_squares(lambda p: pred(p)-y, [6., 0.],
+                      bounds=([0, 0], [np.inf, np.inf])).x
+    assert np.allclose(p, [8, np.log(2)], atol=1e-6)
+    print('Clearance:', p)
+    A = np.array([[1.,1.],[0.,1.],[1.,0.]])
+    y = np.array([1.,-1.,2.])
+    x = nnls(A,y)[0]
+    assert np.allclose(x,[1.5,0])
+    print('Mixture:', x, 'gradient:', A.T@(A@x-y))
+    B = np.array([[1.,1.],[1.,-1.]])
+    assert np.allclose(np.linalg.lstsq(B,[10,0],rcond=None)[0],[5,5])
+    y = np.array([10.,11.,12.,30.])
+    m = y.mean()
+    for _ in range(200):
+        w = 2/np.maximum(2,np.abs(y-m))
+        new = np.average(y,weights=w)
+        if abs(new-m)<1e-10: break
+        m = new
+    assert np.isclose(new,35/3)
+    print('Huber location:',new)
+    t = np.arange(5.)
+    X = np.column_stack([np.ones(5),t,np.maximum(t-2,0)])
+    b = np.linalg.lstsq(X,[2,4,6,7,8],rcond=None)[0]
+    assert np.allclose(b,[2,2,-1])
+    print('Spline:',b)
+    for t in [np.repeat([0.,1.],3),np.linspace(0,1,6)]:
+        print('Slope variance / sigma^2:',1/np.sum((t-t.mean())**2))
+
+## Additional review exercises
+
+1.  Derive the Jacobian for $a e^{-kt}+b$.
+
+2.  Explain why sampling only at time zero cannot identify $k$.
+
+3.  Compute the actual residual after the explicit Gauss--Newton step.
+
+4.  Show that a damped local step has a unique solution for $\mu>0$.
+
+5.  Verify the nonnegative optimality conditions in the spectral example.
+
+6.  Find the nonnegative solution for $A=I$ and $y=(-2,3)^T$.
+
+7.  Prove the Tikhonov uniqueness criterion.
+
+8.  For the two-region example, replace $x_0$ by $(8,2)^T$ and find the minimizer.
+
+9.  Derive the Huber weights from its derivative.
+
+10. Find the Huber location of $(0,1,2,20)$ with threshold two.
+
+11. Construct the hinge design for times $0,1,2,3$ and knot one.
+
+12. Explain why an unknown knot is a nonlinear estimation problem.
+
+13. Derive the upper bound $n/4$ on centered time variation.
+
+14. Compare slope variance for endpoint and equally spaced designs with four observations.
+
+15. Explain why patient-level validation is required for repeated visits.
+
+### Project 7: Integrated tracer estimation and calibration {#project-7-integrated-tracer-estimation-and-calibration .unnumbered}
+
+Generate synthetic tracer readings at times $0,.5,1,2,3,4$ using $a=8$, $k=.6$ and additive errors $(.1,-.2,.1,0,-.1,.2)$. Fit the nonlinear model from at least three starting values, report convergence and residual sums of squares, then add a two-unit perturbation to one reading and compare ordinary and Huber fits. Compare local Jacobian conditioning for early-only and full-time sampling. Fit a hinge approximation with knot two and compare prediction errors on held-out times. Submit equations, reproducible R and Python scripts, plots and a discussion of identifiability, uncertainty and model limitations. These synthetic data are not suitable for clinical dosing decisions.
+
+## Multiple-response least squares
+
+A laboratory may record several biomarkers for each patient. Let $Y\in\mathbb R^{n\times q}$ contain the responses and $X\in\mathbb R^{n\times p}$ the common design. The coefficient matrix $B$ has $p$ rows and $q$ columns. The Frobenius norm measures the aggregate squared residual across responses.
+
+**Theorem.** If $X$ has full column rank, the unique minimizer of $\|Y-XB\|_F^2$ satisfies $X^TXB=X^TY$. Its fitted matrix is $PY$, where $P=X(X^TX)^{-1}X^T$.
+
+**Proof.** Write the objective as the sum of squared Euclidean norms of the columns of $Y-XB$. Each column is an ordinary least squares problem with the same design. Full column rank gives uniqueness for each column.
+
+**Worked example --- Two synthetic biomarkers.** For centered visit times $-1,0,1$, take $$X=\begin{pmatrix}1&-1\\1&0\\1&1\end{pmatrix},\quad Y=\begin{pmatrix}9&5\\12&8\\15&7\end{pmatrix}.$$ Since $X^TX=\operatorname{diag}(3,2)$, the intercepts are the response means and the slopes are half the endpoint differences. Thus $$\widehat B=\begin{pmatrix}12&20/3\\3&1\end{pmatrix},\quad E=\begin{pmatrix}0&-2/3\\0&4/3\\0&-2/3\end{pmatrix}.$$ The residual matrix satisfies $X^TE=0$. The first biomarker is exactly linear; the second is not. The total squared residual is $8/3$.
+
+If independent patient rows have common response covariance $\Omega$, then $\operatorname{Cov}(\widehat B_{ij},\widehat B_{kl})=(X^TX)^{-1}_{ik}\Omega_{jl}$. To see this, write $\widehat B=CY$ with $C=(X^TX)^{-1}X^T$ and sum the covariance contributions over independent rows. Since $CC^T=(X^TX)^{-1}$, the formula follows. Correlation between responses affects joint inference even though the separate coefficient estimates are unchanged. A singular estimated response covariance can arise when the residual degrees of freedom are small.
+
+##### Guided practice 21.
+
+Replace the second response by $(4,6,8)^T$. Compute the new coefficient matrix and residual matrix. Explain why zero residual variation does not establish a universally exact biological relationship.
+
+## Baseline-adjusted clinical outcomes
+
+An analysis of covariance (ANCOVA) can compare follow-up outcomes while adjusting for baseline. Let $b$ denote centered baseline and $g$ a group indicator. The model is $y=\beta_0+\beta_b b+\beta_g g+\varepsilon$. Under a common slope model, $\beta_g$ compares fitted outcomes at the same baseline.
+
+**Worked example --- Baseline imbalance.** Consider six synthetic patients:
+
+::: center
+    Patient   Baseline (centered)   Group   Follow-up
+  --------- --------------------- ------- -----------
+          1                    -2       0          96
+          2                    -1       0          98
+          3                     0       0         100
+          4                     0       1          97
+          5                     1       1          99
+          6                     2       1         101
+:::
+
+The raw group means are 98 and 99. The unadjusted difference is $+1$. But the design with columns $1,b,g$ yields $\widehat\beta=(100,2,-3)^T$. Indeed every row satisfies this equation. At a common baseline, the fitted difference is $-3$. This reversal is explained by the baseline imbalance: group 1 has mean baseline one, whereas group 0 has mean baseline minus one.
+
+::: center
+![image](chapter05/figures/ancova5.png){width="72%"}
+:::
+
+*Figure: Synthetic baseline-adjusted outcomes. Parallel lines encode a common baseline slope; the vertical gap is the adjusted group contrast.* The partial regression identity gives another derivation. With $Z=[\mathbf1,b]$ and $M_Z=I-P_Z$, the adjusted group coefficient is $$\widehat\beta_g=\frac{g^TM_Zy}{g^TM_Zg}.$$ The denominator must be positive: if group membership is completely determined by the nuisance design, the adjusted coefficient is not identifiable. In observational data, adjustment alone does not justify a causal interpretation. In randomized studies, baseline adjustment may improve precision, but the estimand, missing-data strategy and analysis plan still matter.
+
+##### Guided practice 22.
+
+Add 2 to every follow-up measurement in group 1. Determine the new adjusted and unadjusted differences without refitting the entire model.
+
+## Contrasts and simultaneous inference
+
+A contrast $c^T\beta$ is a linear combination of model coefficients. Under independent homoscedastic normal errors, full column rank and $n>p$, its estimated standard error is $s\sqrt{c^T(X^TX)^{-1}c}$. For a matrix $L$ with $k$ independent rows, the joint null $L\beta=d$ can be tested using $$F=\frac{(L\widehat\beta-d)^T[L(X^TX)^{-1}L^T]^{-1}(L\widehat\beta-d)}{ks^2}.$$ Under the null this has an $F_{k,n-p}$ distribution. The numerator divided by $\sigma^2$ is chi-square with $k$ degrees of freedom because the standardized contrast vector is normal with identity covariance. It is independent of the residual sum of squares because the fitted and residual projections are orthogonal and jointly normal.
+
+**Worked example --- Comparing three laboratory protocols.** Suppose independent group means are 10, 12 and 13, each based on four observations, with pooled residual variance 4. In a cell-means design $X^TX=4I$. The contrast comparing protocol C with A has estimate 3 and standard error $\sqrt2$. The contrast comparing B with A has estimate 2 and the same standard error. Their covariance is 1, since both subtract the same reference mean. Treating these comparisons as independent would be incorrect.
+
+For $m$ prespecified contrasts, Bonferroni intervals use the critical value $t_{1-\alpha/(2m),n-p}$. The probability of any interval failing to cover is bounded by the sum of individual failure probabilities, hence at most $\alpha$. This argument does not require independent contrasts. Simultaneous coverage is not the same as the probability that every null hypothesis is true.
+
+##### Guided practice 23.
+
+For the protocol example, find the variance of the estimated difference C minus B, and the covariance of C minus B with B minus A.
+
+## Cluster-correlated measurements and mixed models
+
+Repeated visits within a patient may be dependent even when different patients are independent. Partition $X$ and residuals into patient blocks $X_j,e_j$. The cluster sandwich covariance estimator (without small-sample correction) is $$\widehat V=(X^TX)^{-1}\left(\sum_j X_j^Te_je_j^TX_j\right)(X^TX)^{-1}.$$ This follows by expressing the coefficient error as a sum of independent cluster contributions and replacing their unknown covariance by outer products of fitted residual scores. Unlike an observation-level sandwich, it retains cross-products within a patient. Reliable asymptotic inference generally requires many independent clusters; a handful of patients is not enough to justify normal critical values.
+
+### Random intercepts as covariance models
+
+A linear mixed model has the form $y=X\beta+Zu+\varepsilon$, where $u$ has mean zero and covariance $G$, and $\varepsilon$ has mean zero and covariance $R$, independent of $u$. Marginally, $V=ZGZ^T+R$. If $V$ is known and positive definite, GLS estimates the fixed effects. In practice variance components must be estimated, commonly by maximum likelihood or restricted maximum likelihood.
+
+**Worked example --- Patient-specific baseline variation.** For three visits, a random intercept with variance 4 and independent measurement error variance 1 gives $V=I+4\mathbf1\mathbf1^T$. The vector $\mathbf1$ is an eigenvector with eigenvalue 13; every vector perpendicular to it has eigenvalue 1. The inverse is $I-(4/13)\mathbf1\mathbf1^T$, as direct multiplication confirms. The intraclass correlation is $4/5$. A within-patient contrast such as $(-1,0,1)^T$ has variance 2 because the random intercept cancels.
+
+For a patient mean $\bar y_j$ with known fixed mean $\mu$, the best linear predictor of the random intercept is $\widehat u_j=\frac{\tau^2}{\tau^2+\sigma^2/m}(\bar y_j-\mu)$. Minimize the expected squared prediction error over scalar multipliers to obtain this expression. The multiplier lies between zero and one, so the patient estimate shrinks toward the population mean. For normal random effects it is also the conditional expectation. With estimated fixed effects and variance components, prediction uncertainty is more complicated.
+
+##### Guided practice 24.
+
+With three visits, $\tau^2=4$, $\sigma^2=1$ and patient mean 15 versus population mean 12, calculate the predicted random intercept.
+
+## Penalized longitudinal trajectories
+
+A flexible trajectory may use basis functions collected in $B$, for example $1,t,(t-1)_+,(t-2)_+$. Penalizing changes in slope controls excessive flexibility. With $D$ selecting the hinge coefficients, minimize $$\|y-B\theta\|^2+\lambda\|D\theta\|^2.$$ The augmented design $[B^T,\sqrt\lambda D^T]^T$ permits QR-based estimation. The smoother matrix is $S_\lambda=B(B^TB+\lambda D^TD)^{-1}B^T$ when the inverse exists. It is symmetric but generally not idempotent. Its trace measures effective degrees of freedom, not necessarily an integer. For a full rank basis, the trace tends to the number of basis columns as $\lambda\to0$; when only hinge coefficients are penalized, the limiting fit is linear if the unpenalized columns are independent.
+
+**Worked example --- Noisy rehabilitation trajectory.** Use visits $0,1,2,3,4$ and scores $(2,4,7,6,8)^T$. With knots 1 and 2, penalize only the two hinge coefficients. Compare $\lambda=0,1,100$. The laboratory computes the fitted curves and effective degrees of freedom. Large penalties suppress changes in slope, but may hide meaningful changes in recovery rate.
+
+::: center
+![image](chapter05/figures/penalty5.png){width="73%"}
+:::
+
+*Figure: Penalized hinge fits to synthetic rehabilitation scores.*
+
+## Noisy biomedical inverse problems
+
+Suppose two tissue components contribute almost identical sensor signatures. Consider $A=\left(\begin{smallmatrix}1&1\\1&1.01\end{smallmatrix}\right)$ and true concentrations $(2,3)^T$. The noiseless readings are $(5,5.03)^T$. A perturbation of $0.02$ in the second reading changes the exact solution to $(0,5)^T$. The residual is zero in both cases, yet the recovered concentrations differ greatly. This is an example of instability rather than failure to solve the equations. Regularize toward a reference $x_0$ by minimizing $\|Ax-y\|^2+\lambda\|x-x_0\|^2$. For positive $\lambda$, the solution is unique. In the computational lab use $x_0=(2.5,2.5)^T$ and compare the residual norm and distance from the reference over several penalties. The reference is a modeling assumption, not an additional measurement. A stable estimate may still be biased if the reference is inappropriate.
+
+## Computational laboratory: R
+
+The following code reproduces the multivariate, ANCOVA, covariance, spline and inverse examples. All measurements are synthetic.
+
+    X <- cbind(1,c(-1,0,1)); Y <- cbind(c(9,12,15),c(5,8,7))
+    B <- qr.solve(X,Y); E <- Y-X%*%B
+    stopifnot(max(abs(crossprod(X,E)))<1e-10)
+    stopifnot(abs(sum(E^2)-8/3)<1e-10)
+    b <- c(-2,-1,0,0,1,2); g <- rep(0:1,each=3)
+    X <- cbind(1,b,g); y <- c(96,98,100,97,99,101)
+    stopifnot(max(abs(qr.solve(X,y)-c(100,2,-3)))<1e-10)
+    V <- diag(3)+4*matrix(1,3,3)
+    stopifnot(max(abs(solve(V)-diag(3)+4/13))<1e-10)
+    t <- 0:4; y <- c(2,4,7,6,8)
+    B <- cbind(1,t,pmax(t-1,0),pmax(t-2,0)); D <- diag(c(0,0,1,1))
+    for(lam in c(0,1,100)) {
+     S <- B%*%solve(crossprod(B)+lam*D,t(B))
+     print(list(lambda=lam,fit=S%*%y,df=sum(diag(S))))
+    }
+    A <- matrix(c(1,1,1,1.01),2,2); y <- c(5,5.05); x0 <- c(2.5,2.5)
+    stopifnot(max(abs(solve(A,y)-c(0,5)))<1e-10)
+    for(lam in c(.001,.1,1)) {
+     x <- solve(crossprod(A)+lam*diag(2),crossprod(A,y)+lam*x0)
+     print(list(lambda=lam,x=x,residual=sqrt(sum((A%*%x-y)^2))))
+    }
+
+## Computational laboratory: Python
+
+Repeat the calculations using NumPy. Use linear solves rather than explicit inverses for coefficient estimation. Compare fitted values and effective degrees of freedom across languages.
+
+    import numpy as np
+    X=np.column_stack((np.ones(3),[-1,0,1]))
+    Y=np.array([[9,5],[12,8],[15,7]])
+    B=np.linalg.lstsq(X,Y,rcond=None)[0]
+    E=Y-X@B
+    assert np.allclose(X.T@E,0)
+    assert np.isclose(np.sum(E**2),8/3)
+    b=np.array([-2,-1,0,0,1,2]); g=np.repeat([0,1],3)
+    X=np.column_stack((np.ones(6),b,g))
+    y=np.array([96,98,100,97,99,101])
+    assert np.allclose(np.linalg.lstsq(X,y,rcond=None)[0],[100,2,-3])
+    V=np.eye(3)+4*np.ones((3,3))
+    assert np.allclose(np.linalg.solve(V,np.eye(3)),np.eye(3)-4/13*np.ones((3,3)))
+    t=np.arange(5); y=np.array([2,4,7,6,8])
+    B=np.column_stack((np.ones(5),t,np.maximum(t-1,0),np.maximum(t-2,0)))
+    D=np.diag([0,0,1,1])
+    for lam in [0,1,100]:
+        M=B.T@B+lam*D
+        S=B@np.linalg.solve(M,B.T)
+        print(lam,S@y,np.trace(S))
+    A=np.array([[1,1],[1,1.01]]); y=np.array([5,5.05]); x0=np.array([2.5,2.5])
+    assert np.allclose(np.linalg.solve(A,y),[0,5])
+    for lam in [.001,.1,1]:
+        x=np.linalg.solve(A.T@A+lam*np.eye(2),A.T@y+lam*x0)
+        print(lam,x,np.linalg.norm(A@x-y))
+
+## Additional review exercises
+
+1.  Prove that $X^T(Y-X\widehat B)=0$ for multiple responses.
+
+2.  Compute the total residual sum of squares in the two-biomarker example.
+
+3.  Derive the covariance between two estimated slopes for correlated responses.
+
+4.  Explain why the raw and adjusted group differences disagree in the ANCOVA example.
+
+5.  Add an interaction $bg$ to the ANCOVA design and interpret its coefficient.
+
+6.  Compute the protocol C versus A contrast standard error.
+
+7.  Explain why Bonferroni coverage does not require independent contrasts.
+
+8.  Derive the random-intercept covariance for four visits with variances 4 and 1.
+
+9.  Find its eigenvalues and intraclass correlation.
+
+10. Explain why cluster-level residual scores must be summed before forming outer products.
+
+11. Prove that the penalized smoother is symmetric.
+
+12. Explain why a non-idempotent smoother is not an orthogonal projection.
+
+13. Solve the noisy two-component inverse example directly.
+
+14. Explain the trade-off between residual error and regularization bias.
+
+15. Describe a patient-level validation plan for a longitudinal spline model.
+
+### Project 8: Integrated longitudinal biomarker analysis {#project-8-integrated-longitudinal-biomarker-analysis .unnumbered}
+
+Create a synthetic dataset of 20 patients with four visits each. Assign ten patients to each group; generate baseline values and two correlated biomarker responses using a common time trend, group effect, patient random intercept and independent visit errors. Record the random seed and all simulation parameters. Fit a baseline-adjusted model and a multiple-response model; compare raw and adjusted contrasts. Construct a block covariance with known simulation variances and fit GLS. Compare ordinary and cluster sandwich standard errors, explaining the limitations of inference with only 20 clusters. Fit a penalized hinge model and choose a penalty using folds that keep each patient together. Report held-out prediction error, coefficient interpretations and sensitivity to covariance assumptions. Submit a data dictionary, mathematical derivations, R and Python scripts, figures and a concise scientific report. Do not interpret the synthetic results as evidence of clinical efficacy.
+
+## Review exercises
+
+1.  Compute the dot product and norms of $(1,2,2)$ and $(2,-1,0)$.
+
+2.  Prove that a nonzero orthogonal family is independent.
+
+3.  Find the orthogonal complement of $(1,1,1)^T$.
+
+4.  Project $(3,1)$ onto $(2,1)$.
+
+5.  Show that $I-P$ is an orthogonal projection when $P$ is one.
+
+6.  Find the matrix projecting onto constant vectors in $\mathbb R^4$.
+
+7.  Orthonormalize $(1,1,0)$ and $(1,0,1)$.
+
+8.  Verify the QR factorization in the worked example.
+
+9.  Fit a line to $(0,2),(1,3),(2,7)$.
+
+10. Compute the residual sum of squares for Exercise 9.
+
+11. Explain why residuals sum to zero when an intercept is present.
+
+12. Show that the trace of an orthogonal projection equals its rank.
+
+13. Find leverages for a simple regression with predictors $-1,0,1$.
+
+14. Explain why high leverage does not imply a large residual.
+
+15. Compute a weighted mean of 8, 10 and 12 with weights 1, 2 and 1.
+
+16. Derive the weighted normal equations by whitening.
+
+17. Explain why duplicated predictors prevent unique coefficient estimates.
+
+18. Show that two least squares solutions have identical fitted values.
+
+19. Compare the conditioning of a design and its normal-equation matrix when $\kappa_2(A)=1000$.
+
+20. Explain why a fitted treatment coefficient is not necessarily causal.
+
+## Integrated biomedical modeling projects
+
+### Project 1: Instrument calibration {#project-1-instrument-calibration .unnumbered}
+
+Use the opening dataset and add reference concentrations 4 and 5 with readings 9.4 and 11.8. Fit an ordinary line, plot residuals, compute leverage, then assign variance four to the final reading and variance one to all others. Compare weighted and ordinary estimates and explain the effect of weighting. Submit mathematical derivations and reproducible R and Python scripts.
+
+### Project 2: Clinical regression and redundancy {#project-2-clinical-regression-and-redundancy .unnumbered}
+
+Use the four-row blood pressure design and add a duplicate of the age column. Compare ranks and fitted values before and after duplication. Construct two distinct coefficient vectors yielding identical predictions. Explain why collecting more observations with the same duplicated columns cannot resolve the ambiguity.
+
+### Project 3: Sensor precision and stability {#project-3-sensor-precision-and-stability .unnumbered}
+
+Construct $A=[\mathbf1,x,x+\epsilon z]$ with $x=(-2,-1,0,1,2)^T$ and $z=(1,-2,2,-2,1)^T$. Use $\epsilon=10^{-1},10^{-3},10^{-6}$. Compare condition numbers and coefficient changes after perturbing the response by $10^{-4}z$. Explain the difference between prediction stability and coefficient stability.
+
+## Chapter summary
+
+Orthogonality gives a geometric criterion for closest-point approximation. QR factorization constructs an orthonormal coordinate system for the design space. Least squares projects observations onto that space; weighted least squares changes the geometry to reflect measurement precision. Rank controls uniqueness, while conditioning controls sensitivity. These distinctions underpin responsible computational biostatistics.
+
+## Integrative investigation: Weighted estimation from repeated assays
+
+Three independent synthetic readings are 8, 10 and 12, with relative precision weights 1, 2 and 1.
+
+**Worked example.** Minimizing $\sum_i w_i(y_i-\mu)^2$ gives $\widehat\mu=\sum_iw_iy_i/\sum_iw_i=10$. The weighted residual sum is zero, and the weighted squared residual sum is 8.
+
+##### Guided practice.
+
+Change the third weight to 3. Compute the estimate.
+
+##### Solution.
+
+The estimate is $(8+20+36)/6=32/3$. The weighted residual sum remains zero.
+
+##### Interpretation and verification.
+
+Explain which assumptions make the calculation valid, identify the units of the inputs and outputs, and reproduce the calculation in R and Python. Compare the analytical result with the numerical result using a tolerance rather than exact floating-point equality. These synthetic measurements are not clinical evidence.
+
+## Extended biomedical laboratory: Longitudinal laboratory trend
+
+Four synthetic measurements are recorded at equally spaced visits. The columns represent an intercept and elapsed time. All numbers are synthetic. Write the observation model as $$A=\begin{pmatrix}1&0\\1&1\\1&2\\1&3\end{pmatrix},\qquad y=\begin{pmatrix}8\\6\\5\\3\end{pmatrix},\qquad y=Ax+e.$$
+
+### Mathematical formulation
+
+The least-squares objective is $F(x)=\|y-Ax\|_2^2$. Expanding the square gives $F(x)=y^Ty-2x^TA^Ty+x^TA^TAx$. Its gradient is $2A^T(Ax-y)$. The columns here are independent, so $A^TA$ is positive definite: for every nonzero $v$, $v^TA^TAv=\|Av\|^2>0$. Consequently the stationary point is the unique global minimizer. In practice, solve with QR or SVD rather than explicitly inverting the Gram matrix.
+
+**Worked example.** The Gram matrix and right-hand side are $$A^TA=\begin{pmatrix}4.0&6.0\\6.0&14.0\end{pmatrix},\qquad A^Ty=\begin{pmatrix}22.0\\25.0\end{pmatrix}.$$ The coefficient vector is $(7.9, -1.6)^T$, and the residual vector is $(0.1, -0.3, 0.3, -0.1)^T$ (rounded). The residual sum of squares is 0.2. Verify $A^Te=0$ using unrounded values. The slope describes change per visit, not a causal treatment effect.
+
+### Perturbation and interpretation
+
+Suppose the final observation increases by 0.1 while the response matrix stays fixed. The new coefficients are $(7.88, -1.57)^T$. The change has norm 0.0360555. The singular values of $A$ are 4.1, 1.0908; their ratio is 3.75889. Since $\Delta x=A^+\Delta y$, the bound $\|\Delta x\|\leq \|\Delta y\|/\sigma_{\min}$ equals 0.0916795. This is a worst-case bound, not a confidence interval. A small residual alone does not imply accurate coefficients.
+
+### R laboratory
+
+    A <- matrix(c(1, 0, 1, 1, 1, 2, 1, 3), nrow=4, byrow=TRUE)
+    y <- c(8, 6, 5, 3)
+    x <- qr.solve(A,y)
+    e <- y - A %*% x
+    s <- svd(A)$d
+    yp <- y; yp[length(y)] <- yp[length(y)] + 0.1
+    z <- qr.solve(A,yp)
+    stopifnot(max(abs(crossprod(A,e))) < 1e-8)
+    print(x); print(e); print(s); print(z)
+
+### Python laboratory
+
+    import numpy as np
+    A = np.array([[1, 0], [1, 1], [1, 2], [1, 3]], dtype=float)
+    y = np.array([8, 6, 5, 3], dtype=float)
+    x = np.linalg.lstsq(A, y, rcond=None)[0]
+    e = y - A @ x
+    s = np.linalg.svd(A, compute_uv=False)
+    yp = y.copy(); yp[-1] += 0.1
+    z = np.linalg.lstsq(A, yp, rcond=None)[0]
+    assert np.allclose(A.T @ e, 0)
+    print(x, e, s, z, sep="\n")
+
+##### Guided investigation.
+
+Repeat the calculation with a decrease of 0.1 in the final observation. Predict the coefficient change before running the program. Then double every observation and compare the fitted coefficients and residuals. Explain why the condition number does not change.
+
+##### Solution.
+
+Linearity gives the new coefficients $(7.92, -1.63)^T$. Doubling the observations doubles both coefficients and residuals, and quadruples the residual sum of squares. The condition number depends only on the unchanged response matrix.
+
+##### Extension.
+
+Plot the observed and fitted values, report the units and discuss whether the assumptions of linearity and fixed calibration are plausible. Describe one source of measurement error that the model does not represent. No clinical inference is justified by these synthetic data.
+
+## Interactive investigation: Ridge regression
+
+Change the input and predict the result before checking the output. This is an illustrative mathematical model, not a clinical tool.
+
+```{=html}
+<div class="investigation"><label>Penalty: <input type="range" min="0" max="10" step="1" value="1" oninput="let v=Number(this.value); this.parentElement.nextElementSibling.textContent=v; this.parentElement.parentElement.querySelector('output').textContent=(3/(1+v)).toFixed(4)"></label> <span>1</span><p>Coefficient for unit-norm predictor: <output></output></p><script>document.currentScript.parentElement.querySelector("input").dispatchEvent(new Event("input"));</script></div>
+```
+
+## Companion programs
+
+- [expansion.R](chapter05/code/expansion.R)
+- [expansion.py](chapter05/code/expansion.py)
+- [fifth.R](chapter05/code/fifth.R)
+- [fifth.py](chapter05/code/fifth.py)
+- [fourth.R](chapter05/code/fourth.R)
+- [fourth.py](chapter05/code/fourth.py)
+- [lab.R](chapter05/code/lab.R)
+- [lab.py](chapter05/code/lab.py)
+- [qa2_extended.R](chapter05/code/qa2_extended.R)
+- [qa2_extended.py](chapter05/code/qa2_extended.py)
+- [second.R](chapter05/code/second.R)
+- [second.py](chapter05/code/second.py)
+- [third.R](chapter05/code/third.R)
+- [third.py](chapter05/code/third.py)

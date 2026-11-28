@@ -1,0 +1,22 @@
+set.seed(801)
+p <- 12
+C <- .6^abs(outer(1:p,1:p,'-'))
+X <- matrix(rnorm(10*p),10,p) %*% chol(C)
+S <- cov(X)
+A <- .7*S + .3*sum(diag(S))/p*diag(p)
+stopifnot(min(eigen(A,symmetric=TRUE)$values)>0)
+print(kappa(A,exact=TRUE))
+M <- rbind(c(0,0),c(2,0),c(0,2))
+Cs <- list(diag(2),diag(c(2,.5)),diag(c(.5,2)))
+sim <- function(k,n) sweep(matrix(rnorm(n*2),n,2)%*%chol(Cs[[k]]),2,M[k,],'+')
+train <- lapply(1:3,sim,n=100)
+test <- do.call(rbind,lapply(1:3,sim,n=50))
+y <- rep(1:3,each=50)
+mu <- lapply(train,colMeans)
+Slist <- lapply(train,cov)
+score <- function(covs) sapply(1:3,function(k) {
+ d <- sweep(test,2,mu[[k]],'-'); C <- covs[[k]]
+ -.5*as.numeric(determinant(C,logarithm=TRUE)$modulus)-.5*rowSums(d*t(solve(C,t(d))))
+})
+print(mean(max.col(score(rep(list(Reduce('+',Slist)/3),3)))==y))
+print(mean(max.col(score(Slist))==y))

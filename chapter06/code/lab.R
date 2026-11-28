@@ -1,0 +1,18 @@
+A <- matrix(c(3,1,1,3),2,2)
+e <- eigen(A,symmetric=TRUE)
+stopifnot(max(abs(A %*% e$vectors - e$vectors %*% diag(e$values))) < 1e-10)
+P <- matrix(c(.9,.1,.2,.8),2,2)
+pi <- c(2/3,1/3)
+stopifnot(max(abs(P %*% pi-pi)) < 1e-10)
+x <- c(1,0)
+for(k in 0:30){
+  stopifnot(max(abs(x-(pi+.7^k*(c(1,0)-pi)))) < 1e-10)
+  if(k %in% c(0,3,5,30)) print(x)
+  x <- as.vector(P %*% x)
+}
+t <- seq(0,2,length.out=101)
+x1 <- 8*exp(-2*t)
+x2 <- 8*(exp(-t)-exp(-2*t))
+stopifnot(all(x1>=0),all(x2>=0))
+K <- matrix(c(.8,.3,.4,.7),2,2)
+stopifnot(abs(max(Mod(eigen(K)$values))-1.1)<1e-10)

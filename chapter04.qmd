@@ -1,0 +1,1148 @@
+# Linear Transformations and Matrix Representations
+
+## Motivation and learning objectives
+
+A biomedical instrument may convert a vector of physical quantities into a vector of readings. A coordinate transformation may describe the same anatomical landmark relative to two different reference frames. Both tasks require distinguishing the mathematical object from its representation. In this chapter all medical examples are synthetic, simplified educational models, not clinical procedures.
+
+After completing this chapter, students should be able to verify linearity, construct a matrix from basis images, calculate kernels and images, compose transformations, change coordinates, distinguish affine from linear maps, and fit a simple landmark registration model using R and Python.
+
+## Linear maps between vector spaces
+
+**Definition.** A map $T:V\to W$ is linear if for every $u,v\in V$ and scalars $a,b$, $T(au+bv)=aT(u)+bT(v)$.
+
+The domain is the space of permitted inputs; the codomain is the declared output space. The image is the subset actually attained. The distinction matters when a detector produces readings constrained by physical relationships.
+
+**Theorem.** Every linear map sends zero to zero and preserves finite linear combinations.
+
+**Proof.** Set $a=b=0$ in the definition. Preservation of a sum of $k$ terms follows by induction: apply additivity to the first $k-1$ terms and the last term, then use homogeneity.
+
+**Worked example.** A two-channel assay has response $T(x,y)=(2x+y,x+2y)$. Substitution gives $T(au+bv)=aT(u)+bT(v)$ component by component. At $(3,1)$ the readings are $(7,5)$. An offset of $(1,0)$ would instead produce an affine map, since zero input would no longer yield zero output.
+
+**Worked example.** The derivative $D:P_2\to P_1$ is linear because differentiation distributes over sums and scalar multiplication. For $p(t)=4+2t+t^2$, $Dp=2+2t$. The constant term is invisible to the derivative.
+
+##### Guided practice 1.
+
+Determine whether $T(x,y)=(x+y,xy)$ is linear. Test the vectors $(1,0)$ and $(0,1)$ before attempting a general proof.
+
+## Kernel, image and rank
+
+**Definition.** $\ker T=\{v:T(v)=0\}$ and $\operatorname{im}T=\{T(v):v\in V\}$.
+
+Both sets are subspaces: a linear combination of two kernel elements maps to zero, while a linear combination of two image elements is the image of the corresponding combination of preimages.
+
+**Theorem.** If $V$ is finite dimensional, $\dim V=\dim\ker T+\dim\operatorname{im}T$.
+
+**Proof.** Extend a kernel basis $k_1,\ldots,k_s$ to a basis $k_1,\ldots,k_s,v_1,\ldots,v_r$ of $V$. The vectors $T(v_i)$ span the image because the kernel terms vanish. If $\sum a_iT(v_i)=0$, then $\sum a_iv_i$ lies in the kernel. Uniqueness of coordinates in the extended basis forces every $a_i=0$. Thus these images form a basis of size $r$.
+
+**Worked example.** A simplified sensor maps $(x,y,z)$ to $(x+y,y+z)$. Its kernel is $\operatorname{span}\{(-1,1,-1)\}$. The image is all of $\mathbb R^2$ since $(a,0,b)$ maps to $(a,b)$. Rank is two and nullity one. If the reading is $(5,7)$, all inputs are $(5-t,t,7-t)$. Nonnegativity restricts $0\le t\le5$ but does not determine a unique input.
+
+##### Guided practice 2.
+
+Find the kernel and image of $T(x,y,z)=(x+z,2x+2z)$.
+
+## Matrix representations
+
+Let $B=(b_1,\ldots,b_n)$ and $C=(c_1,\ldots,c_m)$ be ordered bases. The matrix $[T]_{C\leftarrow B}$ has column $j$ equal to $[T(b_j)]_C$. Consequently $[T(v)]_C=[T]_{C\leftarrow B}[v]_B$.
+
+**Proof.** Write $v=\sum_j x_jb_j$. Applying linearity and then taking coordinates gives $[T(v)]_C=\sum_j x_j[T(b_j)]_C$, exactly the matrix product.
+
+**Worked example.** Differentiation from $P_2$ to $P_1$ in ascending monomial bases has matrix $$D=\begin{pmatrix}0&1&0\\0&0&2\end{pmatrix}.$$ The columns represent $D(1)=0$, $D(t)=1$, and $D(t^2)=2t$. Multiplication by $(4,2,1)^T$ yields $(2,2)^T$. The rectangular shape records the different domain and codomain dimensions.
+
+**Worked example.** For $A=\begin{pmatrix}2&1\\1&2\end{pmatrix}$, choose the basis $(1,1),(1,-1)$. The first basis vector maps to three times itself and the second maps to itself. The representation in this basis is $\operatorname{diag}(3,1)$. A common-mode signal is amplified while the differential mode is unchanged.
+
+##### Guided practice 3.
+
+Construct the matrix of integration $p\mapsto\int_0^t p(s)\,ds$ from $P_1$ to $P_2$.
+
+## Composition and inverses
+
+If $T:U\to V$ and $S:V\to W$ are linear, then $S\circ T$ is linear and its matrix is $BA$, where $A$ represents $T$ and $B$ represents $S$ in compatible bases. The rightmost matrix acts first. A linear map is injective precisely when its kernel is zero; it is surjective precisely when its image equals the codomain. A bijective linear map has a linear inverse: applying $T$ to the proposed linear combination of preimages verifies the claim by uniqueness.
+
+**Worked example.** A scaling $S=\operatorname{diag}(2,1)$ followed by a quarter-turn $R=\begin{pmatrix}0&-1\\1&0\end{pmatrix}$ maps $(1,1)$ to $(-1,2)$. Reversing the order gives $(-2,1)$. The two operations do not commute.
+
+**Worked example.** The assay matrix above has determinant three. Solving $2x+y=7$, $x+2y=5$ gives $x=3,y=1$. In computational work, solve the system rather than explicitly constructing the inverse.
+
+## Geometry of transformations
+
+Rotation through angle $\theta$ counterclockwise has matrix $$R_\theta=\begin{pmatrix}\cos\theta&-\sin\theta\\\sin\theta&\cos\theta\end{pmatrix}.$$ Its columns are the rotated coordinate axes. Direct multiplication gives $R_\theta^TR_\theta=I$, hence lengths and inner products are preserved. Reflection across the horizontal axis is $\operatorname{diag}(1,-1)$; horizontal shear has matrix $\begin{pmatrix}1&k\\0&1\end{pmatrix}$. A projection onto the line spanned by a nonzero vector $u$ has matrix $uu^T/(u^Tu)$. It is idempotent because multiplying the matrix by itself cancels the scalar $u^Tu$.
+
+**Worked example.** A synthetic anatomical displacement $(3,4)$ projected onto the direction $(1,1)$ becomes $(7/2,7/2)$. The residual $(-1/2,1/2)$ is perpendicular to the direction. Projection discards information and is not invertible.
+
+##### Guided practice 4.
+
+Reflect $(2,-3)$ across the horizontal axis, then rotate it counterclockwise by $90^\circ$.
+
+## Changing coordinates and similarity
+
+If $P$ has the new basis vectors as columns in the old basis, then $x_{old}=Px_{new}$. For an endomorphism represented by $A$ in the old basis, $P^{-1}AP$ represents the same map in the new basis. Indeed, $y_{old}=APx_{new}$ and $y_{new}=P^{-1}y_{old}$. Similarity preserves rank and determinant because multiplication by invertible matrices preserves rank and determinants multiply. It also preserves the characteristic polynomial, a topic developed in Chapter 6.
+
+**Worked example.** With $P=\begin{pmatrix}1&1\\1&-1\end{pmatrix}$ and the assay matrix $A$, $AP=P\operatorname{diag}(3,1)$. Thus the change of basis separates common and differential signal modes. A reading represented by $(3,1)$ in standard coordinates has new coordinates $(2,1)$.
+
+## Affine maps and landmark registration
+
+An affine map has form $F(x)=Ax+b$. It preserves affine combinations whose coefficients sum to one, but is linear only if $b=0$. In homogeneous coordinates, $$\begin{pmatrix}F(x)\\1\end{pmatrix}=\begin{pmatrix}A&b\\0&1\end{pmatrix}\begin{pmatrix}x\\1\end{pmatrix}.$$ Composition gives $(A,b)\circ(C,d)=(AC,Ad+b)$. If $A$ is invertible, the inverse is $x\mapsto A^{-1}(x-b)$.
+
+**Worked example.** Four synthetic landmarks are $(0,0),(2,0),(0,1),(2,1)$. A quarter-turn followed by translation $(4,2)$ produces $(4,2),(4,4),(3,2),(3,4)$. The first point determines the translation; subtracting its target from the next two targets determines the columns of $A$, after dividing by the corresponding source displacement. The fourth point provides a consistency check.
+
+![Synthetic source and target landmarks under a rigid affine map. Axes use arbitrary units.](chapter04/figures/geometry.png){width="85%"}
+
+For noisy landmarks, arrange source coordinates as rows of $D=[x_i\ y_i\ 1]$ and target coordinates as rows of $Y$. Estimate $B$ by minimizing $\|DB-Y\|_F^2$. A unique least-squares solution requires rank three for $D$, meaning the source landmarks are not all collinear. Chapter 5 develops the least-squares theory. Registration of actual medical images also requires image interpolation, physical coordinate metadata and validation; this example is only a landmark model.
+
+## Biomedical signal transformations
+
+A difference operator on four time samples has matrix $$L=\begin{pmatrix}-1&1&0&0\\0&-1&1&0\\0&0&-1&1\end{pmatrix}.$$ For readings $(70,72,71,75)$, the output is $(2,-1,4)$. Its kernel consists of constant signals; its image is all of $\mathbb R^3$ because any sequence of differences can be integrated recursively starting from zero. A baseline measurement is necessary to recover absolute levels. The centering map $H=I-\mathbf1\mathbf1^T/n$ instead removes the mean while preserving the number of samples. It is symmetric and idempotent, with rank $n-1$.
+
+##### Guided practice 5.
+
+Center $(70,72,71,75)$ and verify that the entries sum to zero.
+
+## Computational laboratory: R
+
+Run the following program in R from the project directory. The matrix solve recovers the original assay input; the change of basis returns a diagonal matrix; the final calculation fits the affine landmark map. The expected coefficient matrix has rows $(0,1),(-1,0),(4,2)$.
+
+    A <- matrix(c(2,1,1,2),2,byrow=TRUE)
+    x <- c(3,1)
+    print(A %*% x)
+    stopifnot(isTRUE(all.equal(as.vector(solve(A,A %*% x)),x)))
+    R <- matrix(c(0,-1,1,0),2,byrow=TRUE)
+    P <- matrix(c(1,1,1,-1),2,byrow=TRUE)
+    print(solve(P,A %*% P))
+    X <- rbind(c(0,0),c(2,0),c(0,1),c(2,1))
+    Y <- sweep(X %*% t(R),2,c(4,2),'+')
+    D <- cbind(X,1)
+    B <- qr.solve(D,Y)
+    print(B)
+    stopifnot(max(abs(D %*% B-Y)) < 1e-10)
+
+## Computational laboratory: Python
+
+The Python version uses NumPy and Matplotlib. Install these packages if needed. The script checks the inverse calculation and orthogonality, fits the landmarks, and generates the chapter figure. Compare the coefficient matrix to the R result; floating-point values near zero should be interpreted using a tolerance.
+
+    import numpy as np
+    import matplotlib.pyplot as plt
+    from pathlib import Path
+    A=np.array([[2,1],[1,2]])
+    x=np.array([3,1]); print('Sensor output:', A@x)
+    assert np.allclose(np.linalg.solve(A,A@x),x)
+    R=np.array([[0,-1],[1,0]])
+    P=np.array([[1,1],[1,-1]])
+    print('Basis representation:',np.linalg.solve(P,A@P))
+    assert np.allclose(R.T@R,np.eye(2))
+    X=np.array([[0,0],[2,0],[0,1],[2,1]])
+    Y=X@R.T+np.array([4,2])
+    D=np.column_stack([X,np.ones(len(X))]); B=np.linalg.lstsq(D,Y,rcond=None)[0]
+    print('Affine coefficients:',B); assert np.allclose(D@B,Y)
+    fig,ax=plt.subplots(figsize=(6,4)); order=[0,1,3,2,0]
+    ax.plot(*X[order].T,'o-',label='Source',color='#176b70'); ax.plot(*Y[order].T,'s-',label='Target',color='#b67c25'); ax.set_aspect('equal'); ax.set_xlabel('x (arbitrary units)'); ax.set_ylabel('y (arbitrary units)'); ax.legend(); ax.grid(alpha=.2); fig.tight_layout(); fig.savefig(Path(__file__).resolve().parents[1]/'figures/geometry.pdf')
+
+## Review and practice
+
+1.  Test linearity of $(x,y)\mapsto(x-y,2y)$.
+
+2.  Test linearity of $x\mapsto x+3$.
+
+3.  Find the matrix of $T(x,y)=(3x-y,x+y)$.
+
+4.  Find the kernel of $(x,y,z)\mapsto x+y+z$.
+
+5.  Find the image and rank of $(x,y)\mapsto(x+y,2x+2y)$.
+
+6.  Find the matrix of differentiation from $P_3$ to $P_2$.
+
+7.  Find the rank and nullity of that differentiation map.
+
+8.  Rotate $(2,1)$ by $90^\circ$ counterclockwise.
+
+9.  Apply a horizontal shear with $k=2$ to $(2,1)$.
+
+10. Project $(4,2)$ onto the horizontal axis.
+
+11. Prove that the composition of two linear maps is linear.
+
+12. Prove that a linear map is injective if and only if its kernel is zero.
+
+13. Compute the inverse of $F(x,y)=(2x+1,y-3)$.
+
+14. Find the homogeneous matrix for translation by $(3,-2)$.
+
+15. For $P=\begin{pmatrix}1&1\\1&-1\end{pmatrix}$, find the new coordinates of $(6,2)$.
+
+16. Compute $P^{-1}\operatorname{diag}(2,4)P$.
+
+17. Find the differences of readings $(4,7,7,9)$.
+
+18. Find all signals with differences $(1,2,-1)$.
+
+19. Center the vector $(2,4,9)$.
+
+20. Explain why collinear source landmarks cannot identify a general planar affine map.
+
+## Integrated modeling projects
+
+### Landmark registration
+
+Use the four synthetic landmarks from the chapter. Derive the affine map by hand and verify it computationally. Perturb the final target by $(0.1,-0.2)$ and fit again. Report residuals and explain why the fitted transformation need not remain rigid. Compare with a design using only collinear landmarks and report the rank of each design matrix.
+
+### Biomedical sensor modes
+
+Use the assay matrix and the common/differential basis. Generate ten synthetic input vectors with varying common and differential components. Compare their output coordinates, then add a constant offset to one detector. Explain why the resulting map is affine and how baseline subtraction restores linearity under the assumed model.
+
+### Recovering a sampled trajectory
+
+Construct difference and centering matrices for six observations. Determine their ranks and kernels. Generate a synthetic trajectory, recover it from differences with and without a known initial value, and compare the possible solutions. Explain the distinction between missing baseline information and measurement noise.
+
+## Isomorphisms and equivalent representations
+
+**Definition.** An isomorphism is a bijective linear map between vector spaces. An endomorphism maps a space to itself; an automorphism is an invertible endomorphism.
+
+**Theorem.** Two finite-dimensional real vector spaces are isomorphic if and only if they have equal dimension.
+
+**Proof.** An isomorphism maps a basis to a basis: independence follows from injectivity and spanning follows from surjectivity. Conversely, given ordered bases of equal size, map the first basis to the second and extend by linearity. The inverse maps the second basis back to the first.
+
+**Worked example.** The space $P_2$ of quadratic sensor trajectories is isomorphic to $\mathbb R^3$ via $a+bt+ct^2\mapsto(a,b,c)$. Evaluation at times $0,1,2$ is another isomorphism, with matrix $$E=\begin{pmatrix}1&0&0\\1&1&1\\1&2&4\end{pmatrix}.$$ Its determinant is two. If the observed values are $(5,8,13)$, the first equation gives $a=5$, the second $b+c=3$, and the third $2b+4c=8$. Subtraction yields $c=1,b=2$. The unique trajectory in this model is $5+2t+t^2$. Uniqueness within a quadratic model does not establish that the actual physiological trajectory is quadratic.
+
+**Theorem.** For a linear map $T$, two inputs have the same output exactly when their difference lies in $\ker T$.
+
+**Proof.** $T(u)=T(v)$ if and only if $T(u-v)=0$, by linearity.
+
+Consequently each nonempty fiber (the set of inputs producing a specified output) is a translate of the kernel. A fiber need not be a vector space: it contains zero only if the specified output is zero.
+
+**Worked example.** For the sensor $T(x,y,z)=(x+y,y+z)$, the fiber over $(5,7)$ is $(5,0,7)+t(-1,1,-1)$. Adding a third independent measurement, such as $y$, separates the points in this fiber. Adding $x+2y+z$ does not, since that measurement is already the sum of the first two.
+
+##### Guided practice 6.
+
+Show that evaluation of $P_2$ at $0,1,1$ is not an isomorphism. Give a nonzero polynomial in its kernel.
+
+### Independent changes of input and output bases
+
+Suppose $A$ represents $T:V\to W$ in the old bases, and the columns of $P$ and $Q$ give the new input and output bases in old coordinates. Then $$A_{\mathrm{new}}=Q^{-1}AP.$$ Indeed, $x_{\rm old}=Px_{\rm new}$ and $y_{\rm old}=Qy_{\rm new}$, so $Qy_{\rm new}=APx_{\rm new}$. Similarity is the special case of an endomorphism with $Q=P$.
+
+**Worked example.** For $T(x,y,z)=(x+y,y+z)$ choose input basis $(1,0,0),\allowbreak(0,0,1),\allowbreak(-1,1,-1)$ and the standard output basis. The images of these vectors are $(1,0),\allowbreak(0,1),\allowbreak(0,0)$, giving the matrix $[I_2\;0]$. The third coordinate of an input in this basis is invisible.
+
+**Theorem.** Every rank-$r$ linear map between finite-dimensional spaces admits input and output bases in which its matrix has an $r\times r$ identity block and zeros elsewhere.
+
+**Proof.** Choose a basis of the kernel and extend it to a domain basis, placing the added vectors first. Their images form a basis of the image by the rank--nullity proof. Extend these images to a codomain basis. The first $r$ columns are then coordinate unit vectors and the remaining columns are zero.
+
+This normal form describes information loss without relying on a particular choice of physical units. It does not preserve distances unless the changes of basis are orthogonal.
+
+## Three-dimensional anatomical coordinates
+
+A synthetic limb is represented by a displacement vector in a right-handed Cartesian frame. Rotations about the coordinate axes are $$R_x(\theta)=\begin{pmatrix}1&0&0\\0&c&-s\\0&s&c\end{pmatrix},\quad R_y(\theta)=\begin{pmatrix}c&0&s\\0&1&0\\-s&0&c\end{pmatrix},$$ $$R_z(\theta)=\begin{pmatrix}c&-s&0\\s&c&0\\0&0&1\end{pmatrix},\qquad c=\cos\theta,\ s=\sin\theta.$$ Each matrix is orthogonal with determinant one. For instance, the columns of $R_x$ have unit norm and pairwise zero inner product; its determinant is $c^2+s^2=1$. The other cases follow by the same calculation.
+
+**Theorem.** A product of orthogonal matrices is orthogonal. If every factor has determinant one, so does the product.
+
+**Proof.** For orthogonal $A,B$, $(AB)^T(AB)=B^TA^TAB=B^TB=I$. Determinant multiplicativity gives the second claim. Induction extends both claims to any finite product.
+
+**Worked example.** Let a synthetic limb displacement be $v=(2,1,0)^T$ cm. Rotating about the $x$ axis by $90^\circ$ gives $(2,0,1)^T$. Following with a $z$ rotation by $90^\circ$ gives $(0,2,1)^T$. Reversing the order gives $(-1,0,2)^T$. Both results have length $\sqrt5$ cm, but they differ in direction.
+
+![Synthetic limb displacement under two different rotation orders.](chapter04/figures/rotations.png){width="85%"}
+
+### Active and passive transformations
+
+An active rotation moves a vector in a fixed frame. A passive coordinate change describes the same vector in a rotated frame. If the new frame axes are the columns of an orthogonal matrix $Q$, then $v_{\rm global}=Qv_{\rm local}$ and $v_{\rm local}=Q^Tv_{\rm global}$. Confusing these operations reverses the direction of rotation.
+
+**Worked example.** A local frame is rotated $90^\circ$ about the global $z$ axis. A global displacement $(3,4,2)$ has local coordinates $(4,-3,2)$ because $Q^T=R_z(-90^\circ)$. The physical displacement and its length remain unchanged.
+
+### Rotation about a joint center
+
+To rotate a point $p$ around a joint center $j$, first subtract $j$, rotate, then add $j$ back: $$F(p)=j+R(p-j)=Rp+(I-R)j.$$ This is affine, and $F(j)=j$. For $j=(1,2,0)$, $p=(3,2,0)$ and a quarter-turn about $z$, the result is $(1,4,0)$. The distance from the joint remains two units.
+
+##### Guided practice 7.
+
+Rotate $(2,3,1)$ about the center $(2,1,1)$ by $90^\circ$ around the $z$ direction. Verify the distance to the center.
+
+## Affine geometry and image resampling
+
+A rigid map preserves distances; a similarity map $sRx+b$ with $s>0$ multiplies every distance by $s$; a general affine map can alter angles and lengths differently in different directions. These are mathematical models for synthetic image alignment, not validated clinical registration procedures.
+
+**Worked example.** The matrix $A=\begin{pmatrix}2&1\\0&1\end{pmatrix}$ sends the unit square to a parallelogram with vertices $(0,0),\allowbreak(2,0),\allowbreak(3,1),\allowbreak(1,1)$. The area doubles because $|\det A|=2$. The transformed coordinate axes have inner product two, so their angle is no longer a right angle.
+
+![Scaling and shear alter the geometry of a synthetic rectangular image region.](chapter04/figures/shear.png){width="85%"}
+
+### Inverse mapping and bilinear interpolation
+
+An image is a finite array of intensity samples, not a continuous geometric object. When a geometric map sends a source point to a noninteger target coordinate, we must specify how intensities are resampled. Inverse mapping evaluates the source at $A^{-1}(q-b)$ for each target location $q$. This avoids holes caused by simply rounding forward-mapped coordinates. Boundary handling must be specified separately. For a source position $(i+u,j+v)$ with $0\le u,v\le1$, bilinear interpolation is $$\begin{aligned}
+I(i+u,j+v)={}&(1-u)(1-v)I_{00}+u(1-v)I_{10}\\
+&+(1-u)vI_{01}+uvI_{11}.
+\end{aligned}$$ The four weights are nonnegative and sum to one. The interpolation is linear in the intensities for fixed coordinates, although it is generally not linear in the coordinates jointly.
+
+**Worked example.** Let $I_{00}=20,I_{10}=40,I_{01}=60,I_{11}=80$. At $(u,v)=(1/4,1/2)$ the weights are $(3/8,1/8,3/8,1/8)$. The interpolated intensity is $45$. It lies between the smallest and largest neighboring values, as expected for a convex combination.
+
+![Four neighboring synthetic pixel intensities and an off-grid evaluation point.](chapter04/figures/interpolation.png){width="70%"}
+
+##### Guided practice 8.
+
+Compute the interpolated intensity at $(u,v)=(1/2,3/4)$ for the same four values.
+
+## Functional operators and signal filtering
+
+### Differentiation and integration
+
+Let $J:P_2\to P_3$ be integration from zero and $D:P_3\to P_2$ differentiation. Both are linear. The fundamental theorem of calculus gives $DJ=I$ on $P_2$, whereas $JD(p)=p-p(0)$ on $P_3$. Thus a left inverse need not be a right inverse when the domain and codomain have different dimensions.
+
+**Worked example.** For $p(t)=5+2t+t^2$, differentiation gives $2+2t$ and integration of that result from zero gives $2t+t^2$. The constant baseline five has been lost. In a simplified cumulative sensor model the baseline must be supplied independently.
+
+### Moving-average operators
+
+A three-sample moving average on five readings is represented by $$M=\frac13\begin{pmatrix}1&1&1&0&0\\0&1&1&1&0\\0&0&1&1&1\end{pmatrix}.$$ For $x=(70,73,69,75,73)^T$, $Mx=(212/3,217/3,217/3)^T$. The rows are independent (inspect the first, second and third columns successively), so rank is three and nullity two. The equations $Mx=0$ imply $x_3=-x_1-x_2$, $x_4=x_1$, $x_5=x_2$. Thus the kernel has basis $(1,0,-1,1,0)$ and $(0,1,-1,0,1)$. Adding either pattern to a signal leaves the filtered output unchanged.
+
+![A three-sample moving average of synthetic sensor readings, plotted at window centers.](chapter04/figures/filter.png){width="85%"}
+
+##### Guided practice 9.
+
+Find the moving averages of $(2,5,8,11,14)$ and explain why a linear trend is preserved at the window centers.
+
+### Composition of filters
+
+For six samples, let $M_6$ average consecutive pairs and let $D_5$ take consecutive differences of the resulting five averages. The composition $D_5M_6$ maps six samples to four. Each row computes $(x_{i+2}-x_i)/2$. Consequently constant and alternating signals both lie in the kernel. Conversely a zero output implies $x_{i+2}=x_i$, so these two patterns span the kernel. The rank is four. The order of filtering and differencing must be defined with compatible dimensions and boundary conventions.
+
+## Extended computational laboratory: R
+
+Run the following base R script. It verifies rotation order, inverse coordinate changes, interpolation and filter null spaces. The expected rotated vectors are $(0,2,1)$ and $(-1,0,2)$, the interpolated intensity is 45, and the moving-average rank is three.
+
+    Rx <- matrix(c(1,0,0,0,0,-1,0,1,0),3,byrow=TRUE)
+    Rz <- matrix(c(0,-1,0,1,0,0,0,0,1),3,byrow=TRUE)
+    v <- c(2,1,0)
+    a <- Rz %*% Rx %*% v
+    b <- Rx %*% Rz %*% v
+    print(a); print(b)
+    stopifnot(all(a==c(0,2,1)),all(b==c(-1,0,2)))
+    stopifnot(all(t(Rz)%*%Rz==diag(3)))
+    print(t(Rz)%*%c(3,4,2))
+    w <- c(3,1,3,1)/8
+    intensity <- sum(w*c(20,40,60,80))
+    stopifnot(intensity==45)
+    M <- rbind(c(1,1,1,0,0),c(0,1,1,1,0),c(0,0,1,1,1))/3
+    K <- cbind(c(1,0,-1,1,0),c(0,1,-1,0,1))
+    stopifnot(qr(M)$rank==3,max(abs(M%*%K))<1e-10)
+    print(intensity); print(M%*%c(70,73,69,75,73))
+
+## Extended computational laboratory: Python
+
+The corresponding NumPy program uses assertions to check the mathematical results. Floating-point rotation entries close to zero arise from the numerical representation of $\pi/2$. Use tolerance-based comparisons rather than exact equality.
+
+    import numpy as np
+    Rx = np.array([[1,0,0],[0,0,-1],[0,1,0]])
+    Rz = np.array([[0,-1,0],[1,0,0],[0,0,1]])
+    v = np.array([2,1,0])
+    a, b = Rz@Rx@v, Rx@Rz@v
+    print(a,b)
+    assert np.array_equal(a,[0,2,1])
+    assert np.array_equal(b,[-1,0,2])
+    assert np.allclose(Rz.T@Rz,np.eye(3))
+    assert np.array_equal(Rz.T@np.array([3,4,2]),[4,-3,2])
+    w = np.array([3,1,3,1])/8
+    intensity = w@np.array([20,40,60,80])
+    assert intensity == 45
+    M = np.array([[1,1,1,0,0],[0,1,1,1,0],[0,0,1,1,1]])/3
+    K = np.array([[1,0],[0,1],[-1,-1],[1,0],[0,1]])
+    assert np.linalg.matrix_rank(M)==3
+    assert np.allclose(M@K,0)
+    print(intensity,M@np.array([70,73,69,75,73]))
+
+## Additional review and applications
+
+1.  Prove that an isomorphism maps independent sets to independent sets.
+
+2.  Find the matrix of evaluation of $P_2$ at $-1,0,1$ and show it is invertible.
+
+3.  Find a basis for the kernel of evaluation at $0,1,1$.
+
+4.  For $T(x,y,z)=(x+y,y+z)$, determine whether adding $x-z$ as a third measurement makes the map injective.
+
+5.  Compute $R_y(90^\circ)(1,2,3)^T$.
+
+6.  Show that the inverse of a rotation matrix is its transpose.
+
+7.  Find the local coordinates of $(2,5,1)$ in a frame rotated $90^\circ$ about $z$.
+
+8.  Rotate $(4,1,0)$ around $(2,1,0)$ by $180^\circ$ about $z$.
+
+9.  Compute the area of the image of a unit square under $A=\begin{pmatrix}3&1\\0&2\end{pmatrix}$.
+
+10. Compute the bilinear interpolated intensity at $(1/2,1/2)$ for corner intensities $20,40,60,80$.
+
+11. Prove that fixed-coordinate bilinear interpolation is linear in the four intensities.
+
+12. Find the rank and nullity of the two-sample moving average on four readings.
+
+13. Give two distinct five-sample signals with identical three-sample moving averages.
+
+14. Verify $DJ=I$ using monomial matrices for integration from $P_1$ to $P_2$ and differentiation back.
+
+15. Explain why an invertible geometric map can still lose information when a discrete image is resampled.
+
+### Project 4: Synthetic joint movement and sensor filtering
+
+Construct a three-dimensional synthetic limb with a fixed joint center and three landmarks. Compare two rotation orders at angles $30^\circ$ and $60^\circ$. Report transformed coordinates, distances from the joint, and pairwise distances. Next generate a twelve-sample signal consisting of a linear trend plus an alternating disturbance. Compare consecutive-pair averages with the original signal at window centers. Derive the kernel of the averaging operator and explain why removal of the disturbance does not prove that every removed component was noise. Submit mathematical derivations, sequential R and Python scripts, labeled figures and a short discussion of model limitations.
+
+## Homogeneous coordinates in three dimensions
+
+A spatial frame is specified by an origin and three independent axis vectors. In an orthonormal right-handed frame the axis matrix $R$ satisfies $R^TR=I$ and $\det R=1$. A point with local coordinates $p$ has world coordinates $Rp+b$, where $b$ is the world location of the local origin. A displacement, unlike a point, is transformed by $R$ alone: subtracting two transformed points cancels the translation.
+
+**Definition.** The homogeneous representation of an affine map on $\mathbb R^3$ is $H(A,b)=\begin{pmatrix}A&b\\0&1\end{pmatrix}$. Points are represented by $(p,1)^T$ and displacement vectors by $(v,0)^T$.
+
+**Theorem.** The product of two homogeneous affine matrices is $H(A,b)H(C,d)=H(AC,Ad+b)$. If $A$ is invertible, $H(A,b)^{-1}=H(A^{-1},-A^{-1}b)$.
+
+**Proof.** Block multiplication gives the first identity. Substituting $C=A^{-1}$ and $d=-A^{-1}b$ gives the identity matrix in either order.
+
+**Worked example.** A synthetic scanner frame has origin $(10,20,30)$ mm and axes rotated by $90^\circ$ about the vertical axis. Its homogeneous matrix is $$H=\begin{pmatrix}0&-1&0&10\\1&0&0&20\\0&0&1&30\\0&0&0&1\end{pmatrix}.$$ A local landmark $(2,3,4)$ becomes $(7,22,34)$ mm. The local displacement $(2,3,4)$ instead becomes $(-3,2,4)$ mm. To recover local point coordinates, subtract the origin and apply $R^T$. This returns $(2,3,4)$.
+
+##### Guided practice 10.
+
+Find the world point corresponding to local coordinates $(1,0,2)$ in this scanner frame. Find the world displacement corresponding to the same triple.
+
+### Voxel indices and physical coordinates
+
+An image array index is not generally a physical position. In a simplified zero-based indexing convention, let $i=(i_1,i_2,i_3)^T$, let $S=\operatorname{diag}(s_1,s_2,s_3)$ contain voxel spacings in millimeters, and let $R$ describe orientation. Then $p=b+RSi$. The inverse is $i=S^{-1}R^T(p-b)$. Real image metadata and coordinate conventions must be checked before applying this formula.
+
+**Worked example.** With spacings $(0.5,0.5,2)$ mm, a displacement of $(4,0,1)$ voxels corresponds to $(2,0,2)$ mm in an aligned frame, with physical length $\sqrt8$ mm. Its index-space length $\sqrt{17}$ is not a physical distance. The determinant of $RS$ is $0.5$ cubic millimeters per voxel.
+
+## Registration models and landmark estimation
+
+Three useful families are proper rigid maps $Rp+b$, similarity maps $sRp+b$ with $s>0$, and invertible affine maps $Ap+b$. Rigid maps preserve distances; similarity maps multiply every distance by $s$; affine maps preserve collinearity but need not preserve angles or distance ratios in different directions. Their parameter counts in three dimensions are six, seven and twelve respectively. These are model choices, not guarantees of clinical validity.
+
+**Worked example.** Four noncoplanar source landmarks are $0,e_1,e_2,e_3$. Their targets are $(4,2,1),\allowbreak(4,4,1),\allowbreak(2,2,1),\allowbreak(4,2,3)$. Subtracting the first target from the other three gives $$A=\begin{pmatrix}0&-2&0\\2&0&0\\0&0&2\end{pmatrix},\quad b=(4,2,1)^T.$$ Since $A^TA=4I$ and $\det A=8$, this is a similarity with scale two and a proper quarter-turn. A source point $(1,1,1)$ maps to $(2,4,3)$.
+
+**Theorem.** Four affinely independent points determine a unique affine map on $\mathbb R^3$ when their target positions are specified.
+
+**Proof.** Subtract the first source point from the other three to obtain an invertible matrix $U$ of displacement columns. Form the corresponding target displacement matrix $V$. Any solution satisfies $AU=V$, hence $A=VU^{-1}$ and $b=q_0-Ap_0$. These formulas also establish existence. The map is invertible precisely when $V$ is invertible.
+
+If all source points lie in a plane, choose a nonzero normal $n$ and a constant $c$ such that $n^Tp_i=c$. For any vector $w$, replacing $A$ by $A+wn^T$ and $b$ by $b-cw$ leaves every fitted landmark unchanged. Thus even many coplanar landmarks cannot identify a general spatial affine map.
+
+### Noisy landmarks and validation
+
+Arrange $N$ source landmarks as rows of $D=[P\;\mathbf1]$ and targets as rows of $Y$. A least-squares fit minimizes $\|DB-Y\|_F^2$. The top three rows of $B$ are $A^T$ and the final row is $b^T$. A full-rank design permits a unique fit, but the resulting matrix need not be rigid or even invertible. Use QR or SVD-based solvers rather than forming an inverse. Chapter 5 develops the optimization theory.
+
+**Worked example.** Use planar landmarks $(0,0),\allowbreak(1,0),\allowbreak(0,1),\allowbreak(1,1)$ with targets $(0,0),\allowbreak(1,0),\allowbreak(0,1),\allowbreak(1.2,1)$. The fitted first coordinate is $-0.05+1.1x+0.1y$ and the second is $y$. The first-coordinate residuals (observed minus fitted) are $(0.05,-0.05,-0.05,0.05)$. Their squared sum is $0.01$. The fit is not rigid because the columns of its linear part are not orthonormal.
+
+![Synthetic planar landmarks and fitted affine positions. Residual arrows are magnified fourfold to make their directions visible.](chapter04/figures/registration2.png){width="80%"}
+
+##### Guided practice 11.
+
+Explain why fitting error at the same landmarks used to estimate a transformation is not sufficient evidence of accurate alignment at unseen locations.
+
+## Forces, tensors and coordinate conventions
+
+For an orthonormal frame change $x=Qx'$, a force vector has coordinates $f'=Q^Tf$. The scalar work $f^Tx$ is unchanged because $QQ^T=I$. For a linear map $A$ from vectors to vectors, its matrix in the new frame is $Q^TAQ$. For a quadratic form $x^TKx$, substitution gives the same expression $Q^TKQ$ in orthonormal coordinates. In general nonorthogonal coordinates, similarity and congruence are distinct operations.
+
+**Worked example.** A simplified planar stiffness matrix is $K=\operatorname{diag}(4,1)$ N/mm. Let $Q$ be the rotation by $45^\circ$. Then $$Q^TKQ=\begin{pmatrix}2.5&-1.5\\-1.5&2.5\end{pmatrix}.$$ For $x'=(1,0)$ mm, the stored energy $\tfrac12 x'^TQ^TKQx'$ is $1.25$ N mm. Computing in the original frame gives the same energy. The off-diagonal entries reflect the coordinate choice, not a change in the material.
+
+##### Guided practice 12.
+
+Transform the force $(3,4)$ N to a frame rotated by $90^\circ$ and verify that its norm is unchanged.
+
+## Serial joint transformations
+
+Consider a planar two-link model with lengths $L_1,L_2$, shoulder angle $\alpha$, and elbow angle $\beta$ measured relative to the first link. The endpoint is $$p=\begin{pmatrix}L_1\cos\alpha+L_2\cos(\alpha+\beta)\\L_1\sin\alpha+L_2\sin(\alpha+\beta)\end{pmatrix}.$$ To derive this, first express the second link in the first link's frame, then rotate the sum of the first link and the relative displacement into world coordinates. Equivalently multiply homogeneous matrices $R(\alpha)T(L_1,0)R(\beta)T(L_2,0)$ and apply to the origin. Angles are relative, not absolute. The endpoint is nonlinear in the joint angles even though each fixed-angle spatial transformation is affine.
+
+**Worked example.** For lengths 3 and 2, with $\alpha=90^\circ$ and $\beta=-90^\circ$, the elbow is $(0,3)$ and the endpoint is $(2,3)$. With the same shoulder angle and $\beta=0$, the endpoint is $(0,5)$.
+
+![Two configurations of a synthetic two-link limb, with a common shoulder and elbow. Lengths are arbitrary units.](chapter04/figures/joints2.png){width="70%"}
+
+##### Guided practice 13.
+
+Find the endpoint for $L_1=3,L_2=2,\alpha=0,\beta=90^\circ$.
+
+## Operators on polynomial and Fourier spaces
+
+On $P_2$, define the delay operator $S_h p(t)=p(t-h)$. In the ordered basis $(1,t,t^2)$ its matrix is $$S_h=\begin{pmatrix}1&-h&h^2\\0&1&-2h\\0&0&1\end{pmatrix}.$$ The columns follow from expanding $1,t-h,(t-h)^2$. Substitution proves $S_hS_k=S_{h+k}$ and $S_h^{-1}=S_{-h}$. The derivative operator commutes with delay because differentiating $p(t-h)$ yields $p'(t-h)$.
+
+**Worked example.** For $p(t)=5+2t+t^2$, delaying by one unit gives $p(t-1)=4+t^2$. The constant and linear coefficients change, while the quadratic coefficient remains one.
+
+On the Fourier space spanned by $1,\cos(\omega t),\sin(\omega t)$, the delay matrix is $$\begin{pmatrix}1&0&0\\0&\cos(\omega h)&-\sin(\omega h)\\0&\sin(\omega h)&\cos(\omega h)\end{pmatrix}.$$ The addition formulas establish this representation. The harmonic coefficient pair rotates while its Euclidean norm, the amplitude, is preserved. This provides a simple model of phase changes in periodic physiological signals.
+
+## Convolution as a matrix transformation
+
+For a finite signal $x=(x_0,\ldots,x_{n-1})$ extended by zero outside its index range, a causal finite filter with coefficients $h_0,\ldots,h_{m-1}$ produces $y_i=\sum_{j=0}^{m-1}h_jx_{i-j}$. The full output has length $n+m-1$. Its matrix has constant diagonals, a Toeplitz structure. Boundary conventions matter: a circular filter wraps indices modulo $n$ instead of using zeros.
+
+**Worked example.** For $h=(1/2,1/2)$ and $x=(2,4,8)$ the full output is $(1,3,6,4)$, with matrix $$C=\frac12\begin{pmatrix}1&0&0\\1&1&0\\0&1&1\\0&0&1\end{pmatrix}.$$ The first three rows form an invertible triangular matrix, so the full filter is injective. The valid-only output $(3,6)$ has a nontrivial kernel. The same filter coefficients therefore do not determine information loss without specifying boundary and output conventions.
+
+**Theorem.** Finite full convolution by a nonzero filter is injective.
+
+**Proof.** Let $j$ be the first nonzero filter index. For any nonzero input let $k$ be its first nonzero index. The output at index $j+k$ equals $h_jx_k\ne0$, since every other product contains an earlier zero factor. Hence the kernel is zero.
+
+**Worked example.** For a circular average on four samples, the alternating vector $(1,-1,1,-1)$ is annihilated. The kernel is exactly its span: the equations $x_i+x_{i-1}=0$ force alternating entries. On an odd number of samples the same recurrence forces all entries to vanish.
+
+![A synthetic signal with an alternating disturbance, and the circular two-point average. The disturbance cancels exactly, while the slowly varying component is also modified.](chapter04/figures/filter2.png){width="85%"}
+
+## Extended computational laboratory: R
+
+Run from the project root. The first output is the world landmark $(7,22,34)$; the affine fit has first-coordinate residuals $0.05,-0.05,-0.05,0.05$. The stiffness matrix has diagonal entries 2.5 and off-diagonal entries -1.5. The final convolution output is $(1,3,6,4)$. Interpret each result using the corresponding derivation above.
+
+    R <- matrix(c(0,-1,0,1,0,0,0,0,1),3,byrow=TRUE)
+    b <- c(10,20,30)
+    p <- R %*% c(2,3,4)+b
+    print(p)
+    stopifnot(all(abs(p-c(7,22,34))<1e-10))
+    D <- cbind(c(0,1,0,1),c(0,0,1,1),1)
+    Y <- cbind(c(0,1,0,1.2),c(0,0,1,1))
+    B <- qr.solve(D,Y)
+    E <- Y-D%*%B
+    print(B); print(E)
+    stopifnot(all(abs(E[,1]-c(.05,-.05,-.05,.05))<1e-10))
+    Q <- matrix(c(1,-1,1,1),2,byrow=TRUE)/sqrt(2)
+    K <- t(Q)%*%diag(c(4,1))%*%Q
+    print(K)
+    C <- matrix(c(1,0,0,1,1,0,0,1,1,0,0,1),4,byrow=TRUE)/2
+    print(C%*%c(2,4,8))
+    for(n in c(4,5)) {
+      M <- (diag(n)+diag(n)[c(n,seq_len(n-1)),])/2
+      print(c(n,qr(M)$rank))
+    }
+
+## Extended computational laboratory: Python
+
+The Python implementation uses the same data and conventions. Assertions verify the numerical benchmarks. Compare the row-oriented regression coefficients with the column-oriented homogeneous matrix; the transpose is intentional.
+
+    import numpy as np
+    R = np.array([[0,-1,0],[1,0,0],[0,0,1]])
+    b = np.array([10,20,30])
+    p = R @ [2,3,4] + b
+    print('World point:', p)
+    assert np.allclose(p,[7,22,34])
+    D = np.array([[0,0,1],[1,0,1],[0,1,1],[1,1,1]])
+    Y = np.array([[0,0],[1,0],[0,1],[1.2,1]])
+    B = np.linalg.lstsq(D,Y,rcond=None)[0]
+    E = Y-D@B
+    print('Coefficients:', B, 'Residuals:', E)
+    assert np.allclose(E[:,0],[.05,-.05,-.05,.05])
+    Q = np.array([[1,-1],[1,1]])/np.sqrt(2)
+    K = Q.T @ np.diag([4,1]) @ Q
+    print('Stiffness:', K)
+    assert np.allclose(K,[[2.5,-1.5],[-1.5,2.5]])
+    C = np.array([[1,0,0],[1,1,0],[0,1,1],[0,0,1]])/2
+    y = C @ [2,4,8]
+    print('Full convolution:', y)
+    assert np.allclose(y,[1,3,6,4])
+    for n in [4,5]:
+        M = (np.eye(n)+np.roll(np.eye(n),1,axis=0))/2
+        print('Circular rank:', n, np.linalg.matrix_rank(M))
+        assert np.linalg.matrix_rank(M)==n-(n%2==0)
+
+## Additional review and practice
+
+1.  Construct the homogeneous matrix for translation by $(1,2,3)$.
+
+2.  Invert the scanner transformation in the first example.
+
+3.  Find the physical distance of a voxel displacement $(2,4,1)$ with spacings $(1,0.5,3)$.
+
+4.  Prove that proper rigid maps are closed under composition.
+
+5.  Determine whether $A=\operatorname{diag}(2,2,1)$ is a similarity.
+
+6.  For the four spatial landmarks in the registration example, find the target of $(2,0,1)$.
+
+7.  Give two distinct invertible affine maps agreeing on the plane $z=0$.
+
+8.  Explain why a small training residual does not guarantee accurate registration.
+
+9.  Compute the stiffness matrix in a frame rotated by $90^\circ$.
+
+10. For the two-link model, find the endpoint when both angles are $90^\circ$ and lengths are 3 and 2.
+
+11. Construct $S_2$ on $P_2$ and apply it to $1+t+t^2$.
+
+12. Prove that delay preserves harmonic amplitude.
+
+13. Construct the full convolution matrix for $h=(1,-1)$ and three input samples.
+
+14. Find the rank of the circular two-point average for five samples.
+
+15. Compare full and valid convolution in terms of output dimension and injectivity.
+
+## Project 5: Coordinate-aware biomedical measurement pipeline
+
+Construct six synthetic spatial landmarks in millimeters, including at least four noncoplanar points. Apply a known similarity transformation and add deterministic perturbations of at most 0.1 mm per coordinate. Fit a general affine map using four or more landmarks and reserve at least one for validation. Report the design rank, fitted matrix, determinant, singular values and held-out residual norm. Repeat with coplanar training landmarks and explain the ambiguity. In a separate signal experiment, apply full, valid and circular averaging to a synthetic six-sample signal containing an alternating disturbance. Compare the ranks and identify lost components. Submit derivations, reproducible R and Python scripts, figures, and a discussion distinguishing numerical fit from physical or clinical validity.
+
+## Orthogonal transformations and spatial geometry
+
+A linear map on $\mathbb R^n$ is orthogonal if its matrix $Q$ satisfies $Q^TQ=I$. The columns are an orthonormal basis: each has unit length and distinct columns have zero inner product. In a coordinate system measured in millimeters, this condition ensures that changing the frame does not change physical distances.
+
+**Theorem.** For a square real matrix $Q$, the following are equivalent: $Q^TQ=I$; preservation of all inner products; preservation of all Euclidean norms.
+
+**Proof.** If $Q^TQ=I$, then $(Qx)^TQy=x^Ty$, which implies norm preservation by setting $y=x$. Conversely, norm preservation and the identity $2x^Ty=\|x+y\|^2-\|x\|^2-\|y\|^2$ imply inner-product preservation. Applying this to standard basis vectors yields $Q^TQ=I$.
+
+Taking determinants gives $(\det Q)^2=1$. Proper orthogonal matrices have determinant $+1$; improper ones have determinant $-1$. Both preserve lengths, but only the former preserve orientation. Products and inverses of orthogonal matrices are orthogonal, since $(PQ)^TPQ=Q^TP^TPQ=I$ and $Q^{-1}=Q^T$.
+
+**Worked example --- Reflection across an anatomical plane.** Let $u=(1,1,0)^T/\sqrt2$ be a unit normal. Decompose $x$ into its normal component $uu^Tx$ and its tangential component $x-uu^Tx$. Reflection reverses only the normal component, so $H=I-2uu^T$. In this case $$H=\begin{pmatrix}0&-1&0\\-1&0&0\\0&0&1\end{pmatrix},\qquad H(3,1,2)^T=(-1,-3,2)^T.$$ Since $(uu^T)^2=uu^T$, $H^2=I$. The normal is an eigenvector with eigenvalue $-1$ and the plane is fixed. A reflection is not a proper rotation, even when it aligns some landmarks.
+
+##### Guided practice 14.
+
+Find the reflection matrix for the plane $z=0$. Reflect $(2,-3,4)$ and verify length preservation.
+
+### Rotation around an arbitrary axis
+
+Let $u$ be a unit axis and $[u]_\times$ the matrix representing $x\mapsto u\times x$. Decompose $x=x_\parallel+x_\perp$ with $x_\parallel=uu^Tx$. The perpendicular component rotates in its plane, giving Rodrigues' formula $$R=\cos\theta I+(1-\cos\theta)uu^T+\sin\theta[u]_\times.$$ The formula fixes $u$. For a perpendicular unit vector $v$, the pair $v,u\times v$ is orthonormal, and the map acts as the ordinary planar rotation in that basis. Thus $R^TR=I$ and $\det R=1$. This derivation also specifies the right-hand convention for positive angles.
+
+**Worked example --- Oblique joint axis.** For $u=(1,1,0)^T/\sqrt2$ and $\theta=90^\circ$, apply the formula to $e_3$. Its parallel component is zero, so the result is $u\times e_3=(1,-1,0)^T/\sqrt2$. The original and rotated displacement both have length one. If the axis passes through a joint center $j$, the spatial map is $j+R(x-j)$ rather than $Rx$.
+
+::: center
+![image](chapter04/figures/axis.png){width="72%"}
+:::
+
+##### Guided practice 15.
+
+For the same axis, rotate $u$ and $-e_3$ through $90^\circ$. Explain why the axis itself cannot reveal the rotation angle.
+
+## Uncertainty under biomedical coordinate transformations
+
+A random vector $X$ with mean $\mu$ and finite second moments has covariance $\Sigma=E[(X-\mu)(X-\mu)^T]$. For a fixed affine map $Y=AX+b$, linearity of expectation gives $E[Y]=A\mu+b$. Subtracting the mean yields $Y-E[Y]=A(X-\mu)$; hence $$\operatorname{Cov}(Y)=A\Sigma A^T.$$ Translation does not contribute to covariance when it is deterministic. Random calibration offsets, by contrast, may contribute uncertainty and require an explicit joint model.
+
+**Worked example --- Rotating localization uncertainty.** Suppose two independent localization errors have variances $4$ and $1$ square millimeters. For a $45^\circ$ counterclockwise rotation, $$\Sigma'=\begin{pmatrix}2.5&1.5\\1.5&2.5\end{pmatrix}.$$ Both marginal standard deviations become $\sqrt{2.5}$ mm, and correlation is $1.5/2.5=0.6$. The total variance remains five because $\operatorname{tr}(Q\Sigma Q^T)=\operatorname{tr}(\Sigma Q^TQ)=\operatorname{tr}(\Sigma)$. Independence of the original components does not imply independence of rotated components.
+
+::: center
+![image](chapter04/figures/uncertainty.png){width="85%"}
+:::
+
+**Worked example --- Uncertainty in a sensor contrast.** Let two readings have variances $9$ and $4$ and covariance $2$. The contrast $Y=X_1-X_2$ has variance $9+4-2(2)=9$. Ignoring covariance would incorrectly give $13$. More generally, $\operatorname{Var}(w^TX)=w^T\Sigma w$. This is an exact identity for fixed weights, not a normality assumption.
+
+##### Guided practice 16.
+
+Compute the variance of the average of the two readings in the preceding example. Compare with the variance obtained by assuming independence.
+
+### Nonlinear measurement functions
+
+For a differentiable map $g$, the local approximation $g(X)\approx g(\mu)+J(X-\mu)$ uses the Jacobian $J$ at $\mu$. Thus $J\Sigma J^T$ approximates the output covariance when fluctuations are sufficiently small. Unlike the affine identity, this is not exact in general.
+
+**Worked example --- Area estimate.** A rectangular synthetic tissue region has estimated width $10$ mm and height $5$ mm, with independent errors of standard deviations $0.2$ and $0.1$ mm. The area map $g(w,h)=wh$ has Jacobian $(5,10)$, so its approximate variance is $25(0.04)+100(0.01)=2$ square millimeters squared (mm$^4$). For independent random widths and heights the exact variance also includes $0.04(0.01)=0.0004$ mm$^4$.
+
+## Discrete Fourier transformations and circular filters
+
+For this section extend the scalar field to $\mathbb C$. Set $\omega=e^{-2\pi i/n}$ and define $F_{kj}=\omega^{kj}/\sqrt n$ for $0\le k,j<n$. The geometric series shows that distinct rows have zero Hermitian inner product and each row has unit norm. Therefore $FF^*=I$ and $F^{-1}=F^*$. This unitary normalization preserves squared signal energy. Let $S$ be the circular delay, $(Sx)_j=x_{(j-1)\bmod n}$. Substituting $l=j-1$ in the Fourier sum gives $(FSx)_k=\omega^k(Fx)_k$. A circular filter $C=\sum_{r=0}^{m-1}h_rS^r$ therefore satisfies $$FCF^*=\operatorname{diag}(\lambda_0,\ldots,\lambda_{n-1}),\qquad \lambda_k=\sum_r h_r\omega^{kr}.$$ The rank equals the number of nonzero multipliers; the kernel consists of combinations of the corresponding zero-frequency-response modes. For real filters, conjugate frequency pairs combine to give real signals.
+
+**Worked example --- Alternating disturbance.** For $n=8$ and $C=(I+S)/2$, the multiplier is $(1+e^{-2\pi ik/8})/2$. It vanishes only at $k=4$, so rank is seven. The alternating sequence $(1,-1,1,-1,1,-1,1,-1)$ is annihilated. Constant signals are preserved because $\lambda_0=1$. Other modes generally change amplitude and phase; the filter is not a perfect separator of physiological signals and noise.
+
+::: center
+![image](chapter04/figures/frequency.png){width="80%"}
+:::
+
+##### Guided practice 17.
+
+For $C=I-S$ and $n=8$, identify the zero multiplier and the kernel. Explain why adding a constant to a signal cannot be detected by this filter.
+
+## Synthetic image registration: from landmarks to intensities
+
+A spatial transformation $p\mapsto Ap+b$ moves coordinates. The image intensity transformation uses inverse mapping: the output at $q$ is sampled from $p=A^{-1}(q-b)$. For a fixed invertible map and fixed interpolation weights, the resulting resampling operator is linear in the input pixel intensities. Estimating $A,b$ from unknown data is a different problem and need not be linear.
+
+**Worked example --- Integer translation.** On a finite image grid with zero padding, shifting right by one pixel loses the last column. For an $m$ by $n$ image the resulting linear operator has rank $m(n-1)$ and nullity $m$. Under circular boundary conditions the same shift is invertible. Thus an invertible spatial map need not induce an invertible finite-grid resampling operator.
+
+The laboratory uses a synthetic asymmetric image with two Gaussian intensity peaks. It creates a shifted image and searches integer translations to minimize mean squared intensity differences over the entire fixed grid. Zero padding is explicit; the example is designed so that boundary losses are negligible. In practice, image similarity can be affected by modality, noise, interpolation, field of view and anatomical changes. A small intensity residual alone does not establish clinical validity.
+
+::: center
+![image](chapter04/figures/registration.png){width="95%"}
+:::
+
+## Computational laboratory: R
+
+Run the following script with base R. It verifies the arbitrary-axis rotation, covariance propagation, Fourier filter rank and a synthetic integer registration. The expected rotated vector is $(0.7071,-0.7071,0)$; the covariance has diagonal $2.5$ and off-diagonal $1.5$. The filter has rank seven. The best correction is row shift $-3$, column shift $4$.
+
+    u <- c(1,1,0)/sqrt(2)
+    K <- rbind(c(0,-u[3],u[2]),c(u[3],0,-u[1]),c(-u[2],u[1],0))
+    R <- tcrossprod(u)+K
+    stopifnot(max(abs(t(R)%*%R-diag(3)))<1e-10)
+    print(R%*%c(0,0,1))
+    Q <- rbind(c(1,-1),c(1,1))/sqrt(2)
+    print(Q%*%diag(c(4,1))%*%t(Q))
+    n <- 8
+    S <- diag(n)[c(n,1:(n-1)),]
+    C <- (diag(n)+S)/2
+    F <- outer(0:(n-1),0:(n-1),function(k,j) exp(-2i*pi*k*j/n))/sqrt(n)
+    stopifnot(max(abs(F%*%C%*%Conj(t(F))-diag((1+exp(-2i*pi*(0:(n-1))/n))/2)))<1e-10)
+    print(qr(C)$rank)
+    shift <- function(a,r,c) {
+      out <- matrix(0,nrow(a),ncol(a))
+      for(i in seq_len(nrow(a))) for(j in seq_len(ncol(a))) {
+        if(i+r>=1 && i+r<=nrow(a) && j+c>=1 && j+c<=ncol(a)) out[i+r,j+c] <- a[i,j]
+      }
+      out
+    }
+    x <- row(matrix(0,48,48))-1; y <- col(x)-1
+    fixed <- exp(-((x-19)^2+(y-17)^2)/25)+.6*exp(-((x-30)^2+(y-29)^2)/16)
+    moving <- shift(fixed,3,-4)
+    g <- expand.grid(r=-6:6,c=-6:6)
+    g$error <- mapply(function(r,c) mean((fixed-shift(moving,r,c))^2),g$r,g$c)
+    print(mean((fixed-moving)^2)); print(g[which.min(g$error),])
+
+## Computational laboratory: Python
+
+The equivalent NumPy script uses the same conventions. Compare numerical results with the derivations, then modify the angle, covariance and filter length. For registration, inspect the residual before and after alignment; a different boundary convention can change the result.
+
+    import numpy as np
+    u = np.array([1.,1.,0.])/np.sqrt(2)
+    K = np.array([[0,-u[2],u[1]],[u[2],0,-u[0]],[-u[1],u[0],0]])
+    R = np.outer(u,u)+K
+    assert np.allclose(R.T@R,np.eye(3))
+    print(R@np.array([0,0,1]))
+    Q = np.array([[1,-1],[1,1]])/np.sqrt(2)
+    Sigma = Q@np.diag([4,1])@Q.T
+    print(Sigma)
+    assert np.allclose(Sigma,[[2.5,1.5],[1.5,2.5]])
+    n=8
+    S=np.roll(np.eye(n),1,axis=0)
+    C=(np.eye(n)+S)/2
+    F=np.fft.fft(np.eye(n),axis=0)/np.sqrt(n)
+    assert np.allclose(F@C@F.conj().T,np.diag((1+np.exp(-2j*np.pi*np.arange(n)/n))/2))
+    print('rank',np.linalg.matrix_rank(C))
+    def shift(a,r,c):
+        out=np.zeros_like(a)
+        i,j=np.indices(a.shape)
+        ok=(i+r>=0)&(i+r<a.shape[0])&(j+c>=0)&(j+c<a.shape[1])
+        out[i[ok]+r,j[ok]+c]=a[i[ok],j[ok]]
+        return out
+    x,y=np.indices((48,48))
+    fixed=np.exp(-((x-19)**2+(y-17)**2)/25)+.6*np.exp(-((x-30)**2+(y-29)**2)/16)
+    moving=shift(fixed,3,-4)
+    err=lambda r,c: np.mean((fixed-shift(moving,r,c))**2)
+    best=min((err(r,c),r,c) for r in range(-6,7) for c in range(-6,7))
+    print('before',err(0,0),'best',best)
+    assert best[1:]==(-3,4)
+
+## Additional review and integrative exercises
+
+1.  Prove that the inverse of an orthogonal matrix is orthogonal.
+
+2.  Show that $I-2uu^T$ is orthogonal for a unit vector $u$.
+
+3.  Find the reflection across $x=0$ and its determinant.
+
+4.  Rotate $e_1$ around $e_3$ by $90^\circ$ using Rodrigues' formula.
+
+5.  Explain why a proper rotation cannot equal a plane reflection.
+
+6.  Transform $\operatorname{diag}(9,1)$ by a $45^\circ$ rotation.
+
+7.  Find the variance of $2X_1+X_2$ if variances are 4 and 9 and covariance is 1.
+
+8.  Prove that a fixed translation does not change covariance.
+
+9.  For $g(x,y)=x/y$, find the Jacobian at $(6,2)$.
+
+10. Find the rank of $I-S$ for a circular signal of length 10.
+
+11. Find the rank of $I+S$ for a circular signal of length 9.
+
+12. Explain why the Fourier matrix is invertible over $\mathbb C$.
+
+13. Find the nullity of a zero-padded right shift of a $5$ by $7$ image.
+
+14. Explain why landmark alignment alone does not validate clinical registration.
+
+15. Compare circular and zero-padded image shifts in terms of information loss.
+
+## Project 6: uncertainty-aware image and signal transformations
+
+Construct an asymmetric synthetic image, apply a known integer translation and recover it using a grid search. Report the mean squared error before and after correction and compare with a circular shift. Then construct a covariance matrix for two landmark errors, rotate the frame through three angles and verify the trace identity. Finally, compare the frequency responses of circular averaging and differencing filters for eight and nine samples. Submit derivations, R and Python scripts, labeled plots and a discussion of boundary conditions and uncertainty. Do not interpret the synthetic results as clinical performance evidence.
+
+## Complementary projections and invariant subspaces
+
+A projection need not be orthogonal. Its defining algebraic property is idempotence: $P^2=P$. This means that applying the operation a second time leaves the result unchanged. In a biomedical calibration system, a projection may remove a nuisance component along a direction determined by the instrument rather than perpendicular to the desired signal.
+
+**Theorem.** If $P^2=P$ on a finite-dimensional space $V$, then $V=\operatorname{im}P\oplus\ker P$. Conversely, every direct sum $V=U\oplus W$ determines a unique projection onto $U$ along $W$.
+
+**Proof.** Write $x=Px+(I-P)x$. The first term belongs to the image and the second to the kernel because $P(I-P)=0$. If $y$ belongs to both, write $y=Pz$; then $Py=P^2z=y$, but also $Py=0$. Hence $y=0$. Conversely define $P(u+w)=u$. Uniqueness of the direct-sum representation makes this well defined and linear, and applying it twice gives the same result.
+
+The complementary projection $I-P$ has image $\ker P$ and kernel $\operatorname{im}P$. In a basis formed by concatenating bases for these two spaces, $P$ has matrix $\operatorname{diag}(I_r,0)$, where $r=\operatorname{rank}P$. In particular, $\operatorname{tr}P=r$.
+
+**Worked example --- Removing a calibration nuisance.** Suppose two detector readings are $x=(s+b,b)^T$, where $s$ is a desired signal and $b$ is a common offset. Define $$P=\begin{pmatrix}1&-1\\0&0\end{pmatrix}.$$ Then $Px=(s,0)^T$ and $(I-P)x=(b,b)^T$. Direct multiplication gives $P^2=P$, but $P^T\ne P$. The image is the horizontal axis and the kernel is the diagonal line. For $x=(8,3)^T$, the components are $(5,0)^T$ and $(3,3)^T$. Their dot product is 15, so this decomposition is not orthogonal. The model assumes equal offset contributions to both detectors; unequal contributions require different calibration weights.
+
+::: center
+![image](chapter04/figures/oblique.png){width="72%"}
+:::
+
+##### Guided practice 18.
+
+For $x=(11,4)^T$, compute both components and verify that they sum to $x$. Find the result if the second detector overestimates the offset by one unit.
+
+### Invariant subspaces and commuting operators
+
+A subspace $U$ is invariant under $A$ if $Au\in U$ for every $u\in U$. This property is weaker than requiring that every vector in $U$ be fixed.
+
+**Theorem.** For a projection $P$, the equality $AP=PA$ holds if and only if both $\operatorname{im}P$ and $\ker P$ are invariant under $A$.
+
+**Proof.** If the operators commute and $u=Pu$, then $P Au=APu=Au$, so $Au$ is in the image. If $Pw=0$, then $PAw=APw=0$. Conversely decompose $x=u+w$ into image and kernel components. Invariance gives $PAx=Au=APx$.
+
+**Worked example --- Common and differential channels.** The matrix $A=\begin{pmatrix}3&1\\1&3\end{pmatrix}$ preserves both the common-mode line spanned by $(1,1)^T$ and the differential-mode line spanned by $(1,-1)^T$. The projection onto the common-mode line along the differential-mode line is $C=\frac12\begin{pmatrix}1&1\\1&1\end{pmatrix}$. Both $AC$ and $CA$ equal $4C$. Thus common-mode extraction can occur before or after this particular sensor transformation. An unequal channel gain generally destroys this commutation property.
+
+## Transforming multivariate biomedical data
+
+Let $X$ be an $n\times p$ data matrix with one participant per row. A column-vector feature transformation $y=Ax+b$ becomes $Y=XA^T+\mathbf 1 b^T$. This convention is important: multiplying $X$ on the left would mix participants instead of features.
+
+**Worked example --- Paired blood pressure summaries.** For synthetic systolic and diastolic readings, use pulse pressure $s-d$ and the approximate mean arterial pressure $(s+2d)/3$. These are educational summaries, not a clinical decision rule. The feature map is $$A=\begin{pmatrix}1&-1\\1/3&2/3\end{pmatrix},\quad X=\begin{pmatrix}120&80\\135&85\\110&70\end{pmatrix}.$$ Then $Y=XA^T$ has rows $(40,93.333)$, $(50,101.667)$ and $(40,83.333)$. The determinant of $A$ is one, so both original features can be recovered from the two summaries: $d=m-p/3$ and $s=m+2p/3$. Keeping only pulse pressure loses one degree of freedom.
+
+Let $H=I_n-\mathbf1\mathbf1^T/n$. Since $H\mathbf1=0$, centering gives $HY=HXA^T$. With $S_X=X^THX/(n-1)$, we obtain $S_Y=AS_XA^T$. This is the sample analogue of the population covariance identity. The rank cannot increase under feature reduction. In particular, retaining a single contrast cannot preserve a full two-dimensional covariance structure.
+
+##### Guided practice 19.
+
+Recover the original readings from pulse pressure 45 and approximate mean pressure 95. Explain why a pulse pressure alone is insufficient.
+
+## Local linearization of physiological models
+
+A differentiable map $g:\mathbb R^p\to\mathbb R^q$ has a derivative at $x_0$ represented by the Jacobian $J$. Its defining approximation is $$g(x_0+h)=g(x_0)+Jh+r(h),\qquad \lim_{h\to0}\frac{\|r(h)\|}{\|h\|}=0.$$ The map $h\mapsto Jh$ is linear even when $g$ is not. The affine approximation includes the baseline output. Columns of $J$ describe first-order responses to individual input changes, with units of output per input.
+
+**Worked example --- Synthetic flow model.** Consider $g(r,p)=pr^4$ in normalized units, a simplified illustration of radius sensitivity. At $(r,p)=(1,2)$ the output is 2 and $J=(8,1)$. For $h=(0.05,-0.1)$ the linearized output is $2+0.4-0.1=2.3$. The exact output is $1.9(1.05)^4=2.309461875$. The discrepancy is about $0.00946$. This model omits physiological feedback and is not a patient-specific flow prediction.
+
+::: center
+![image](chapter04/figures/local.png){width="80%"}
+:::
+
+### Composition and local identifiability
+
+For differentiable $f$ and $g$, the chain rule gives $J_{g\circ f}(x)=J_g(f(x))J_f(x)$. This is the nonlinear analogue of composition of linear maps. A nonzero direction in the kernel of a Jacobian is invisible to first order, but may still change the exact output at higher order. For example, $g(x)=x^3$ is injective even though its derivative at zero vanishes. Thus a rank-deficient derivative alone does not establish global nonidentifiability.
+
+##### Guided practice 20.
+
+For $g(r,p)=pr^4$, find a nonzero direction in the kernel of $J$ at $(1,2)$. Compute the exact change along that direction with step $0.01$.
+
+## Kronecker products and separable image transformations
+
+For matrices $A=(a_{ij})$ and $B$, the Kronecker product $A\otimes B$ is the block matrix whose $(i,j)$ block is $a_{ij}B$. If $A$ is $m\times n$ and $B$ is $p\times q$, the product has size $mp\times nq$. The operator $\operatorname{vec}$ stacks matrix columns, not rows.
+
+**Theorem.** For conformable matrices, $\operatorname{vec}(AXB^T)=(B\otimes A)\operatorname{vec}(X)$.
+
+**Proof.** The $j$th column of $AXB^T$ is $\sum_k b_{jk}Ax_k$, where $x_k$ is column $k$ of $X$. Stacking these columns gives a block matrix with block $b_{jk}A$, which is precisely $B\otimes A$.
+
+**Worked example --- Separable image averaging.** Let a synthetic intensity array be $$X=\begin{pmatrix}2&4&6\\4&8&10\\6&10&14\end{pmatrix},\qquad A=B=\tfrac12\begin{pmatrix}1&1&0\\0&1&1\end{pmatrix}.$$ The output $AXB^T=\begin{pmatrix}4.5&7\\7&10.5\end{pmatrix}$ contains averages of overlapping $2\times2$ neighborhoods. The operation is linear in pixel intensities and reduces nine inputs to four outputs. Since $A$ and $B$ each have rank two, the Kronecker matrix has rank four and nullity five.
+
+::: center
+![image](chapter04/figures/separable.png){width="90%"}
+:::
+
+### Rank of separable transformations
+
+If $A$ and $B$ have ranks $r$ and $s$, invertible row and column operations reduce them to rectangular canonical rank forms. Applying the corresponding Kronecker products of invertible matrices reduces $B\otimes A$ to a matrix with exactly $rs$ independent nonzero coordinate columns. Hence $\operatorname{rank}(B\otimes A)=rs$. This explains why a filter that loses information along either axis cannot recover arbitrary input images. A separable implementation avoids storing the full Kronecker matrix: apply the row and column operations separately.
+
+##### Guided practice 21.
+
+Compute the dimensions and rank of the Kronecker matrix for a $4\times5$ image reduced by full-row-rank matrices of sizes $3\times4$ and $2\times5$. Find its nullity.
+
+### Intensity calibration and enhancement
+
+A fixed gain $a$ and offset $b$ define the affine intensity map $I\mapsto aI+b$. Subtracting a known dark-current offset is affine; subtracting the mean of the image itself is linear because the mean is a linear functional. Clipping values to a display interval is nonlinear. A spatial resampling matrix $W$ and fixed gain commute, but an offset commutes with resampling only when $W\mathbf1=\mathbf1$ (or the offset is zero). Zero padding can violate this condition near boundaries.
+
+**Worked example --- Boundary calibration.** For $W=\begin{pmatrix}1&0\\0&1/2\end{pmatrix}$ and $x=(10,20)^T$, adding offset 4 before resampling gives $(14,12)^T$, whereas adding it afterward gives $(14,14)^T$. The difference is entirely due to the second row sum. This illustrates why calibration order must be specified in a reproducible image-processing pipeline.
+
+## Computational laboratory: transformations in a biomedical pipeline
+
+Run the R program first, then reproduce the same calculations in Python. Check the decomposition, feature summaries, Jacobian approximation and column-stacking convention. The image arrays are synthetic and have no clinical interpretation.
+
+### R implementation {#r-implementation .unnumbered}
+
+    P <- matrix(c(1,-1,0,0),2,byrow=TRUE)
+    x <- c(8,3)
+    print(P %*% x); print((diag(2)-P) %*% x)
+    stopifnot(isTRUE(all.equal(P %*% P,P)))
+    X <- matrix(c(120,80,135,85,110,70),3,byrow=TRUE)
+    A <- matrix(c(1,-1,1/3,2/3),2,byrow=TRUE)
+    Y <- X %*% t(A)
+    print(Y)
+    stopifnot(isTRUE(all.equal(t(solve(A,t(Y))),X)))
+    print(c(2+8*.05-.1,1.9*1.05^4))
+    X <- matrix(c(2,4,6,4,8,10,6,10,14),3,byrow=TRUE)
+    A <- matrix(c(1,1,0,0,1,1),2,byrow=TRUE)/2
+    Y <- A %*% X %*% t(A)
+    K <- kronecker(A,A)
+    print(Y); print(qr(K)$rank)
+    stopifnot(isTRUE(all.equal(as.vector(K %*% as.vector(X)),as.vector(Y))))
+
+### Python implementation {#python-implementation .unnumbered}
+
+    import numpy as np
+    P = np.array([[1,-1],[0,0]])
+    x = np.array([8,3])
+    print(P@x, (np.eye(2)-P)@x)
+    assert np.allclose(P@P,P)
+    X = np.array([[120,80],[135,85],[110,70]])
+    A = np.array([[1,-1],[1/3,2/3]])
+    Y = X@A.T
+    print(Y)
+    assert np.allclose(np.linalg.solve(A,Y.T).T,X)
+    print(2+8*.05-.1, 1.9*1.05**4)
+    X = np.array([[2,4,6],[4,8,10],[6,10,14]])
+    A = np.array([[1,1,0],[0,1,1]])/2
+    Y = A@X@A.T
+    K = np.kron(A,A)
+    print(Y, np.linalg.matrix_rank(K))
+    assert np.allclose(K@X.ravel(order='F'),Y.ravel(order='F'))
+    assert np.allclose(Y,[[4.5,7],[7,10.5]])
+
+Expected results: projection components $(5,0)$ and $(3,3)$; first feature row $(40,93.3333)$; linearized flow 2.3; exact flow 2.309461875; image output rows $(4.5,7)$ and $(7,10.5)$; Kronecker rank four. The equality of the two image implementations checks the vectorization convention rather than merely the output dimensions.
+
+## Cumulative practice: operators and biomedical data
+
+1.  Prove that $I-P$ is idempotent whenever $P$ is idempotent.
+
+2.  Find the kernel and image of the nuisance projection in this section.
+
+3.  Show that $P(I-P)=(I-P)P=0$.
+
+4.  Determine whether $\operatorname{diag}(2,3)$ commutes with the common-mode projection.
+
+5.  For readings $(126,78)$, compute pulse pressure and approximate mean pressure.
+
+6.  Derive the inverse of the two-feature transformation.
+
+7.  Explain why centering participants and centering features are different operations.
+
+8.  Find the Jacobian of $g(r,p)=pr^4$ at $(2,1)$.
+
+9.  Use that Jacobian to estimate the output change for $(0.01,0.02)$.
+
+10. Give an example of a nonlinear map with a zero derivative at a point that is nevertheless injective.
+
+11. For $A=\operatorname{diag}(2,3)$ and $B=(1,2)$, construct $B\otimes A$.
+
+12. Find the rank and nullity of a separable map with input size $6\times6$ and two rank-four factors.
+
+13. Prove that a fixed intensity gain commutes with a linear spatial filter.
+
+14. Give a counterexample to additivity of clipping to $[0,1]$.
+
+15. Explain why matching two filtered images does not imply matching original images when the filter has nonzero kernel.
+
+## Project 7: a reproducible synthetic imaging pipeline
+
+Construct a $12\times12$ synthetic image containing a rectangular region of intensity 80 on a background of intensity 20. Add a fixed offset of 5. Construct separable adjacent-pixel averaging matrices along each axis. Compare calibration before and after averaging, then repeat using a zero-padded boundary row whose weights sum to one half. Compute the rank of each factor and the implied rank and nullity of the full operator. Construct a nonzero input perturbation in the kernel of the averaging operation and verify that it produces no output change. Report the intensity arrays, numerical checks, figures and interpretation in both R and Python. Discuss why these simplified transformations cannot establish clinical image quality.
+
+## Transformations of compartmental networks
+
+A compartmental model represents amounts in distinct regions of a system. Consider a synthetic closed two-compartment tracer experiment with state $x=(x_1,x_2)^T$ and transition matrix $$A=\begin{pmatrix}.8&.1\\.2&.9\end{pmatrix},\qquad x_{k+1}=Ax_k.$$ The entries represent fractions transferred during one observation interval, not clinical pharmacokinetic estimates. Columns sum to one, so $\mathbf1^TA=\mathbf1^T$. Consequently total tracer is conserved. Nonnegative initial amounts remain nonnegative because every matrix entry is nonnegative.
+
+**Theorem.** If $c^TA=c^T$, then $c^Tx_k=c^Tx_0$ for every nonnegative integer $k$.
+
+**Proof.** Induction gives $c^TA^k=c^T$: the assertion holds for $k=0$, and $c^TA^{k+1}=(c^TA^k)A=c^TA=c^T$. Apply this identity to $x_0$.
+
+**Worked example --- Total and imbalance coordinates.** Define $z=Sx$ with $S=\begin{pmatrix}1&1\\1&-1\end{pmatrix}$. Since $S^{-1}=S/2$, the transformed update is $$z_{k+1}=SAS^{-1}z_k=\begin{pmatrix}1&0\\-.1&.7\end{pmatrix}z_k.$$ For $x_0=(100,0)^T$, the total remains 100, while the imbalance obeys $d_{k+1}=-10+.7d_k$. Thus $d_k=-100/3+(400/3)(.7)^k$. The limiting amounts are $100/3$ and $200/3$. The change of coordinates exposes the conserved quantity without changing the underlying dynamics.
+
+::: center
+![image](chapter04/figures/compartment.png){width="78%"}
+:::
+
+##### Guided practice 22.
+
+Starting with $(0,100)^T$, calculate the next two states and their totals. Derive the imbalance recurrence and its limiting value.
+
+### Aggregation and exact reduced models
+
+Suppose $L$ aggregates a detailed state into fewer measurements. A reduced update $B$ satisfying $L A=B L$ exists precisely when $A(\ker L)\subseteq\ker L$, assuming $L$ is surjective. To prove necessity, apply the identity to any $v\in\ker L$. For sufficiency, define $B(Lx)=LAx$. If $Lx=Ly$, then $x-y\in\ker L$, so $LAx=LAy$. The definition is independent of the representative, and linearity follows from that of $L$ and $A$.
+
+**Worked example --- Three-region aggregation.** Let $$A=\begin{pmatrix}.7&.2&.1\\.2&.7&.2\\.1&.1&.7\end{pmatrix},\qquad L=\begin{pmatrix}1&1&0\\0&0&1\end{pmatrix}.$$ The first two columns of $LA$ coincide, giving $B=\begin{pmatrix}.9&.3\\.1&.7\end{pmatrix}$. Thus the combined amount in regions one and two and the amount in region three evolve autonomously. If the third-row entry in column two changes to $.2$ and the second-row entry to $.6$, the first two columns of $LA$ differ. Two states with identical aggregate readings then produce different next readings.
+
+## Composing biomedical preprocessing operations
+
+Let $X$ contain participants in rows and features in columns. Centering across participants uses $H=I-\mathbf1\mathbf1^T/n$; scaling features by fixed positive reference scales uses a diagonal matrix $D$. The two operations commute in the sense that $H(XD)=(HX)D$ by associativity. This is not a claim that $H$ and $D$ themselves commute: they act on different spaces and may have different dimensions.
+
+**Worked example --- Baseline subtraction and feature mixing.** A two-channel instrument reports $y=Ax+b$ with $A=\begin{pmatrix}2&1\\1&1\end{pmatrix}$ and $b=(3,4)^T$. For $y=(11,9)^T$, subtract $b$ before solving $Ax=y-b$. This gives $x=(3,2)^T$. Applying $A^{-1}$ before subtracting the original offset gives the wrong result because the offset must also be transformed. The equivalent inverse affine map is $x=A^{-1}y-A^{-1}b$.
+
+A preprocessing pipeline may be affine if reference means and scales are fixed. Estimating them from the input dataset changes the operator. For example, standardization by the sample standard deviation is not a linear map of the entire dataset: multiplying all observations by a positive constant leaves standardized values unchanged. Fitting preprocessing parameters on held-out data also leaks information into a predictive evaluation. Estimate reference parameters on training data and reuse them unchanged for validation.
+
+##### Guided practice 23.
+
+For $A=\operatorname{diag}(2,3)$ and $b=(4,6)^T$, find the inverse affine map and recover the input from $y=(10,15)^T$.
+
+## Multichannel calibration and conditioning
+
+A linear sensor model $y=Ax+e$ is identifiable in the noiseless case when $A$ has full column rank. Identifiability alone does not ensure reliable reconstruction in the presence of noise. For invertible square $A$, the perturbation satisfies $\delta x=A^{-1}\delta y$. Using the induced Euclidean matrix norm gives $$\|\delta x\|_2\leq\|A^{-1}\|_2\|\delta y\|_2.$$ For nonzero $x$ and $y=Ax$, the relative bound is $$\frac{\|\delta x\|_2}{\|x\|_2}\leq\kappa_2(A)\frac{\|\delta y\|_2}{\|y\|_2},\qquad \kappa_2(A)=\|A\|_2\|A^{-1}\|_2.$$ This follows by multiplying the absolute bound by $\|y\|/\|x\|\leq\|A\|$. It is a worst-case bound, not a prediction of every perturbation.
+
+**Worked example --- Nearly redundant assays.** Compare $A_\epsilon=\begin{pmatrix}1&1\\1&1+\epsilon\end{pmatrix}$ for $\epsilon>0$. Its determinant is $\epsilon$, so every such matrix is invertible. Subtracting the first measurement from the second gives $x_2=(y_2-y_1)/\epsilon$. An error $(0,.01)^T$ therefore changes the recovered input by $(-.01/\epsilon,.01/\epsilon)^T$. For $\epsilon=.1$, the error in each component has magnitude $.1$; for $\epsilon=.001$, it has magnitude 10. Both systems have rank two, yet their sensitivities differ dramatically.
+
+::: center
+![image](chapter04/figures/calibration.png){width="78%"}
+:::
+
+##### Guided practice 24.
+
+With $\epsilon=.02$ and error $(.005,-.005)^T$, compute the reconstruction error. Explain why adding the same error to both channels behaves differently.
+
+### Redundant measurements and consistency
+
+Consider $C=\begin{pmatrix}1&0\\0&1\\1&1\end{pmatrix}$. Its image is the plane $y_3=y_1+y_2$. The contrast $q=(-1,-1,1)^T$ annihilates every noiseless output. If the observed vector is $(2,3,5.3)^T$, the contrast is $.3$, indicating inconsistency with the exact model. This does not identify which channel is erroneous. Under an equal-variance error model, the closest consistent vector is $y-q(q^Ty)/(q^Tq)=(2.1,3.1,5.2)^T$. The reconstructed input is $(2.1,3.1)^T$. Chapter 5 develops the general theory of this orthogonal correction and its statistical interpretation.
+
+## Computational investigation: R
+
+Run from the project root. The program verifies conservation, exact aggregation, sensitivity to calibration errors and the redundant-channel correction. The expected aggregate matrix has rows $(.9,.3)$ and $(.1,.7)$; the corrected readings are $(2.1,3.1,5.2)$.
+
+    A <- rbind(c(.8,.1),c(.2,.9))
+    S <- rbind(c(1,1),c(1,-1))
+    stopifnot(isTRUE(all.equal(S %*% A %*% S / 2,
+                              rbind(c(1,0),c(-.1,.7)))))
+    x <- c(100,0)
+    for (k in 1:20) {
+      x <- A %*% x
+      stopifnot(abs(sum(x)-100)<1e-9)
+    }
+    print(x)
+    A3 <- rbind(c(.7,.2,.1),c(.2,.7,.2),c(.1,.1,.7))
+    L <- rbind(c(1,1,0),c(0,0,1))
+    B <- rbind(c(.9,.3),c(.1,.7))
+    stopifnot(isTRUE(all.equal(L %*% A3,B %*% L)))
+    for (eps in c(.1,.01,.001)) {
+      M <- rbind(c(1,1),c(1,1+eps))
+      err <- solve(M,c(0,.01))
+      stopifnot(isTRUE(all.equal(err,c(-.01/eps,.01/eps))))
+      print(c(eps,kappa(M,exact=TRUE),err))
+    }
+    q <- c(-1,-1,1)
+    y <- c(2,3,5.3)
+    z <- y-q*sum(q*y)/sum(q*q)
+    stopifnot(isTRUE(all.equal(z,c(2.1,3.1,5.2))))
+    print(z)
+
+## Computational investigation: Python
+
+The Python version uses linear solves rather than explicit inverses for reconstruction. Compare the condition numbers as the assay rows become nearly identical. Explain why the numerical rank and condition number answer different questions.
+
+    import numpy as np
+    A = np.array([[.8,.1],[.2,.9]])
+    S = np.array([[1,1],[1,-1]])
+    assert np.allclose(S @ A @ S / 2, [[1,0],[-.1,.7]])
+    x = np.array([100.,0.])
+    for k in range(20):
+        x = A @ x
+        assert np.isclose(x.sum(),100)
+    print('State at 20:',x)
+    A3 = np.array([[.7,.2,.1],[.2,.7,.2],[.1,.1,.7]])
+    L = np.array([[1,1,0],[0,0,1]])
+    B = np.array([[.9,.3],[.1,.7]])
+    assert np.allclose(L @ A3,B @ L)
+    for eps in [.1,.01,.001]:
+        M = np.array([[1,1],[1,1+eps]])
+        err = np.linalg.solve(M,[0,.01])
+        assert np.allclose(err,[-.01/eps,.01/eps])
+        print(eps,np.linalg.cond(M),err)
+    C = np.array([[1,0],[0,1],[1,1]])
+    q = np.array([-1,-1,1])
+    y = np.array([2,3,5.3])
+    z = y-q*(q@y)/(q@q)
+    assert np.allclose(z,[2.1,3.1,5.2])
+    assert np.isclose(q@z,0)
+    print('Corrected:',z)
+
+## Cumulative review and practice
+
+1.  Prove that a nonnegative column-stochastic matrix maps the probability simplex into itself.
+
+2.  For the two-compartment example, find $A^2$ and interpret its columns.
+
+3.  Derive the limiting imbalance for an arbitrary conserved total $T$.
+
+4.  Find a basis for $\ker L$ in the three-region example and verify invariance.
+
+5.  Explain why exact aggregation fails for the modified transition matrix.
+
+6.  For $y=Ax+b$, derive the inverse when $A$ is invertible.
+
+7.  Show that centering is idempotent and removes constant columns.
+
+8.  Give a counterexample to linearity of sample standardization.
+
+9.  For $A_{.05}$ and error $(0,.02)^T$, calculate the reconstruction error.
+
+10. Find the condition number of $\operatorname{diag}(1,.01)$ in the Euclidean norm.
+
+11. Find a basis for the left null space of $C$ and test whether $(4,2,7)^T$ is consistent.
+
+12. Correct the vector in the previous exercise by subtracting its orthogonal component along $q$.
+
+### Project 8: Integrated tracer and sensor modeling {#project-8-integrated-tracer-and-sensor-modeling .unnumbered}
+
+Simulate a closed three-region tracer system for 20 intervals using the transition matrix above and three different nonnegative initial states with equal totals. Verify conservation and exact aggregation, then repeat with the modified matrix and explain the failure of autonomous aggregate dynamics. Generate two-channel synthetic assay readings with $A_\epsilon$ for $\epsilon=.1,.01,.001$ and add reproducible bounded perturbations. Compare reconstruction error and condition number. Finally, use the redundant-channel model to detect inconsistent readings and compute corrected measurements. Submit a mathematical derivation, R and Python scripts, labeled plots, a table of errors, and a discussion of assumptions and limitations. These are synthetic models, not validated medical instruments or treatment models.
+
+## Chapter summary
+
+Linear transformations preserve vector combinations. Their matrix representations depend on ordered bases, while rank, kernel dimension and injectivity are intrinsic. Composition corresponds to matrix multiplication. Affine maps extend linear maps by translation. These ideas underpin geometric registration and signal transformations, and prepare us for orthogonality and least squares in Chapter 5.
+
+## Integrative investigation: Affine calibration and coordinate changes
+
+A synthetic scanner maps coordinates by $T(x)=Ax+b$, where $A=\operatorname{diag}(2,3)$ and $b=(1,-1)^T$.
+
+**Worked example.** The point $(2,1)^T$ maps to $(5,2)^T$. Differences transform by $A$ alone; the inverse map is $A^{-1}(y-b)$. Areas are multiplied by $|\det A|=6$.
+
+##### Guided practice.
+
+Find the preimage of $(7,5)^T$ and the transformed area of a triangle of area 2.
+
+##### Solution.
+
+The preimage is $(3,2)^T$ and the area is 12.
+
+##### Interpretation and verification.
+
+Explain which assumptions make the calculation valid, identify the units of the inputs and outputs, and reproduce the calculation in R and Python. Compare the analytical result with the numerical result using a tolerance rather than exact floating-point equality. These synthetic measurements are not clinical evidence.
+
+## Extended biomedical laboratory: Anatomical coordinate calibration
+
+Three reference landmarks have known scalar coordinates. The first column is the intercept and the second is the recorded coordinate. All numbers are synthetic. Write the observation model as $$A=\begin{pmatrix}1&0\\1&1\\1&2\end{pmatrix},\qquad y=\begin{pmatrix}2\\5\\8\end{pmatrix},\qquad y=Ax+e.$$
+
+### Mathematical formulation
+
+The least-squares objective is $F(x)=\|y-Ax\|_2^2$. Expanding the square gives $F(x)=y^Ty-2x^TA^Ty+x^TA^TAx$. Its gradient is $2A^T(Ax-y)$. The columns here are independent, so $A^TA$ is positive definite: for every nonzero $v$, $v^TA^TAv=\|Av\|^2>0$. Consequently the stationary point is the unique global minimizer. In practice, solve with QR or SVD rather than explicitly inverting the Gram matrix.
+
+**Worked example.** The Gram matrix and right-hand side are $$A^TA=\begin{pmatrix}3.0&3.0\\3.0&5.0\end{pmatrix},\qquad A^Ty=\begin{pmatrix}15.0\\21.0\end{pmatrix}.$$ The coefficient vector is $(2, 3)^T$, and the residual vector is $(1.5543e-15, 1.7764e-15, 1.7764e-15)^T$ (rounded). The residual sum of squares is 8.72677e-30. Verify $A^Te=0$ using unrounded values. The intercept represents translation and the slope represents scale along one axis.
+
+### Perturbation and interpretation
+
+Suppose the final observation increases by 0.1 while the response matrix stays fixed. The new coefficients are $(1.9833, 3.05)^T$. The change has norm 0.0527046. The singular values of $A$ are 2.6762, 0.91527; their ratio is 2.92399. Since $\Delta x=A^+\Delta y$, the bound $\|\Delta x\|\leq \|\Delta y\|/\sigma_{\min}$ equals 0.109257. This is a worst-case bound, not a confidence interval. A small residual alone does not imply accurate coefficients.
+
+### R laboratory
+
+    A <- matrix(c(1, 0, 1, 1, 1, 2), nrow=3, byrow=TRUE)
+    y <- c(2, 5, 8)
+    x <- qr.solve(A,y)
+    e <- y - A %*% x
+    s <- svd(A)$d
+    yp <- y; yp[length(y)] <- yp[length(y)] + 0.1
+    z <- qr.solve(A,yp)
+    stopifnot(max(abs(crossprod(A,e))) < 1e-8)
+    print(x); print(e); print(s); print(z)
+
+### Python laboratory
+
+    import numpy as np
+    A = np.array([[1, 0], [1, 1], [1, 2]], dtype=float)
+    y = np.array([2, 5, 8], dtype=float)
+    x = np.linalg.lstsq(A, y, rcond=None)[0]
+    e = y - A @ x
+    s = np.linalg.svd(A, compute_uv=False)
+    yp = y.copy(); yp[-1] += 0.1
+    z = np.linalg.lstsq(A, yp, rcond=None)[0]
+    assert np.allclose(A.T @ e, 0)
+    print(x, e, s, z, sep="\n")
+
+##### Guided investigation.
+
+Repeat the calculation with a decrease of 0.1 in the final observation. Predict the coefficient change before running the program. Then double every observation and compare the fitted coefficients and residuals. Explain why the condition number does not change.
+
+##### Solution.
+
+Linearity gives the new coefficients $(2.0167, 2.95)^T$. Doubling the observations doubles both coefficients and residuals, and quadruples the residual sum of squares. The condition number depends only on the unchanged response matrix.
+
+##### Extension.
+
+Plot the observed and fitted values, report the units and discuss whether the assumptions of linearity and fixed calibration are plausible. Describe one source of measurement error that the model does not represent. No clinical inference is justified by these synthetic data.
+
+## Interactive investigation: Rotation
+
+Change the input and predict the result before checking the output. This is an illustrative mathematical model, not a clinical tool.
+
+```{=html}
+<div class="investigation"><label>Angle (degrees): <input type="range" min="0" max="360" step="1" value="45" oninput="let v=Number(this.value); this.parentElement.nextElementSibling.textContent=v; this.parentElement.parentElement.querySelector('output').textContent=(Math.cos(v*Math.PI/180)).toFixed(4)"></label> <span>45</span><p>First coordinate of rotated (1,0): <output></output></p><script>document.currentScript.parentElement.querySelector("input").dispatchEvent(new Event("input"));</script></div>
+```
+
+## Companion programs
+
+- [extended.R](chapter04/code/extended.R)
+- [extended.py](chapter04/code/extended.py)
+- [lab04.R](chapter04/code/lab04.R)
+- [lab04.py](chapter04/code/lab04.py)
+- [pass2.R](chapter04/code/pass2.R)
+- [pass2.py](chapter04/code/pass2.py)
+- [pass3.R](chapter04/code/pass3.R)
+- [pass3.py](chapter04/code/pass3.py)
+- [pass4.R](chapter04/code/pass4.R)
+- [pass4.py](chapter04/code/pass4.py)
+- [pass5.R](chapter04/code/pass5.R)
+- [pass5.py](chapter04/code/pass5.py)
+- [qa2_extended.R](chapter04/code/qa2_extended.R)
+- [qa2_extended.py](chapter04/code/qa2_extended.py)

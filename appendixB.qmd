@@ -1,0 +1,1002 @@
+# Introduction to Python for Applied Linear Algebra
+
+## Getting started with Python and Jupyter
+
+Install Python 3 from python.org or use a managed scientific Python distribution. Create a project directory, then run python -m venv .venv in a terminal. Activate the environment using the command appropriate to your operating system. Install packages with python -m pip install numpy scipy pandas matplotlib scikit-learn jupyter. Launch Jupyter with python -m jupyter notebook. A notebook cell can be run with Shift+Enter; a saved script can be run from a terminal.
+
+**Worked example --- Computational investigation.**
+
+    mass = 75
+    measurement = 12
+    print(measurement / mass)
+
+**Verified output.**
+
+    0.16
+
+##### Guided practice.
+
+Change mass to 80.
+
+## Objects, types and arithmetic
+
+Assignment binds a name to an object. Python distinguishes integers, floats, strings and Boolean values. NumPy represents missing numeric measurements with NaN. Missing values are not zeros; report the denominator when omitting them.
+
+**Worked example --- Computational investigation.**
+
+    import numpy as np
+    x = np.array([110., 120., np.nan, 130.])
+    print(np.nanmean(x))
+    print(np.isfinite(x).sum())
+
+**Verified output.**
+
+    120.0
+    3
+
+##### Guided practice.
+
+Replace the missing value with 100 and calculate the mean.
+
+## Vectors and indexing
+
+NumPy arrays support componentwise arithmetic. Python indices start at zero and slices exclude the stop index. A one-dimensional array has shape (n,), not (n,1). A dot product combines corresponding coordinates; a norm measures length in the chosen units.
+
+**Worked example --- Computational investigation.**
+
+    import numpy as np
+    a = np.array([1., 2., 3.])
+    b = np.array([2., 3., 4.])
+    print(a @ b)
+    print(np.linalg.norm(a-b))
+    print(a[:2])
+
+**Verified output.**
+
+    20.0
+    1.7320508075688772
+    [1. 2.]
+
+##### Guided practice.
+
+Compute the norm of a.
+
+## Matrices and matrix multiplication
+
+Rows can represent measurement channels and columns latent quantities. Nested lists define rows. The star operator multiplies entries, while @ computes matrix products. Check shapes before multiplying. Slicing with A\[:, 0:1\] preserves a two-dimensional column.
+
+**Worked example --- Computational investigation.**
+
+    import numpy as np
+    A = np.array([[2.,1.],[1.,3.]])
+    x = np.array([4.,2.])
+    print(A.shape)
+    print(A @ x)
+    print(A.T @ A)
+
+**Verified output.**
+
+    (2, 2)
+    [10. 10.]
+    [[ 5.  5.]
+     [ 5. 10.]]
+
+##### Guided practice.
+
+Find A times the vector (1,2).
+
+## Linear systems and numerical accuracy
+
+Use solve for square nonsingular systems rather than computing an inverse. A residual measures agreement with the equations. A large condition number warns that small perturbations can produce large relative solution errors.
+
+**Worked example --- Computational investigation.**
+
+    import numpy as np
+    A = np.array([[2.,1.],[1.,3.]])
+    b = np.array([10.,10.])
+    x = np.linalg.solve(A,b)
+    print(x)
+    print(np.linalg.norm(b-A@x))
+    print(np.linalg.cond(A))
+
+**Verified output.**
+
+    [4. 2.]
+    0.0
+    2.6180339887498953
+
+##### Guided practice.
+
+Solve with b=(4,7).
+
+## Rank, span and transformations
+
+Rank counts independent directions. Numerical rank depends on a tolerance. Redundant biomarker columns can make regression coefficients nonidentifiable. A rotation preserves Euclidean length.
+
+**Worked example --- Computational investigation.**
+
+    import numpy as np
+    X = np.array([[1.,2.],[2.,4.],[3.,6.]])
+    print(np.linalg.matrix_rank(X))
+    R = np.array([[0.,-1.],[1.,0.]])
+    print(R @ np.array([3.,4.]))
+
+**Verified output.**
+
+    1
+    [-4.  3.]
+
+##### Guided practice.
+
+Append the column (0,1,0) and find rank.
+
+## Projections and least squares
+
+Least squares minimizes the squared residual norm. For full column rank, QR or SVD avoids explicitly forming the normal equations. The residual is orthogonal to the design columns.
+
+**Worked example --- Computational investigation.**
+
+    import numpy as np
+    t = np.arange(4.)
+    y = np.array([8.,6.,5.,3.])
+    X = np.column_stack([np.ones(4),t])
+    beta = np.linalg.lstsq(X,y,rcond=None)[0]
+    r = y-X@beta
+    print(beta)
+    print(X.T@r)
+    print(r@r)
+
+**Verified output.**
+
+    [ 7.9 -1.6]
+    [-6.21724894e-15 -1.42108547e-14]
+    0.19999999999999982
+
+##### Guided practice.
+
+Compute the fitted value at time 4.
+
+## Eigenvalues and dynamical systems
+
+For symmetric matrices use eigh; for general matrices use eig. Eigenvectors are returned as columns. A column-stochastic transition matrix preserves the total probability of a column state vector.
+
+**Worked example --- Computational investigation.**
+
+    import numpy as np
+    P = np.array([[.9,.2],[.1,.8]])
+    x = np.array([1.,0.])
+    for step in range(3):
+        x = P @ x
+        print(x)
+    print(np.linalg.eigvals(P))
+
+**Verified output.**
+
+    [0.9 0.1]
+    [0.83 0.17]
+    [0.781 0.219]
+    [1.  0.7]
+
+##### Guided practice.
+
+Find the state after two steps.
+
+## Matrix decompositions and SVD
+
+The singular value decomposition writes a matrix as U times a diagonal singular-value matrix times V transpose. Truncation provides a best rank-r approximation in Frobenius norm. NumPy returns V transpose, not V.
+
+**Worked example --- Computational investigation.**
+
+    import numpy as np
+    A = np.diag([4.,2.,1.])
+    U,s,Vt = np.linalg.svd(A,full_matrices=False)
+    B = (U[:,:2]*s[:2]) @ Vt[:2,:]
+    print(s)
+    print(np.linalg.norm(A-B))
+
+**Verified output.**
+
+    [4. 2. 1.]
+    1.0
+
+##### Guided practice.
+
+Find the rank-one approximation error.
+
+## Biomedical datasets with Pandas
+
+A data frame stores named columns that may have different types. Inspect column types, missing values and identifiers before constructing a numeric matrix. Run this script from the project root.
+
+**Worked example --- Computational investigation.**
+
+    import pandas as pd
+    from pathlib import Path
+    p = Path("data/biomarkers.csv")
+    df = pd.read_csv(p)
+    print(df.head())
+    print(df.dtypes)
+    print(df.isna().sum())
+
+**Verified output.**
+
+       id  pressure  marker  duplicate
+    0   1       110       2          4
+    1   2       120       3          6
+    2   3       130       4          8
+    3   4       140       5         10
+    id           int64
+    pressure     int64
+    marker       int64
+    duplicate    int64
+    dtype: object
+    id           0
+    pressure     0
+    marker       0
+    duplicate    0
+    dtype: int64
+
+##### Guided practice.
+
+Explain why identifiers should not automatically be predictors.
+
+## Scientific visualization
+
+Label axes with units and distinguish observed data from fitted values. Save figures before showing them. A synthetic trajectory illustrates a trend but does not establish a treatment effect.
+
+**Worked example --- Computational investigation.**
+
+    import matplotlib
+    matplotlib.use("Agg")
+    import matplotlib.pyplot as plt
+    import numpy as np
+    t = np.arange(4)
+    y = [8,6,5,3]
+    plt.scatter(t,y,label="Observations")
+    plt.plot(t,7.9-1.6*t,label="Fit")
+    plt.xlabel("Time (synthetic units)")
+    plt.ylabel("Measurement")
+    plt.legend()
+    plt.tight_layout()
+    plt.savefig("trajectory.png",dpi=200)
+    plt.close()
+
+**Verified output.**
+
+##### Guided practice.
+
+Change the scatter marker to a square.
+
+## PCA and statistical learning
+
+Fit preprocessing only on training data. StandardScaler uses population standard deviations; this differs from the sample standard deviation convention in some R workflows. PCA identifies directions of high predictor variance, not necessarily high predictive value.
+
+**Worked example --- Computational investigation.**
+
+    import numpy as np
+    from sklearn.preprocessing import StandardScaler
+    from sklearn.decomposition import PCA
+    X = np.array([[1,2],[2,3],[3,5],[4,7.]])
+    sc = StandardScaler().fit(X[:3])
+    Z = sc.transform(X[:3])
+    pca = PCA(n_components=1).fit(Z)
+    print(pca.explained_variance_ratio_)
+    print(pca.transform(sc.transform(X[3:])))
+
+**Verified output.**
+
+    [0.99099025]
+    [[3.81085541]]
+
+##### Guided practice.
+
+Why not fit the scaler on all four rows?
+
+## Functions, debugging and reproducibility
+
+Functions encapsulate reusable operations. Validate shapes and finite inputs before computation. Use a fixed random generator seed for simulations, and record package versions. Read tracebacks from the final error line upward.
+
+**Worked example --- Computational investigation.**
+
+    import numpy as np
+    def distance(a,b):
+        a,b = np.asarray(a),np.asarray(b)
+        if a.shape != b.shape:
+            raise ValueError("Shapes must agree")
+        if not (np.isfinite(a).all() and np.isfinite(b).all()):
+            raise ValueError("Inputs must be finite")
+        return np.linalg.norm(a-b)
+    print(distance([1,2],[2,3]))
+
+**Verified output.**
+
+    1.4142135623730951
+
+##### Guided practice.
+
+What happens if the second vector has three entries?
+
+## Integrated biomedical prediction project
+
+Simulate independent patients, reserve test observations and fit a regression pipeline on training data only. Report test RMSE in response units. The synthetic response is not a clinical endpoint.
+
+**Worked example --- Computational investigation.**
+
+    import numpy as np
+    from sklearn.pipeline import make_pipeline
+    from sklearn.preprocessing import StandardScaler
+    from sklearn.linear_model import Ridge
+    rng = np.random.default_rng(42)
+    X = rng.normal(size=(100,3))
+    X[:,1] += .8*X[:,0]
+    y = X@np.array([2.,-1.,.5])+rng.normal(size=100)
+    model = make_pipeline(StandardScaler(),Ridge(alpha=1))
+    model.fit(X[:80],y[:80])
+    pred = model.predict(X[80:])
+    print(np.sqrt(np.mean((y[80:]-pred)**2)))
+
+**Verified output.**
+
+    0.9911599658533184
+
+##### Guided practice.
+
+Compare with the training-mean baseline on test data.
+
+## Command reference and cumulative investigation
+
+Use shape, dtype, transpose, matrix rank, solve, lstsq, eigh and svd as a compact computational toolkit. Check results with reconstruction errors and residuals, rather than relying on printed coefficients alone.
+
+**Worked example --- Computational investigation.**
+
+    import numpy as np
+    A = np.diag([3.,1.])
+    print(A.shape,A.dtype)
+    print(np.linalg.matrix_rank(A))
+    print(np.linalg.cond(A))
+    U,s,Vt = np.linalg.svd(A)
+    print(np.linalg.norm(A-(U*s)@Vt))
+
+**Verified output.**
+
+    (2, 2) float64
+    2
+    3.0
+    0.0
+
+##### Guided practice.
+
+Replace the diagonal entries by 4 and 1. Find the condition number.
+
+## Guided practice answers
+
+1.  0.15. The ratio is a synthetic measurement per mass, not a clinical dose.
+
+2.  115\. This is an arithmetic exercise, not a recommended imputation strategy.
+
+3.  The square root of 14.
+
+4.  (4,7).
+
+5.  (1,2).
+
+6.  2\.
+
+7.  1.5.
+
+8.  (0.83,0.17).
+
+9.  Square root of 5.
+
+10. Identifiers may encode arbitrary labels or leak patient identity.
+
+11. Use marker=\"s\" in scatter.
+
+12. It leaks held-out information into model development.
+
+13. The function raises ValueError.
+
+14. Compute sqrt(mean((y\[80:\]-y\[:80\].mean())\*\*2)); compare using the same test patients.
+
+15. 4\.
+
+## Environments and reproducible scripts
+
+A virtual environment isolates dependencies from other projects. In a terminal, create it with `python -m venv .venv`. On Windows PowerShell activate with `.venv\Scripts\Activate.ps1`; on macOS or Linux use `source .venv/bin/activate`. If activation is blocked, invoke the environment Python directly. Install dependencies with `python -m pip install -r requirements.txt`. In Jupyter choose the kernel belonging to that environment.
+
+    import sys
+    import numpy as np
+    print(sys.version.split()[0])
+    print(np.__version__)
+    print(np.arange(3))
+
+**Verified output.**
+
+    3.13.5
+    2.3.5
+    [0 1 2]
+
+##### Guided practice.
+
+Why record package versions?
+
+##### Solution.
+
+They help reproduce the computational environment; a random seed alone is insufficient.
+
+## Missing values and Boolean masks
+
+A missing measurement is not a zero measurement. Use a Boolean mask to select finite values, and report the number of observations used. The mean below describes observed values only; it need not estimate the population mean without assumptions about missingness.
+
+    import numpy as np
+    x = np.array([110., np.nan, 130., 140.])
+    valid = np.isfinite(x)
+    print(valid)
+    print(x[valid].mean(), valid.sum())
+
+**Verified output.**
+
+    [ True False  True  True]
+    126.66666666666667 3
+
+##### Guided practice.
+
+Replace the missing entry by 120 and recompute the mean.
+
+##### Solution.
+
+125; this arithmetic replacement is not a justified imputation model.
+
+## Broadcasting and patient similarity
+
+Broadcasting aligns trailing dimensions. A length-two vector can scale the two columns of a patient matrix without an explicit loop. Use meaningful reference scales; do not mix measurements with different units without considering their interpretation.
+
+    import numpy as np
+    X = np.array([[120., 3.], [130., 4.]])
+    d = X[1] - X[0]
+    scale = np.array([10., 1.])
+    print(np.linalg.norm(d))
+    print(np.linalg.norm(d / scale))
+
+**Verified output.**
+
+    10.04987562112089
+    1.4142135623730951
+
+##### Guided practice.
+
+Use pressure scale 5 instead of 10.
+
+##### Solution.
+
+The scaled distance is $\sqrt{5}$.
+
+## Array shapes and matrix products
+
+A one-dimensional array has no explicit row or column orientation. Reshape a vector to a column before constructing an outer product with matrix multiplication. The operator \* is elementwise multiplication, while @ contracts matching inner dimensions.
+
+    import numpy as np
+    a = np.array([1., 2., 3.])
+    c = a.reshape(-1, 1)
+    print(c.shape, c.T.shape)
+    print(c @ c.T)
+    print(a @ a)
+
+**Verified output.**
+
+    (3, 1) (1, 3)
+    [[1. 2. 3.]
+     [2. 4. 6.]
+     [3. 6. 9.]]
+    14.0
+
+##### Guided practice.
+
+Find the shape of c.T @ c.
+
+##### Solution.
+
+It is (1,1), containing 14.
+
+## Conditioning and residuals
+
+A small residual does not guarantee an accurate solution for an ill-conditioned matrix. Compare the solution change with the perturbation in the right-hand side. Use the condition number as a warning, not as a prediction of the exact error.
+
+    import numpy as np
+    A = np.array([[1., 1.], [1., 1.001]])
+    b = A @ np.ones(2)
+    x = np.linalg.solve(A, b)
+    z = np.linalg.solve(A, b + [0., .001])
+    print(np.linalg.cond(A))
+    print(x, z)
+    print(np.linalg.norm(A @ z - b))
+
+**Verified output.**
+
+    4002.000750125414
+    [1. 1.] [0. 2.]
+    0.0009999999999998899
+
+##### Guided practice.
+
+Explain why the solution changes substantially.
+
+##### Solution.
+
+The columns are nearly dependent; the perturbation is amplified along a small singular direction.
+
+## Numerical rank and null spaces
+
+A duplicate biomarker column creates a direction in the null space. SciPy returns an orthonormal basis for that space. Signs of basis vectors may differ between implementations; verify the defining equations rather than comparing signs.
+
+    import numpy as np
+    from scipy.linalg import null_space
+    A = np.array([[1., 2.], [2., 4.], [3., 6.]])
+    N = null_space(A)
+    print(np.linalg.matrix_rank(A), N.shape)
+    print(np.allclose(A @ N, 0))
+
+**Verified output.**
+
+    1 (2, 1)
+    True
+
+##### Guided practice.
+
+Give a nonzero null vector by inspection.
+
+##### Solution.
+
+$(2,-1)^T$.
+
+## QR and least squares
+
+With independent design columns, reduced QR gives $X=QR$, where $Q^TQ=I$. Solve the triangular system $R\widehat\beta=Q^Ty$. The residual must be orthogonal to the design columns.
+
+    import numpy as np
+    from scipy.linalg import solve_triangular
+    t = np.arange(4.)
+    y = np.array([8., 6., 5., 3.])
+    X = np.column_stack((np.ones(4), t))
+    Q, R = np.linalg.qr(X)
+    b = solve_triangular(R, Q.T @ y)
+    e = y - X @ b
+    print(b, e @ e)
+    print(np.allclose(X.T @ e, 0))
+
+**Verified output.**
+
+    [ 7.9 -1.6] 0.19999999999999982
+    True
+
+##### Guided practice.
+
+Predict the measurement at time 5.
+
+##### Solution.
+
+The fitted value is -0.1; extrapolation can be scientifically inappropriate.
+
+## Markov transitions and eigenvalues
+
+Use a column probability vector with a column-stochastic matrix. Each column sums to one. Repeated matrix multiplication models successive transitions, and a stationary vector satisfies $Pp=p$.
+
+    import numpy as np
+    P = np.array([[.9, .2], [.1, .8]])
+    p = np.array([1., 0.])
+    for step in range(5):
+        p = P @ p
+    print(p, p.sum())
+    print(P @ np.array([2/3, 1/3]))
+
+**Verified output.**
+
+    [0.72269 0.27731] 1.0000000000000002
+    [0.66666667 0.33333333]
+
+##### Guided practice.
+
+Find the probability of state 2 after one step.
+
+##### Solution.
+
+0.1.
+
+## Reduced SVD and reconstruction
+
+For an $m$ by $n$ matrix, reduced SVD returns $U$, singular values and $V^T$ with inner dimension $k=\min(m,n)$. Multiplying columns of $U$ by singular values avoids explicitly constructing a diagonal matrix. See the official NumPy SVD documentation at <https://numpy.org/doc/stable/reference/generated/numpy.linalg.svd.html>.
+
+    import numpy as np
+    A = np.diag([4., 2., 1.])
+    U, s, Vh = np.linalg.svd(A, full_matrices=False)
+    B = (U[:, :2] * s[:2]) @ Vh[:2, :]
+    print(s)
+    print(np.linalg.norm(A-B))
+    print(np.allclose((U*s) @ Vh, A))
+
+**Verified output.**
+
+    [4. 2. 1.]
+    1.0
+    True
+
+##### Guided practice.
+
+Find the rank-one reconstruction error.
+
+##### Solution.
+
+$\sqrt{5}$ in Frobenius norm.
+
+## Importing and checking biomedical data
+
+A data frame stores named columns with potentially different types. Inspect dimensions, missingness and identifiers before converting numeric features into a matrix. Do not use patient identifiers as numerical predictors.
+
+    from pathlib import Path
+    import pandas as pd
+    p = Path(__file__).resolve().parents[1]
+    df = pd.read_csv(p / "data/biomarkers.csv")
+    assert df.id.is_unique
+    X = df[["pressure", "marker"]].to_numpy()
+    print(X.shape)
+    print(df[["pressure", "marker"]].mean())
+
+**Verified output.**
+
+    (4, 2)
+    pressure    125.0
+    marker        3.5
+    dtype: float64
+
+##### Guided practice.
+
+Why exclude duplicate from the predictor matrix?
+
+##### Solution.
+
+It is twice marker, creating exact linear dependence.
+
+## Publication-quality scientific plots
+
+Label both axes with measurement names and units when known. Use a white background and export a vector PDF for publication. The measurements here are synthetic; the line is descriptive rather than a clinical prediction.
+
+    from pathlib import Path
+    import numpy as np
+    import matplotlib.pyplot as plt
+    t = np.arange(4)
+    y = np.array([8, 6, 5, 3])
+    fig, ax = plt.subplots(figsize=(5, 3))
+    ax.scatter(t, y, color="#176B70")
+    ax.plot(t, 7.9-1.6*t, color="#123447")
+    ax.set(xlabel="Time (synthetic units)",
+           ylabel="Biomarker measurement")
+    fig.tight_layout()
+    p = Path(__file__).resolve().parents[1]
+    fig.savefig(p / "trajectory_expanded.pdf")
+    plt.close(fig)
+    print("Figure saved")
+
+**Verified output.**
+
+    Figure saved
+
+##### Guided practice.
+
+Add a legend distinguishing observations and fit.
+
+##### Solution.
+
+Pass label arguments to scatter and plot, then call ax.legend().
+
+::: center
+![image](appendixB/trajectory_expanded.png){width=".65\\textwidth"}
+:::
+
+## Training-only scaling and PCA
+
+A pipeline fits transformations using training observations only. PCA scores for held-out observations must use the training mean, scale and principal directions. High explained variance does not guarantee predictive relevance.
+
+    import numpy as np
+    from sklearn.pipeline import make_pipeline
+    from sklearn.preprocessing import StandardScaler
+    from sklearn.decomposition import PCA
+    X = np.array([[1., 2.], [2., 4.], [3., 5.]])
+    pipe = make_pipeline(StandardScaler(), PCA(1))
+    pipe.fit(X)
+    print(pipe.transform([[4., 7.]]).shape)
+    print(pipe[-1].explained_variance_ratio_)
+
+**Verified output.**
+
+    (1, 1)
+    [0.99099025]
+
+##### Guided practice.
+
+Why must the test row not influence the scaler?
+
+##### Solution.
+
+It would leak held-out information into model development.
+
+## Functions, assertions and debugging
+
+Read the last line of a traceback to identify the exception type. Check inputs at function boundaries and test a simple known case. Assertions are useful for internal verification; explicit exceptions are preferable for validating user inputs.
+
+    import numpy as np
+    def distance(a, b):
+        a, b = np.asarray(a), np.asarray(b)
+        if a.shape != b.shape:
+            raise ValueError("Shapes must match")
+        return np.linalg.norm(a-b)
+    assert np.isclose(distance([0,0], [3,4]), 5)
+    try:
+        distance([1], [1,2])
+    except ValueError as e:
+        print(e)
+
+**Verified output.**
+
+    Shapes must match
+
+##### Guided practice.
+
+Add a check for nonfinite values.
+
+##### Solution.
+
+Raise ValueError if either np.isfinite(a).all() or np.isfinite(b).all() is false.
+
+## Integrated biomedical prediction
+
+Compare a ridge model with a training-mean baseline using the same independent test patients. Select hyperparameters inside training data only. This example uses a fixed penalty for illustration, not a clinically validated model.
+
+    import numpy as np
+    from sklearn.pipeline import make_pipeline
+    from sklearn.preprocessing import StandardScaler
+    from sklearn.linear_model import Ridge
+    rng = np.random.default_rng(2026)
+    X = rng.normal(size=(100, 3))
+    X[:, 1] += X[:, 0]
+    y = X @ [2., -1., .5] + rng.normal(size=100)
+    m = make_pipeline(StandardScaler(), Ridge(alpha=1))
+    m.fit(X[:80], y[:80])
+    p = m.predict(X[80:])
+    print(np.sqrt(np.mean((y[80:]-p)**2)))
+    print(np.sqrt(np.mean((y[80:]-y[:80].mean())**2)))
+
+**Verified output.**
+
+    1.1125687409141445
+    1.6746576348049267
+
+##### Guided practice.
+
+How would you select alpha?
+
+##### Solution.
+
+Use cross-validation within the 80 training rows, fitting the entire pipeline in each fold.
+
+## Cumulative matrix investigation
+
+A symmetric covariance matrix is positive semidefinite. Its eigenvectors define principal directions, and its eigenvalues quantify variance. Check reconstruction and orthogonality numerically; small roundoff errors are normal.
+
+    import numpy as np
+    X = np.array([[1., 2.], [2., 4.], [3., 5.]])
+    C = np.cov(X, rowvar=False)
+    s, V = np.linalg.eigh(C)
+    print(s)
+    print(np.allclose(V @ np.diag(s) @ V.T, C))
+    print(np.allclose(V.T @ V, np.eye(2)))
+
+**Verified output.**
+
+    [0.02519037 3.30814297]
+    True
+    True
+
+##### Guided practice.
+
+Which eigenvector gives the first principal direction?
+
+##### Solution.
+
+The last column of V, because eigh returns eigenvalues in ascending order.
+
+## Reproducible biomedical computing: further tutorials
+
+### Checking array shapes and patient alignment
+
+A patient identifier is not a numerical predictor. Align records by identifier before subtracting paired measurements. In this example the follow-up records arrive in reverse order. The correct changes are 2 and -1; subtracting by row position instead gives 9 and -8.
+
+    import numpy as np
+    b = np.array([10,18])
+    f = {102:17,101:12}
+    print(np.array([f[i] for i in [101,102]])-b)
+
+##### Guided practice.
+
+Change follow-up for patient 102 to 20.
+
+##### Solution.
+
+The changes become 2 and 2.
+
+##### Interpretation.
+
+Explain which quantities are fitted, which are supplied, and what numerical check would detect a mistake. Record the result in a reproducible script.
+
+### Testing matrix identities
+
+A numerical test should use a tolerance rather than exact equality. For a rotation through 30 degrees, the transpose is the inverse because the columns are orthonormal. The determinant is one. This is a model of a rigid coordinate rotation, not a patient-specific anatomical measurement.
+
+    import numpy as np
+    a = np.pi/6
+    Q = np.array([[np.cos(a),-np.sin(a)],[np.sin(a),np.cos(a)]])
+    assert np.allclose(Q.T@Q,np.eye(2))
+    print(Q@np.array([2,0]))
+
+##### Guided practice.
+
+Rotate the vector (0,2) instead.
+
+##### Solution.
+
+The result is (-1, square root of 3).
+
+##### Interpretation.
+
+Explain which quantities are fitted, which are supplied, and what numerical check would detect a mistake. Record the result in a reproducible script.
+
+### Whitening correlated measurements
+
+A covariance matrix with diagonal entries 4 and 2 and off-diagonal entries 2 is positive definite. Whitening maps its covariance to the identity. Use a triangular solve rather than an explicit inverse. This is useful when correlated measurement errors violate an ordinary least-squares assumption.
+
+    import numpy as np
+    from scipy.linalg import solve_triangular
+    S = np.array([[4.,2.],[2.,2.]])
+    L = np.linalg.cholesky(S)
+    W = solve_triangular(L,np.eye(2),lower=True)
+    print(W@S@W.T)
+    print(W@np.array([4,3]))
+
+##### Guided practice.
+
+Whiten the vector (2,1).
+
+##### Solution.
+
+The transformed vector is (1,0).
+
+##### Interpretation.
+
+Explain which quantities are fitted, which are supplied, and what numerical check would detect a mistake. Record the result in a reproducible script.
+
+### Regularization paths
+
+A synthetic assay has two orthogonal predictor directions with squared lengths 4 and 1. Ridge shrinks each least-squares coefficient by its squared length divided by that length plus the penalty. With cross-products 8 and 2, the unpenalized coefficients are both 2.
+
+    import numpy as np
+    X = np.diag([2.,1.]); y = np.array([4.,2.])
+    for lam in [0,1,4]:
+        print(np.linalg.solve(X.T@X+lam*np.eye(2),X.T@y))
+
+##### Guided practice.
+
+Compute coefficients for penalty 2.
+
+##### Solution.
+
+The coefficients are 4/3 and 2/3.
+
+##### Interpretation.
+
+Explain which quantities are fitted, which are supplied, and what numerical check would detect a mistake. Record the result in a reproducible script.
+
+### Patient-level resampling
+
+Repeated measurements from the same patient are not independent sampling units. Resample whole patient trajectories to preserve within-patient dependence. Here three patients have paired changes 1, 3 and 5. The mean change is 3. The bootstrap standard deviation of the mean is the population standard deviation of these three values divided by the square root of three.
+
+    import numpy as np
+    rng = np.random.default_rng(31)
+    d = np.array([1,3,5])
+    z = rng.choice(d,(10000,3),replace=True).mean(axis=1)
+    print(d.mean(),z.std(ddof=1))
+
+##### Guided practice.
+
+What is the exact bootstrap standard deviation?
+
+##### Solution.
+
+The square root of 8/9, approximately 0.943.
+
+##### Interpretation.
+
+Explain which quantities are fitted, which are supplied, and what numerical check would detect a mistake. Record the result in a reproducible script.
+
+### Training-only imputation
+
+Fit preprocessing parameters on training observations only. For training values 2, missing, 6, the observed mean is 4. A test value of 100 must not influence the imputation rule. Missingness may be informative; mean imputation is only a simple teaching baseline.
+
+    import numpy as np
+    train = np.array([2.,np.nan,6.])
+    test = np.array([np.nan,100.])
+    m = np.nanmean(train)
+    print(np.where(np.isnan(train),m,train))
+    print(np.where(np.isnan(test),m,test))
+
+##### Guided practice.
+
+Change the observed test value to 200.
+
+##### Solution.
+
+The imputed value remains 4.
+
+##### Interpretation.
+
+Explain which quantities are fitted, which are supplied, and what numerical check would detect a mistake. Record the result in a reproducible script.
+
+### Reproducible numerical reports
+
+Record software versions, input dimensions and numerical checks. A residual close to zero verifies the equation for the supplied inputs but does not establish that the model is clinically valid. Here a synthetic two-channel calibration has solution (2,3).
+
+    import numpy as np
+    A = np.array([[2.,1.],[1.,3.]])
+    b = np.array([7.,11.])
+    x = np.linalg.solve(A,b)
+    assert np.linalg.norm(A@x-b)<1e-10
+    print(x, np.__version__)
+
+##### Guided practice.
+
+Replace b with (5,5).
+
+##### Solution.
+
+The solution is (2,1).
+
+##### Interpretation.
+
+Explain which quantities are fitted, which are supplied, and what numerical check would detect a mistake. Record the result in a reproducible script.
+
+## Companion programs
+
+- [lesson01.py](appendixB/code/lesson01.py)
+- [lesson02.py](appendixB/code/lesson02.py)
+- [lesson03.py](appendixB/code/lesson03.py)
+- [lesson04.py](appendixB/code/lesson04.py)
+- [lesson05.py](appendixB/code/lesson05.py)
+- [lesson06.py](appendixB/code/lesson06.py)
+- [lesson07.py](appendixB/code/lesson07.py)
+- [lesson08.py](appendixB/code/lesson08.py)
+- [lesson09.py](appendixB/code/lesson09.py)
+- [lesson10.py](appendixB/code/lesson10.py)
+- [lesson11.py](appendixB/code/lesson11.py)
+- [lesson12.py](appendixB/code/lesson12.py)
+- [lesson13.py](appendixB/code/lesson13.py)
+- [lesson14.py](appendixB/code/lesson14.py)
+- [lesson15.py](appendixB/code/lesson15.py)
+- [lesson16.py](appendixB/code/lesson16.py)
+- [lesson17.py](appendixB/code/lesson17.py)
+- [lesson18.py](appendixB/code/lesson18.py)
+- [lesson19.py](appendixB/code/lesson19.py)
+- [lesson20.py](appendixB/code/lesson20.py)
+- [lesson21.py](appendixB/code/lesson21.py)
+- [lesson22.py](appendixB/code/lesson22.py)
+- [lesson23.py](appendixB/code/lesson23.py)
+- [lesson24.py](appendixB/code/lesson24.py)
+- [lesson25.py](appendixB/code/lesson25.py)
+- [lesson26.py](appendixB/code/lesson26.py)
+- [lesson27.py](appendixB/code/lesson27.py)
+- [lesson28.py](appendixB/code/lesson28.py)
+- [lesson29.py](appendixB/code/lesson29.py)
+- [lesson30.py](appendixB/code/lesson30.py)
+- [lesson31.py](appendixB/code/lesson31.py)
+- [lesson32.py](appendixB/code/lesson32.py)
+- [lesson33.py](appendixB/code/lesson33.py)
+- [lesson34.py](appendixB/code/lesson34.py)
+- [lesson35.py](appendixB/code/lesson35.py)
+- [lesson36.py](appendixB/code/lesson36.py)
+- [lesson37.py](appendixB/code/lesson37.py)

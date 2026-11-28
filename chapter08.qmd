@@ -1,0 +1,1385 @@
+# Linear Algebra in Biostatistics, Biomedical Data Science, and Machine Learning
+
+## Motivation and learning objectives
+
+A research team measures blood pressure, lipid concentrations and metabolic markers for each participant in a hypothetical cardiovascular study. The investigators wish to summarize correlated measurements, predict a binary outcome and evaluate whether their predictions generalize to new participants. Linear algebra supplies the common language for all three tasks. All data and outcomes in this chapter are synthetic; none of the models is a validated clinical decision tool.
+
+By the end of this chapter, students should be able to construct and preprocess a patient-feature matrix, derive covariance and principal components, explain discriminant analysis, fit regularized regression and logistic models, describe clustering and neural networks, and evaluate predictions on independent observations.
+
+## Biomedical data matrices and preprocessing
+
+Let $X\in\mathbb R^{n\times p}$ have patients as rows and measured features as columns. Let $y$ contain outcomes. The distinction between features and outcomes is essential: including a future outcome or a measurement obtained after the prediction time creates information leakage. Repeated visits from the same patient must remain together when partitioning data.
+
+::: center
+  Patient     Systolic BP   Marker A   Marker B
+  --------- ------------- ---------- ----------
+  A                   110          2          5
+  B                   120          4          4
+  C                   130          6          3
+  D                   140          8          2
+:::
+
+Define $H=I_n-\mathbf1\mathbf1^T/n$. The centered matrix is $X_c=HX$. Because $H^T=H$ and $H^2=H$, centering is orthogonal projection onto the subspace perpendicular to $\mathbf1$. If $D$ is the diagonal matrix of nonzero sample standard deviations, $Z=X_cD^{-1}$ standardizes the features. Fit the means and scales using training observations only, then apply those same quantities to validation observations. A constant feature has zero standard deviation and cannot be standardized this way.
+
+**Worked example.** The blood pressure column above has mean 125 and centered values $(-15,-5,5,15)^T$. Its sample variance is $500/3$. The centered marker A column is $(-3,-1,1,3)^T$, exactly one fifth of the centered pressure column. Their correlation is one, although their units differ.
+
+##### Guided practice 1.
+
+Center and standardize the marker B column. Explain its correlation with marker A.
+
+## Covariance and correlation matrices
+
+The sample covariance matrix is $S=X_c^TX_c/(n-1)$ for $n>1$. Its diagonal entries are sample variances and its off-diagonal entries are sample covariances. The correlation matrix is $D^{-1}SD^{-1}$.
+
+**Theorem.** The covariance matrix is positive semidefinite, and its rank is at most $\min(p,n-1)$.
+
+**Proof.** For any $v$, $v^TSv=\|X_cv\|^2/(n-1)\ge0$. Also $\mathbf1^TX_c=0$, so the columns of $X_c$ belong to an $(n-1)$-dimensional subspace. Finally $\ker(X_c^TX_c)=\ker X_c$, by the squared norm identity. Rank-nullity proves the claim.
+
+**Worked example.** For $S=\begin{pmatrix}4&2\\2&5\end{pmatrix}$, the correlation is $2/\sqrt{20}$. The variance of the composite $2X_1-X_2$ is $(2,-1)S(2,-1)^T=13$. A composite score can have lower or higher variance depending on its weights and the covariance structure.
+
+## Multivariate normal distributions and Mahalanobis distance
+
+If $z\sim N_p(0,I)$ and $C=LL^T$ is positive definite, then $x=\mu+Lz$ has mean $\mu$ and covariance $C$. The change of variables formula gives the density $$f(x)=(2\pi)^{-p/2}|C|^{-1/2}\exp\{-\tfrac12(x-\mu)^TC^{-1}(x-\mu)\}.$$ The squared Mahalanobis distance is $d_M^2=(x-\mu)^TC^{-1}(x-\mu)$. Compute it using a triangular solve $Lw=x-\mu$ and then $w^Tw$, rather than explicitly inverting $C$. For known parameters under the normal model, $d_M^2$ has a chi-square distribution with $p$ degrees of freedom. This reference distribution is not exact when the parameters are estimated from the same observations.
+
+**Worked example.** For $C=\begin{pmatrix}2&1\\1&2\end{pmatrix}$ and $\mu=0$, the vectors $(2,2)^T$ and $(2,-2)^T$ have the same Euclidean norm. Their squared Mahalanobis distances are $8/3$ and $8$, respectively. The second vector lies along the lower-variance direction.
+
+::: center
+![image](chapter08/figures/distance.png){width="72%"}
+:::
+
+##### Guided practice 2.
+
+For $C=\operatorname{diag}(4,1)$, compare the distances of $(2,0)^T$ and $(0,2)^T$ from zero.
+
+## Principal component analysis
+
+PCA constructs orthogonal directions of maximum sample variance. The score for a unit loading $v$ is $X_cv$, with variance $v^TSv$. The first loading maximizes this Rayleigh quotient; later loadings maximize it subject to orthogonality to earlier ones.
+
+**Theorem.** If $S=V\Lambda V^T$ with eigenvalues in descending order, the first $k$ columns of $V$ maximize the total projected variance over all orthonormal $k$-column matrices.
+
+**Proof.** For $W^TW=I_k$, the total variance is $\operatorname{tr}(W^TSW)=\sum_j\lambda_j\|W^Tv_j\|^2$. Each weight lies in $[0,1]$ and the weights sum to $k$. The weighted sum is bounded above by the sum of the largest $k$ eigenvalues, attained by the first $k$ eigenvectors.
+
+If $X_c=U\Sigma V^T$, then $S=V\Sigma^T\Sigma V^T/(n-1)$. Thus PCA can be computed by SVD without forming the covariance matrix. Scores are $X_cV_k$, reconstruction is $X_cV_kV_k^T$, and explained variance fraction is $\sum_{j\le k}\lambda_j/\sum_j\lambda_j$ when total variance is positive.
+
+**Worked example.** For $S=\begin{pmatrix}5&3\\3&5\end{pmatrix}$, the eigenvalues are 8 and 2, with loadings $(1,1)^T/\sqrt2$ and $(1,-1)^T/\sqrt2$. The first component explains 80 percent of total variance. A centered patient vector $(3,1)^T$ has first score $2\sqrt2$ and rank-one reconstruction $(2,2)^T$.
+
+::: center
+![image](chapter08/figures/pca.png){width="85%"}
+:::
+
+PCA is unsupervised: a low-variance direction may still predict an outcome. Signs of loadings are arbitrary; repeated eigenvalues permit rotations within their eigenspace. Interpret components with attention to scaling and uncertainty, not as automatically discovered biological mechanisms.
+
+##### Guided practice 3.
+
+Find the leading loading and explained variance fraction for $S=\begin{pmatrix}3&1\\1&3\end{pmatrix}$.
+
+## Linear discriminant analysis
+
+Assume two classes have means $\mu_0,\mu_1$, common positive definite covariance $C$, and prior probabilities $\pi_0,\pi_1$. Subtracting the logarithms of their Gaussian densities gives the log posterior odds $$g(x)=x^TC^{-1}(\mu_1-\mu_0)-\tfrac12(\mu_1^TC^{-1}\mu_1-\mu_0^TC^{-1}\mu_0)+\log(\pi_1/\pi_0).$$ With equal misclassification costs, classify as class 1 if $g(x)>0$. The Fisher direction maximizes $(w^T\delta)^2/(w^TCw)$ where $\delta=\mu_1-\mu_0$. Substitute $a=C^{1/2}w$ and apply Cauchy--Schwarz to obtain $w\propto C^{-1}\delta$. In high dimensions the pooled sample covariance may be singular; shrinkage toward a positive diagonal target can stabilize the solve.
+
+**Worked example.** With equal priors, $C=I$, $\mu_0=(0,0)^T$ and $\mu_1=(2,2)^T$, the rule is $2x_1+2x_2-4>0$. The boundary is $x_1+x_2=2$. A patient at $(1.5,1)^T$ is assigned class 1 by this synthetic rule.
+
+## Regularized regression
+
+For centered data and response, ridge regression minimizes $\|y-X\beta\|^2+\lambda\|\beta\|^2$. Differentiation yields $(X^TX+\lambda I)\hat\beta=X^Ty$. For $\lambda>0$ the coefficient matrix is positive definite. In SVD coordinates the multiplier on $u_j^Ty$ is $\sigma_j/(\sigma_j^2+\lambda)$. Small singular directions are damped, reducing noise amplification at the cost of bias. The intercept is generally not penalized. Lasso replaces the squared penalty with $2\lambda\|\beta\|_1$. For orthonormal design columns, the minimizer is coordinatewise soft thresholding: $\hat\beta_j=\operatorname{sign}(z_j)\max(|z_j|-\lambda,0)$ with $z=X^Ty$. This follows from the derivative on positive and negative half-lines and the subgradient interval at zero. For general designs, coordinate descent updates partial residuals. Selection of $\lambda$ belongs inside training cross-validation.
+
+**Worked example.** For orthonormal columns and $z=(3,-1,.2)^T$, ridge with $\lambda=1$ gives $(1.5,-.5,.1)^T$, while lasso with $\lambda=1$ gives $(2,0,0)^T$. These are different objectives, not interchangeable estimates.
+
+## Logistic regression and binary outcomes
+
+For a binary response, let $p_i=\sigma(x_i^T\beta)$, where $\sigma(t)=1/(1+e^{-t})$. Include an intercept column in $X$. The negative log likelihood is $$\ell(\beta)=\sum_i[\log(1+e^{x_i^T\beta})-y_ix_i^T\beta].$$ Differentiation gives $\nabla\ell=X^T(p-y)$ and $\nabla^2\ell=X^TWX$, with $W=\operatorname{diag}(p_i(1-p_i))$. The Hessian is positive semidefinite, so the objective is convex. Newton iteration solves $X^TWX\,d=X^T(y-p)$ and updates $\beta+d$. Damping and stable evaluation of the log likelihood improve reliability. Complete separation can prevent a finite unpenalized maximum likelihood estimate.
+
+**Worked example.** For a synthetic model $\eta=-2+0.5x_1+x_2$, a feature vector $(2,1)$ gives $\eta=0$ and probability $1/2$. Increasing $x_2$ by one multiplies the odds by $e$, not the probability.
+
+##### Guided practice 4.
+
+Compute the probability at $(0,1)$ and the odds ratio for a two-unit increase in $x_1$.
+
+## Partial least squares and clustering
+
+For centered $X$ and scalar centered response $y$, the first PLS direction maximizes squared sample covariance between $Xw$ and $y$ subject to $\|w\|=1$. By Cauchy--Schwarz it is proportional to $X^Ty$ when this vector is nonzero. Unlike PCA, PLS uses the outcome. Further components require a specified deflation algorithm; all supervised preprocessing must be refit inside validation folds.
+
+K-means minimizes $\sum_i\|x_i-c_{g_i}\|^2$ over cluster assignments and centroids. Alternating nearest-centroid assignment and within-cluster means cannot increase the objective: each step minimizes it with the other variables fixed. This does not guarantee a global optimum. Use multiple initializations and examine scaling sensitivity. Spectral clustering instead constructs a similarity graph, computes low-frequency eigenvectors of its Laplacian, and clusters the embedded rows. The choice of graph and similarity bandwidth changes the result.
+
+**Worked example.** For one-dimensional points $0,1,8,9$ and two clusters, centroids $.5,8.5$ give within-cluster SSE $1$. The grouping is descriptive; no disease subtype has been established by this calculation.
+
+## Neural network foundations
+
+A dense layer maps $h\mapsto \phi(Wh+b)$, where $\phi$ acts componentwise. Without nonlinear activations, a composition of affine layers remains affine. For a one-hidden-layer binary classifier, $h=\phi(Wx+b)$ and $p=\sigma(v^Th+c)$. The chain rule for binary cross-entropy gives $\partial\ell/\partial v=(p-y)h$ and $\partial\ell/\partial W=[(p-y)v\odot\phi'(Wx+b)]x^T$. The latter is an outer product. ReLU is $\max(0,t)$, with a chosen subgradient at zero. Gradient descent is not guaranteed to find a global optimum for a multilayer network.
+
+**Worked example.** Take $W=I_2$, $b=0$, $v=(1,-1)^T$, $c=0$ and ReLU. At $x=(2,-1)^T$, $h=(2,0)^T$, so $p=\sigma(2)\approx .881$. For $y=1$, the gradient with respect to $v$ is approximately $(-.238,0)^T$.
+
+## Validation, discrimination and calibration
+
+Separate training, model selection and final evaluation. In longitudinal studies, split by patient; in prospective prediction, consider a temporal split. Report discrimination (such as ROC AUC), calibration (agreement between predicted and observed frequencies), and threshold-dependent measures. AUC is the probability that a randomly selected positive receives a higher score than a randomly selected negative, with half credit for ties. The Brier score is $n^{-1}\sum_i(p_i-y_i)^2$. Calibration curves group predictions or use smoothing; small groups produce uncertain estimates. Thresholds depend on consequences of errors, not only accuracy. Assess performance across relevant subgroups and report uncertainty. A synthetic experiment cannot establish clinical utility.
+
+::: center
+![image](chapter08/figures/calibration.png){width="80%"}
+:::
+
+## Computational laboratory: patient features and risk prediction
+
+Generate independent synthetic training and test patients. Use correlated features, fit training-only scaling, compute PCA by SVD, fit ridge logistic regression by Newton iteration and evaluate held-out Brier score and AUC. Compare the first two components with the full feature model. The scripts use the same design but different random number generators, so simulated numerical results need not match exactly.
+
+### R implementation {#r-implementation .unnumbered}
+
+    set.seed(81)
+    X <- matrix(rnorm(400*4),400,4)
+    X[,2] <- X[,2]+.8*X[,1]
+    y <- rbinom(400,1,plogis(-.4+X%*%c(1,-.5,.8,.2)))
+    Z <- scale(X,center=colMeans(X[1:300,]),
+               scale=apply(X[1:300,],2,sd))
+    s <- svd(Z[1:300,])
+    print(s$d^2/sum(s$d^2))
+    fit_predict <- function(Z) {
+      A <- cbind(1,Z); T <- A[1:300,]; target <- y[1:300]
+      b <- rep(0,ncol(A)); P <- diag(length(b)); P[1,1] <- 0
+      for (i in 1:30) {
+        p <- as.vector(plogis(T%*%b))
+        g <- crossprod(T,p-target)+P%*%b
+        H <- crossprod(T,T*(p*(1-p)))+P
+        d <- solve(H,g); b <- b-d
+        if (sqrt(sum(d^2))<1e-9) break
+      }
+      p <- as.vector(plogis(A[301:400,]%*%b)); q <- y[301:400]
+      n1 <- sum(q); n0 <- length(q)-n1
+      auc <- (sum(rank(p)[q==1])-n1*(n1+1)/2)/(n1*n0)
+      print(c(Brier=mean((p-q)^2),AUC=auc))
+      invisible(p)
+    }
+    p <- fit_predict(Z)
+    fit_predict(Z%*%s$v[,1:2])
+
+### Python implementation {#python-implementation .unnumbered}
+
+    import numpy as np
+    from scipy.special import expit
+    from scipy.stats import rankdata
+    rng = np.random.default_rng(81)
+    X = rng.normal(size=(400, 4))
+    X[:, 1] += .8 * X[:, 0]
+    y = rng.binomial(1, expit(-.4 + X @ [1, -.5, .8, .2]))
+    mu, sd = X[:300].mean(0), X[:300].std(0, ddof=1)
+    Z = (X-mu)/sd
+    _, s, Vt = np.linalg.svd(Z[:300], full_matrices=False)
+    print('Variance fractions:', s*s/(s@s))
+    def fit_predict(Z):
+        A = np.column_stack((np.ones(400), Z))
+        T = A[:300]; target = y[:300]
+        b = np.zeros(A.shape[1]); P = np.eye(len(b)); P[0,0] = 0
+        for _ in range(30):
+            p = expit(T@b)
+            g = T.T@(p-target)+P@b
+            H = T.T@(T*(p*(1-p))[:,None])+P
+            d = np.linalg.solve(H,g); b -= d
+            if np.linalg.norm(d)<1e-9: break
+        assert np.linalg.norm(g)<1e-6
+        p = expit(A[300:]@b); q = y[300:]
+        n1 = q.sum(); n0 = len(q)-n1
+        auc = (rankdata(p)[q==1].sum()-n1*(n1+1)/2)/(n1*n0)
+        print('Brier, AUC:', np.mean((p-q)**2), auc)
+        return p
+    p = fit_predict(Z)
+    fit_predict(Z@Vt[:2].T)
+    assert np.allclose(Vt@Vt.T,np.eye(4))
+
+## Multivariate Gaussian models and conditional measurements
+
+A Gaussian vector with mean $\mu$ and positive definite covariance $C$ can be generated as $X=\mu+LZ$, where $LL^T=C$ and $Z$ contains independent standard normal variables. The change-of-variables formula gives $$f(x)=(2\pi)^{-p/2}|C|^{-1/2}\exp[-(x-\mu)^TC^{-1}(x-\mu)/2].$$ The determinant measures the volume scaling of the covariance ellipsoid. Every linear combination $a^TX$ is normal with mean $a^T\mu$ and variance $a^TCa$. This follows by writing it as a weighted sum of independent normals.
+
+**Theorem.** Partition a jointly Gaussian vector into $X_1,X_2$, with covariance blocks $C_{ij}$. If $C$ is positive definite, then the conditional distribution of $X_1$ given $X_2=x_2$ is Gaussian with mean and covariance $$\mu_1+C_{12}C_{22}^{-1}(x_2-\mu_2),\qquad C_{11}-C_{12}C_{22}^{-1}C_{21}.$$
+
+**Proof.** Set $E=X_1-\mu_1-C_{12}C_{22}^{-1}(X_2-\mu_2)$. Its covariance with $X_2$ is zero. Joint Gaussianity implies independence, as can be seen by factoring the joint characteristic function. Expanding the covariance of $E$ gives the stated Schur complement. Conditioning therefore changes the mean but leaves the residual covariance unchanged.
+
+**Worked example.** Two standardized synthetic inflammatory markers have correlation $.8$. Given the second marker equals 2, the first has conditional mean $1.6$ and variance $.36$. Its conditional standard deviation is $.6$, not 1. A first-marker value of zero is therefore $2.67$ conditional standard deviations below its predicted mean. This is a model-based discrepancy, not a diagnosis.
+
+##### Guided practice 5.
+
+Repeat the calculation for correlation $.5$ and second marker $-2$. Find the conditional mean and variance.
+
+## Covariance shrinkage and anomaly detection
+
+When $p\ge n$, centered sample covariance is singular. Even before singularity, small estimated eigenvalues can be unreliable. Define $S_a=(1-a)S+a mI$, where $m=\operatorname{tr}(S)/p>0$ and $0<a\le1$. If $Sv_j=\lambda_jv_j$, then $S_av_j=((1-a)\lambda_j+am)v_j$. Thus the eigenvectors are unchanged and the eigenvalues are bounded below by $am$. The trace is preserved. For $a=1$ all directions receive equal variance. Shrinkage trades bias for reduced estimation variability; it does not recover the true covariance automatically.
+
+**Worked example.** For eigenvalues $9,1,0$, $m=10/3$. At $a=.3$, the new eigenvalues are $7.3,1.7,1$. The spectral condition number decreases from infinity to $7.3$. A Mahalanobis score can now be computed by solving $S_az=x-\mu$ and forming $(x-\mu)^Tz$.
+
+If the population Gaussian parameters are known, squared Mahalanobis distance has a chi-square distribution with $p$ degrees of freedom, since whitening produces independent standard normals. Estimated parameters, selection and non-Gaussian tails change this reference distribution. Use independent reference data to assess false-alert rates. An unusual score may reflect measurement artifacts, population differences or a genuine biological pattern.
+
+::: center
+![image](chapter08/figures/shrinkage.png){width="80%"}
+:::
+
+##### Guided practice 6.
+
+For eigenvalues $6,0$ and $a=.2$, calculate the shrunk eigenvalues and condition number.
+
+## PCA displays, weighting and robustness
+
+For centered $X=U\Sigma V^T$, scores are $T=U\Sigma$ and loadings are columns of $V$. A scree plot displays $\sigma_j^2/(n-1)$ in descending order. A rank-two biplot can use row coordinates $U_2\Sigma_2$ and feature coordinates $V_2$; their inner products reconstruct entries of $X_2$. Other scalings are possible and must be labeled. For standardized variables, correlations between feature $j$ and component $k$ equal $v_{jk}\sqrt{\lambda_k}$. The sum of squared correlations across retained components measures the fraction of that feature's variance represented.
+
+**Worked example.** For two standardized markers with correlation $.6$, the eigenvalues are $1.6,.4$. Both features have correlation $\sqrt{.8}$ with the first component. Their correlations with the second are $\sqrt{.2}$ and $-\sqrt{.2}$. A first-component-only display represents 80 percent of each marker's variance.
+
+::: center
+![image](chapter08/figures/circle.png){width="80%"}
+:::
+
+For nonnegative observation weights $w_i$ summing to one, define $\mu_w=X^Tw$ and $X_w=X-\mathbf1\mu_w^T$. The weighted covariance $S_w=X_w^T\operatorname{diag}(w)X_w$ is positive semidefinite because $a^TS_wa=\sum_i w_i(x_i^Ta-\mu_w^Ta)^2$. Its eigenvectors maximize weighted projected variance. This is a descriptive weighted second moment, not automatically an unbiased sample covariance. Frequency, survey and precision weights have different meanings.
+
+**Worked example.** For points $(0,0),(2,0),(0,2)$ with weights $(.5,.25,.25)$, the weighted mean is $(.5,.5)$ and covariance is $\begin{pmatrix}.75&-.25\\-.25&.75\end{pmatrix}$. The leading direction is $(1,-1)^T/\sqrt2$ with eigenvalue 1.
+
+Outliers can dominate ordinary PCA because squared distances grow quadratically. One sensitivity analysis compares ordinary PCA with a prespecified robust covariance estimate or bounded observation weights. For example, median and median absolute deviation can flag extreme marginal values, but marginal screening may miss joint anomalies. Do not discard patients merely because their measurements are unusual. Compare subspaces using absolute loading inner products or projection distances rather than signed loading differences.
+
+## Multiclass discrimination and quadratic boundaries
+
+For $K$ Gaussian classes with common covariance $C$, the discriminant scores are $$g_k(x)=x^TC^{-1}\mu_k-\tfrac12\mu_k^TC^{-1}\mu_k+\log\pi_k.$$ Assign the class with largest score under equal error costs. If each class has its own positive definite covariance $C_k$, the corresponding quadratic score is $$q_k(x)=-\tfrac12\log|C_k|-\tfrac12(x-\mu_k)^TC_k^{-1}(x-\mu_k)+\log\pi_k.$$ The determinant term cannot be dropped when covariance differs. Compute it from a Cholesky factor using $2\sum_j\log L_{jj}$.
+
+**Worked example.** Two synthetic groups have scalar means zero, variances 1 and 4, and equal priors. The second score exceeds the first when $3x^2/8>\log 2$, or $|x|>\sqrt{8\log2/3}\approx1.36$. The wider distribution dominates in both tails. A linear boundary cannot express this rule.
+
+::: center
+![image](chapter08/figures/qda.png){width="80%"}
+:::
+
+For class sizes $n_k$, define within-class scatter $W=\sum_k\sum_{i\in k}(x_i-\mu_k)(x_i-\mu_k)^T$ and between-class scatter $B=\sum_k n_k(\mu_k-\mu)(\mu_k-\mu)^T$. The Fisher ratio is $v^TBv/v^TWv$. If $W$ is positive definite, substituting $u=W^{1/2}v$ reduces the maximization to the Rayleigh quotient of $W^{-1/2}BW^{-1/2}$. Consequently the directions solve $Bv=\lambda Wv$. Since $\sum_k n_k(\mu_k-\mu)=0$, the rank of $B$ is at most $K-1$. At most $K-1$ nonzero discriminant directions exist. If $W$ is singular, use a justified regularized estimate and validate it on independent data.
+
+##### Guided practice 7.
+
+For $W=\operatorname{diag}(2,8)$ and $B=\operatorname{diag}(4,4)$, find the generalized eigenvalues and leading direction.
+
+## Computational laboratory: covariance and discrimination
+
+Generate independent synthetic reference and evaluation patients. Compare sample and shrunk covariance, compute PCA loadings and fit Gaussian discriminant scores. Use fixed shrinkage for illustration; tuning would require a separate validation procedure. The class labels are simulated, not clinical diagnoses.
+
+### R implementation {#r-implementation-1 .unnumbered}
+
+    set.seed(801)
+    p <- 12
+    C <- .6^abs(outer(1:p,1:p,'-'))
+    X <- matrix(rnorm(10*p),10,p) %*% chol(C)
+    S <- cov(X)
+    A <- .7*S + .3*sum(diag(S))/p*diag(p)
+    stopifnot(min(eigen(A,symmetric=TRUE)$values)>0)
+    print(kappa(A,exact=TRUE))
+    M <- rbind(c(0,0),c(2,0),c(0,2))
+    Cs <- list(diag(2),diag(c(2,.5)),diag(c(.5,2)))
+    sim <- function(k,n) sweep(matrix(rnorm(n*2),n,2)%*%chol(Cs[[k]]),2,M[k,],'+')
+    train <- lapply(1:3,sim,n=100)
+    test <- do.call(rbind,lapply(1:3,sim,n=50))
+    y <- rep(1:3,each=50)
+    mu <- lapply(train,colMeans)
+    Slist <- lapply(train,cov)
+    score <- function(covs) sapply(1:3,function(k) {
+     d <- sweep(test,2,mu[[k]],'-'); C <- covs[[k]]
+     -.5*as.numeric(determinant(C,logarithm=TRUE)$modulus)-.5*rowSums(d*t(solve(C,t(d))))
+    })
+    print(mean(max.col(score(rep(list(Reduce('+',Slist)/3),3)))==y))
+    print(mean(max.col(score(Slist))==y))
+
+### Python implementation {#python-implementation-1 .unnumbered}
+
+    import numpy as np
+    rng = np.random.default_rng(801)
+    p = 12
+    C = .6 ** np.abs(np.arange(p)[:,None]-np.arange(p))
+    X = rng.multivariate_normal(np.zeros(p), C, 10)
+    S = np.cov(X, rowvar=False)
+    A = .7*S + .3*np.trace(S)/p*np.eye(p)
+    assert np.linalg.eigvalsh(A).min() > 0
+    print('rank, shrunk condition:', np.linalg.matrix_rank(S), np.linalg.cond(A))
+    V = np.linalg.eigh(A)[1][:,::-1]
+    assert np.allclose(V.T@V,np.eye(p))
+    means = np.array([[0,0],[2,0],[0,2]])
+    covs = [np.eye(2), np.diag([2,.5]), np.diag([.5,2])]
+    train = [rng.multivariate_normal(m,c,100) for m,c in zip(means,covs)]
+    test = np.vstack([rng.multivariate_normal(m,c,50) for m,c in zip(means,covs)])
+    y = np.repeat(np.arange(3),50)
+    M = [a.mean(0) for a in train]
+    Cs = [np.cov(a,rowvar=False) for a in train]
+    def scores(covs):
+        return np.column_stack([-.5*np.linalg.slogdet(c)[1]-.5*np.sum((test-m)*np.linalg.solve(c,(test-m).T).T,axis=1) for m,c in zip(M,covs)])
+    for name,cs in [('LDA',[np.mean(Cs,axis=0)]*3),('QDA',Cs)]:
+        print(name, np.mean(scores(cs).argmax(1)==y))
+
+## Additional review exercises
+
+1.  Derive the variance of $a^TX$ from the covariance definition.
+
+2.  Explain why a Gaussian density requires positive definite covariance for the displayed formula.
+
+3.  Find the conditional mean and variance for unit variances, correlation $.6$ and second marker 3.
+
+4.  Prove the Schur complement in the conditional covariance theorem is positive definite.
+
+5.  Shrink eigenvalues $(8,2,0)$ with $a=.6$.
+
+6.  Prove that identity-target shrinkage preserves trace.
+
+7.  Explain why a chi-square reference may fail for estimated covariance.
+
+8.  Find the first-component correlation for two standardized variables with correlation $.8$.
+
+9.  Explain how biplot coordinates reconstruct a rank-two approximation.
+
+10. Compute the weighted mean of $(1,3,5)$ with weights $(.2,.3,.5)$.
+
+11. Explain why marginal outlier screening can miss joint anomalies.
+
+12. Derive the QDA boundary for zero means, variances 1 and 9 and equal priors.
+
+13. For $W=\operatorname{diag}(1,4)$ and $B=\operatorname{diag}(2,12)$, find the leading Fisher direction.
+
+14. Prove that between-class scatter has rank at most $K-1$.
+
+15. Explain why shrinkage and scaling must be estimated within training folds.
+
+## Spectral shrinkage and effective model complexity
+
+Consider a centered patient-feature matrix $X$ and centered continuous outcome $y$. Centering allows the intercept to be recovered as $\bar y-\bar x^T\beta$. Throughout this section the intercept is not penalized. Ridge regression minimizes $$J(\beta)=\tfrac12\|y-X\beta\|^2+\tfrac\lambda2\|\beta\|^2.$$
+
+**Theorem.** For $\lambda>0$ the ridge solution is unique. If $X=U\Sigma V^T$ is a compact SVD, it is $$\widehat\beta_\lambda=\sum_{j=1}^r\frac{\sigma_j}{\sigma_j^2+\lambda}(u_j^Ty)v_j.$$
+
+**Proof.** The gradient equation is $(X^TX+\lambda I)\beta=X^Ty$. The coefficient matrix is positive definite since its quadratic form is $\|Xv\|^2+\lambda\|v\|^2$. Substitute the SVD and resolve along the right singular vectors and their orthogonal complement. The latter has zero coefficient because $X^Ty$ lies in the row space.
+
+The fitted values are $H_\lambda y$ with $H_\lambda=U\operatorname{diag}(\sigma_j^2/(\sigma_j^2+\lambda))U^T$. Its trace is the effective degrees of freedom of the centered fit. Unlike an orthogonal projection, $H_\lambda$ is not generally idempotent. Add one degree of freedom for an independently fitted intercept.
+
+**Worked example.** Two orthogonal directions in a synthetic biomarker design have singular values 4 and 1. The outcome coordinates are 8 and 2. Ordinary least squares gives coefficients 2 and 2 in these directions. At $\lambda=4$, ridge gives $32/20=1.6$ and $2/5=.4$. Effective degrees of freedom are $16/20+1/5=1$. The weaker direction is shrunk more aggressively.
+
+If $y=X\beta+\epsilon$ with independent errors of variance $s^2$, the coefficient variance in direction $v_j$ is $s^2\sigma_j^2/(\sigma_j^2+\lambda)^2$. The bias in that direction is $-\lambda(v_j^T\beta)/(\sigma_j^2+\lambda)$. Thus shrinkage trades variance for bias; it cannot be justified by conditioning alone.
+
+::: center
+![image](chapter08/figures/ridge2.png){width="83%"}
+:::
+
+##### Guided practice 8.
+
+For singular values 3 and 1 and $\lambda=3$, compute the two fitted-value shrinkage factors and their sum.
+
+## Lasso, elastic net and coordinate descent
+
+Use the objective $$F(\beta)=\tfrac12\|y-X\beta\|^2+\lambda_1\|\beta\|_1+\tfrac{\lambda_2}{2}\|\beta\|^2.$$ The absolute value has subgradient $\{1\}$ at positive arguments, $\{-1\}$ at negative arguments, and $[-1,1]$ at zero. A vector minimizes this convex objective exactly when $$X^T(X\beta-y)+\lambda_2\beta+\lambda_1 z=0,\quad z_j\in\partial|\beta_j|.$$ Consequently a zero coefficient is permitted if the absolute correlation of its column with the residual is at most $\lambda_1$. This is a mathematical selection criterion, not a test of biological relevance.
+
+**Theorem.** With all other coordinates fixed, the minimizing coordinate is $$\beta_j\leftarrow\frac{\mathcal S_{\lambda_1}(x_j^Tr_j)}{\|x_j\|^2+\lambda_2},\qquad r_j=y-\sum_{k\ne j}x_k\beta_k,$$ where $\mathcal S_t(z)=\operatorname{sign}(z)\max(|z|-t,0)$, provided the denominator is positive.
+
+**Proof.** Expand the squared residual in the single coordinate. The variable part is $a b^2/2-cb+\lambda_1|b|$, where $a=\|x_j\|^2+\lambda_2$ and $c=x_j^Tr_j$. On the positive and negative half-lines differentiate separately. At zero the subgradient condition is $|c|\le\lambda_1$. Combining the three cases gives the update.
+
+**Worked example.** For orthonormal columns and $X^Ty=(5,-2,1)^T$, lasso with $\lambda_1=2$ gives $(3,0,0)^T$. Elastic net with $\lambda_2=1$ gives $(1.5,0,0)^T$. Ridge with $\lambda_2=1$ and no lasso penalty gives $(2.5,-1,.5)^T$.
+
+If two columns are identical, the fitted value depends only on their coefficient sum. Lasso may have multiple optimal allocations; a positive quadratic penalty selects equal allocations because $a^2+b^2$ is minimized at $a=b$ for a fixed sum. In genomic analysis, correlated genes may therefore be selected differently across samples even when prediction is stable. Standardize using training data only, and report selection stability separately from prediction performance.
+
+##### Guided practice 9.
+
+For orthonormal columns and $X^Ty=(4,-3,.5)^T$, calculate elastic net coefficients at $\lambda_1=1,\lambda_2=2$.
+
+## Penalized logistic regression and IRLS
+
+Let $X$ include an intercept and $D$ be diagonal with zero for the intercept and one elsewhere. For binary outcomes, the penalized negative log likelihood is $$L(\beta)=\sum_i[\log(1+e^{\eta_i})-y_i\eta_i]+\tfrac\lambda2\beta^TD\beta,\quad\eta=X\beta.$$ Its gradient is $X^T(p-y)+\lambda D\beta$ and Hessian $X^TWX+\lambda D$. At finite coefficients, $W$ has positive diagonal entries. Newton's method solves the Hessian system for a step, rather than explicitly inverting it. Equivalently, with working response $z=\eta+W^{-1}(y-p)$, the next iterate solves $$(X^TWX+\lambda D)\beta_{\rm new}=X^TWz.$$ This is iteratively reweighted least squares (IRLS). In practice use the gradient form to avoid division by tiny weights, stable log-sum-exp evaluation, and backtracking if a full Newton step increases the objective.
+
+**Worked example.** Four synthetic patients have centered marker values $(-2,-1,1,2)$ and outcomes $(0,0,1,1)$. At zero coefficients, $p_i=.5$, $W=.25I$, and the slope score $X^T(y-p)$ is 3. The intercept score is zero. With slope penalty $\lambda=.5$, the slope Hessian is $2.5+.5=3$, so the first Newton slope is 1. The unpenalized data are separated; a finite slope estimate requires additional assumptions or regularization.
+
+##### Guided practice 10.
+
+Repeat the first Newton step with slope penalty $\lambda=2.5$. Compute the predicted probability for marker value 2 after the step.
+
+## Multinomial logistic regression and softmax
+
+For $K$ mutually exclusive outcomes, let $\eta_{ik}=x_i^Tb_k$ and $$p_{ik}=\frac{e^{\eta_{ik}}}{\sum_{h=1}^K e^{\eta_{ih}}}.$$ Subtracting the largest logit before exponentiation preserves probabilities and avoids overflow. Adding a common vector to all coefficient columns leaves probabilities unchanged; use a reference class with coefficient zero or another explicit identifiability constraint. If $Y$ is the one-hot outcome matrix and $P$ the probability matrix, cross-entropy has gradient $X^T(P-Y)$. For a single observation the logit Hessian is $\operatorname{diag}(p)-pp^T$. Its quadratic form equals the weighted variance of the entries of any vector, proving positive semidefiniteness. The common-shift direction is in its null space.
+
+**Worked example.** Three synthetic disease categories have logits $(\log 2,\log 3,0)$. Their probabilities are $(1/3,1/2,1/6)$. If the observed category is the third, the logit gradient is $(1/3,1/2,-5/6)$ and the loss is $\log 6$. The gradient sums to zero, consistent with shift invariance.
+
+## Partial least squares and supervised dimension reduction
+
+For centered $X,y$, define $w=X^Ty/\|X^Ty\|$ when the denominator is nonzero, $t=Xw$, $p=X^Tt/(t^Tt)$ and $q=y^Tt/(t^Tt)$. A one-component PLS predictor is $tq$. In a sequential PLS1 algorithm, deflate $X\leftarrow X-tp^T$ and $y\leftarrow y-tq$ before extracting another component. For prediction, apply the learned deflation steps to new centered observations in the same order. This avoids incorrectly treating later deflated directions as original feature coordinates.
+
+**Worked example.** Suppose $X^TX=\operatorname{diag}(9,1)$ and $X^Ty=(0,2)^T$. PCA selects the first direction because it has larger variance, while PLS selects the second direction. Its regression coefficient is 2. A low-variance biomarker can contain all the predictive information in this constructed example.
+
+## Model selection and cardiovascular risk prediction
+
+A validation fold must be excluded from every fitted preprocessing step, including imputation, scaling, feature selection and PLS. Select penalties on training folds, then refit on all training patients and evaluate once on independent test patients. If no test set is available, nested cross-validation uses outer folds for performance estimation and inner folds for tuning. Avoid choosing a model by its final test performance. For repeated measurements, keep each patient's visits together. Report calibration and discrimination with uncertainty; a high AUC does not imply accurate probabilities.
+
+::: center
+![image](chapter08/figures/path2.png){width="83%"}
+:::
+
+## Computational laboratory: penalized biomedical prediction
+
+Generate correlated synthetic biomarkers, with a continuous response and a binary outcome. Tune elastic net penalties by five-fold training-only validation; compare a one-component PLS model and fit ridge logistic regression. The R and Python scripts implement the same algorithms with independent random streams. The experiment is educational, not a clinical validation study.
+
+### R implementation {#r-implementation-2 .unnumbered}
+
+    set.seed(802)
+    X <- matrix(rnorm(300*8),300,8); X[,2:4] <- X[,2:4]+X[,1]
+    y <- 2*X[,1]-X[,5]+rnorm(300)
+    b <- rbinom(300,1,plogis(-.5+X[,1]-X[,5]))
+    sc <- function(A,B) {
+     m <- colMeans(A); s <- apply(A,2,sd)
+     list(A=scale(A,m,s),B=scale(B,m,s))
+    }
+    enet <- function(A,y,l1,l2) {
+     c <- rep(0,ncol(A)); z <- y-mean(y)
+     for(i in 1:1000) {
+      old <- c
+      for(j in seq_along(c)) {
+       x <- A[,j]; r <- z-A%*%c+x*c[j]; v <- sum(x*r)
+       c[j] <- sign(v)*max(abs(v)-l1,0)/(sum(x*x)+l2)
+      }
+      if(max(abs(c-old))<1e-9) break
+     }; c
+    }
+    fold <- sample(rep(1:5,each=48)); pen <- c(.1,1,10,30)
+    err <- sapply(pen,function(l) {
+     mean(unlist(lapply(1:5,function(k) {
+      v <- which(fold==k); t <- which(fold!=k)
+      S <- sc(X[t,],X[v,]); c <- enet(S$A,y[t],l,l)
+      (y[v]-mean(y[t])-S$B%*%c)^2
+     })))
+    })
+    l <- pen[which.min(err)]; S <- sc(X[1:240,],X[241:300,])
+    c <- enet(S$A,y[1:240],l,l)
+    w <- crossprod(S$A,y[1:240]-mean(y[1:240])); w <- w/sqrt(sum(w*w))
+    t <- S$A%*%w; q <- sum(t*(y[1:240]-mean(y[1:240])))/sum(t*t)
+    print(c(l,sqrt(mean((y[241:300]-mean(y[1:240])-S$B%*%c)^2)),sqrt(mean((y[241:300]-mean(y[1:240])-S$B%*%w*q)^2))))
+    A <- cbind(1,S$A); B <- cbind(1,S$B); D <- diag(c(0,rep(1,8))); c <- rep(0,9)
+    for(i in 1:50) {
+     p <- plogis(A%*%c); g <- crossprod(A,p-b[1:240])+D%*%c
+     step <- solve(crossprod(A,A*as.vector(p*(1-p)))+D,g)
+     c <- c-step; if(sqrt(sum(step^2))<1e-9) break
+    }
+    p <- as.vector(plogis(B%*%c)); z <- b[241:300]
+    auc <- mean(outer(p[z==1],p[z==0],'>')+.5*outer(p[z==1],p[z==0],'=='))
+    print(c(auc,mean((p-z)^2)))
+
+### Python implementation {#python-implementation-2 .unnumbered}
+
+    import numpy as np
+    from scipy.special import expit
+    from sklearn.metrics import roc_auc_score
+    rng=np.random.default_rng(802)
+    X=rng.normal(size=(300,8)); X[:,1:4]+=X[:,[0]]
+    y=2*X[:,0]-X[:,4]+rng.normal(size=300)
+    b=rng.binomial(1,expit(-.5+X[:,0]-X[:,4]))
+    def scale(A,B):
+        m=A.mean(0); s=A.std(0); return (A-m)/s,(B-m)/s
+    def enet(A,y,l1,l2):
+        c=np.zeros(A.shape[1]); z=y-y.mean()
+        for _ in range(1000):
+            old=c.copy()
+            for j in range(len(c)):
+                x=A[:,j]; r=z-A@c+x*c[j]; v=x@r
+                c[j]=np.sign(v)*max(abs(v)-l1,0)/(x@x+l2)
+            if np.max(abs(c-old))<1e-9: break
+        return c
+    folds=np.array_split(rng.permutation(240),5)
+    pen=[.1,1,10,30]; errors=[]
+    for l in pen:
+        e=[]
+        for v in folds:
+            t=np.setdiff1d(np.arange(240),v)
+            A,B=scale(X[t],X[v]); c=enet(A,y[t],l,l)
+            e.extend((y[v]-y[t].mean()-B@c)**2)
+        errors.append(np.mean(e))
+    l=pen[np.argmin(errors)]
+    A,B=scale(X[:240],X[240:]); c=enet(A,y[:240],l,l)
+    w=A.T@(y[:240]-y[:240].mean()); w/=np.linalg.norm(w)
+    t=A@w; q=t@(y[:240]-y[:240].mean())/(t@t)
+    print('penalty, elastic net RMSE, PLS RMSE',l,np.sqrt(np.mean((y[240:]-y[:240].mean()-B@c)**2)),np.sqrt(np.mean((y[240:]-y[:240].mean()-B@w*q)**2)))
+    A=np.c_[np.ones(240),A]; B=np.c_[np.ones(60),B]
+    D=np.diag([0]+[1]*8); c=np.zeros(9)
+    for _ in range(50):
+        p=expit(A@c); g=A.T@(p-b[:240])+D@c
+        step=np.linalg.solve(A.T@(p[:,None]*(1-p[:,None])*A)+D,g)
+        c-=step
+        if np.linalg.norm(step)<1e-9: break
+    assert np.linalg.norm(A.T@(expit(A@c)-b[:240])+D@c)<1e-6
+    p=expit(B@c)
+    print('logistic AUC, Brier',roc_auc_score(b[240:],p),np.mean((p-b[240:])**2))
+
+## Additional review exercises
+
+1.  Derive the ridge normal equations and prove uniqueness for positive penalty.
+
+2.  For singular values 5 and 2, find the effective degrees of freedom at penalty 4.
+
+3.  Show that ridge fitted-value shrinkage factors decrease with the penalty.
+
+4.  Derive the lasso zero-coordinate condition.
+
+5.  Soft-threshold $(6,-2,1)$ at threshold 2.
+
+6.  Explain why duplicate predictors can make lasso coefficients nonunique.
+
+7.  For orthonormal columns and $X^Ty=(3,-4)$, compute elastic net coefficients with both penalties equal to 1.
+
+8.  Prove the logistic Hessian is positive semidefinite.
+
+9.  Derive the IRLS working response from the Newton step.
+
+10. Compute softmax probabilities for logits $(0,\log 2,\log 5)$.
+
+11. Prove softmax invariance under a common logit shift.
+
+12. Find the first PLS direction when $X^Ty=(1,2,2)^T$.
+
+13. Explain why supervised dimension reduction must occur inside validation folds.
+
+14. Explain the difference between inner and outer folds in nested cross-validation.
+
+15. Describe two reasons why a synthetic cardiovascular prediction model cannot be deployed clinically.
+
+## Clustering as a matrix optimization problem
+
+A patient-feature matrix may contain measurements without known disease subtypes. Clustering seeks a useful partition, not a diagnosis. In this section all observations are synthetic. Distances depend on the choice of features, units, missing-data treatment and population sampled. Fit any scaling transformation on development observations before applying it to validation observations.
+
+For $n$ row vectors $x_i$ and $K$ nonempty clusters, let $Z$ be the $n\times K$ membership matrix with exactly one 1 in each row. Let $M$ contain the $K$ centroid rows. The k-means objective is $$J(Z,M)=\|X-ZM\|_F^2.$$
+
+**Theorem.** For fixed membership $Z$, the unique optimal centroid matrix is $M=(Z^TZ)^{-1}Z^TX$. For fixed centroids, assigning each observation to a nearest centroid minimizes $J$ if the resulting groups are nonempty.
+
+**Proof.** The derivative with respect to $M$ is $2Z^T(ZM-X)$. The diagonal entries of $Z^TZ$ are the positive cluster sizes, so the normal equation has a unique solution. For fixed $M$, the objective is a sum of independent squared distances, one per row. Minimizing each term gives the nearest-centroid rule, provided the resulting groups are nonempty.
+
+Lloyd's algorithm alternates these operations. With nonempty groups, deterministic tie handling and strict improvement whenever membership changes, it terminates because there are finitely many partitions. It need not find a global minimum. Empty groups require an explicit restart or reassignment rule.
+
+**Worked example.** Four standardized synthetic patient profiles are $(0,0),(0,2),(4,0),(4,2)$. Start with centroids $(0,0)$ and $(4,0)$. The assignments separate the two columns of points. The updated centroids are $(0,1)$ and $(4,1)$; the objective decreases from 8 to 4. The horizontal partition has centroids $(2,0),(2,2)$ and objective 16.
+
+The total scatter decomposes into within- and between-cluster scatter. Writing $\bar x$ for the overall mean, expand $x_i-\bar x=(x_i-m_k)+(m_k-\bar x)$ within each group. The cross terms vanish because residuals sum to zero. Hence $$\sum_i\|x_i-\bar x\|^2=J+\sum_k n_k\|m_k-\bar x\|^2.$$
+
+##### Guided practice 11.
+
+For the four profiles above, compute total scatter and between-cluster scatter for the vertical partition. Verify the identity.
+
+## Hierarchical clustering and linkage
+
+Agglomerative clustering begins with singleton groups and merges the closest pair until one group remains. Single linkage uses the minimum pairwise distance, complete linkage the maximum, and average linkage the mean. Ward linkage instead minimizes the increase in within-group squared error.
+
+**Theorem.** Merging groups $A,B$ of sizes $a,b$ increases within-group squared error by $$\Delta(A,B)=\frac{ab}{a+b}\|m_A-m_B\|^2.$$
+
+**Proof.** The merged mean is $(am_A+bm_B)/(a+b)$. Expand each group's residual about this mean. The cross terms vanish, leaving $a\|m_A-m\|^2+b\|m_B-m\|^2$. Substitution yields the stated expression.
+
+**Worked example.** Two groups of synthetic gene-expression profiles have sizes 2 and 3 and means $(1,2)$ and $(4,2)$. Ward's merge cost is $(6/5)9=10.8$. A singleton with mean $(2,2)$ has merge cost $2/3$ with the first group. Ward's rule favors the latter merge.
+
+A dendrogram represents the nested merges. Its height depends on linkage and software convention; for Ward linkage some implementations report $\sqrt{2\Delta}$ rather than $\Delta$. A cut at a chosen height defines a partition, but neither a visually appealing tree nor a large gap proves the existence of biological subtypes. Single linkage can chain observations through intermediate points; complete linkage is sensitive to extreme pairwise distances.
+
+::: center
+![image](chapter08/figures/clusters3.png){width="82%"}
+:::
+
+## Gaussian mixtures and latent membership
+
+A finite Gaussian mixture models the density as $f(x)=\sum_{k=1}^K\pi_k\phi(x;\mu_k,C_k)$, with positive weights summing to one and positive definite covariances. Unlike k-means, membership is probabilistic. Bayes' rule gives responsibilities $$r_{ik}=\frac{\pi_k\phi(x_i;\mu_k,C_k)}{\sum_j\pi_j\phi(x_i;\mu_j,C_j)}.$$ The expectation-maximization (EM) algorithm alternates responsibility calculation and parameter updates: $$N_k=\sum_i r_{ik},\quad \pi_k=N_k/n,\quad \mu_k=N_k^{-1}\sum_i r_{ik}x_i,$$ $$C_k=N_k^{-1}\sum_i r_{ik}(x_i-\mu_k)(x_i-\mu_k)^T.$$ These updates follow by maximizing the expected complete-data log likelihood. The mean update is a weighted least-squares solution; the covariance update follows by differentiating with respect to the precision matrix. For the weights, a Lagrange multiplier for $\sum_k\pi_k=1$ gives $N_k/n$.
+
+**Theorem.** An exact EM update with well-defined finite likelihood does not decrease observed-data log likelihood.
+
+**Proof.** For any positive probability vector $r_i$, Jensen's inequality gives $$\log\sum_k a_{ik}\ge\sum_k r_{ik}\log(a_{ik}/r_{ik}),$$ where $a_{ik}=\pi_k\phi(x_i;\mu_k,C_k)$. Equality holds when $r_{ik}=a_{ik}/\sum_j a_{ij}$. The E step makes the bound tight at the old parameters; the M step increases the bound, and the new observed likelihood is at least the new bound. Summing over observations proves the claim.
+
+**Worked example.** For two equally weighted univariate Gaussian components with means 0 and 2 and variance 1, a measurement $x=1$ has equal responsibilities. At $x=2$, the responsibility for the second component is $1/(1+e^{-2})\approx .881$. These are model-based membership probabilities, not diagnostic probabilities.
+
+Unrestricted mixture likelihood can diverge when a covariance collapses onto one observation. Use covariance floors or constrained models and multiple initializations. Evaluate likelihood using stable log-sum-exp computations. A regularized update is not necessarily an exact maximizer of the original likelihood; monitor the appropriate objective. Component labels can permute between fits.
+
+##### Guided practice 12.
+
+For the preceding mixture at $x=0$, compute both responsibilities. Explain why a hard assignment loses information.
+
+## Spectral clustering and graph geometry
+
+Construct a symmetric nonnegative similarity matrix $W$ with zero diagonal, for example $w_{ij}=\exp(-\|x_i-x_j\|^2/(2h^2))$ for distinct observations. Define $D=\operatorname{diag}(W\mathbf1)$ and $L=D-W$. Assume all degrees are positive when using normalized matrices.
+
+**Theorem.** The graph Laplacian satisfies $v^TLv=\tfrac12\sum_{ij}w_{ij}(v_i-v_j)^2$. Its nullity equals the number of connected components.
+
+**Proof.** Expand the square and use symmetry and the row sums. Every term is nonnegative. Equality requires equal coordinates along every positive-weight edge, hence constant coordinates on each connected component. Conversely any such vector is annihilated by $L$. The component indicators form a basis of the kernel.
+
+For a partition $A,B$, the normalized cut is $\operatorname{cut}(A,B)(1/\operatorname{vol}(A)+1/\operatorname{vol}(B))$, where volume is the sum of degrees. Choose a vector constant on each side, with $v^TD\mathbf1=0$. Its quotient $v^TLv/(v^TDv)$ equals this normalized cut. Relaxing the discrete constraint yields the second generalized eigenvector of $Lv=\lambda Dv$. Equivalently diagonalize $L_s=D^{-1/2}LD^{-1/2}$. For multiple groups, use the smallest eigenvectors of $L_s$, normalize nonzero embedding rows and cluster those rows. Isolated nodes require separate treatment.
+
+**Worked example.** A four-patient graph has edges 1--2 and 3--4 of weight 1, with no cross edges. Its Laplacian consists of two diagonal blocks $\begin{pmatrix}1&-1\\-1&1\end{pmatrix}$. The eigenvalues are $0,0,2,2$. The two normalized component indicators embed the two pairs at distinct locations. Adding a small positive cross edge makes the graph connected and removes one zero eigenvalue.
+
+::: center
+![image](chapter08/figures/spectral3.png){width="82%"}
+:::
+
+Bandwidth and graph sparsity determine the geometry. Very small bandwidth can disconnect the graph; very large bandwidth can obscure local structure. In high dimensions, distances may concentrate. Spectral clustering is typically transductive: embedding new patients requires a specified extension or refitting protocol.
+
+## Kernel matrices and maximum-margin classification
+
+A kernel $k(x,z)=\langle\phi(x),\phi(z)\rangle$ defines a Gram matrix $K$. For any coefficients $c$, $c^TKc=\|\sum_i c_i\phi(x_i)\|^2\ge0$. The linear kernel is $x^Tz$; the polynomial kernel $(1+x^Tz)^d$ for nonnegative integer $d$ corresponds to scaled monomials. The Gaussian kernel is positive semidefinite: factor it into positive diagonal factors times $\exp(x^Tz/h^2)$ and expand the latter in a power series of positive semidefinite polynomial Gram matrices. A graph adjacency matrix need not be a valid kernel merely because its entries are nonnegative.
+
+For binary labels $y_i\in\{-1,1\}$, a hard-margin support vector machine minimizes $\|w\|^2/2$ subject to $y_i(w^Tx_i+b)\ge1$. The distance between the two supporting hyperplanes is $2/\|w\|$. The soft-margin formulation introduces nonnegative slack $\xi_i$ and adds $C\sum_i\xi_i$ to the objective. Eliminating slack yields hinge loss $\max(0,1-y_i(w^Tx_i+b))$.
+
+**Theorem.** The soft-margin dual is $$\max_\alpha\ \mathbf1^T\alpha-\tfrac12\alpha^T\operatorname{diag}(y)K\operatorname{diag}(y)\alpha,\quad
+0\le\alpha_i\le C,\quad y^T\alpha=0.$$
+
+**Proof.** Introduce nonnegative multipliers for the margin and slack constraints. Stationarity in $w,b,\xi$ gives $w=\sum_i\alpha_i y_i\phi(x_i)$, $\sum_i\alpha_i y_i=0$ and $C-\alpha_i-\gamma_i=0$. Substitution gives the dual. Strictly feasible slack exists, so convex strong duality applies.
+
+**Worked example.** Two synthetic profiles on the real line have coordinates $-2,2$ and labels $-1,1$. The constraints imply $4w\ge2$, so the minimum norm solution is $w=1/2,b=0$. The supporting hyperplanes are the points $-2,2$, separated by distance 4. The decision boundary is 0.
+
+Kernel prediction uses $f(x)=\sum_i\alpha_i y_i k(x_i,x)+b$. Its sign gives the class; its magnitude is not a calibrated probability. Choose kernel bandwidth and penalty within training folds. For imbalanced outcomes report class-specific performance rather than accuracy alone.
+
+##### Guided practice 13.
+
+Compute the hard-margin solution for points $-1,3$ with labels $-1,1$. Find the decision boundary and margin width.
+
+## Validation and stability of biomedical clusters
+
+For observation $i$, let $a_i$ be its mean distance to other members of its cluster and $b_i$ the smallest mean distance to another cluster. The silhouette is $(b_i-a_i)/\max(a_i,b_i)$, conventionally zero for singletons or zero denominator. It measures separation in the chosen geometry, not biological truth. The adjusted Rand index compares two partitions using pair counts corrected for chance; it is invariant to label permutations. If $n_{kl}$ is a contingency table, let $A=\sum_{kl}{n_{kl}\choose2}$, $B=\sum_k{n_{k+}\choose2}$, $C=\sum_l{n_{+l}\choose2}$ and $T={n\choose2}$. Then ARI is $(A-BC/T)/((B+C)/2-BC/T)$ when the denominator is nonzero. Identical degenerate partitions are conventionally assigned 1.
+
+**Worked example.** Two partitions of four observations are $(1,1,2,2)$ and $(1,2,1,2)$. The contingency table contains four ones. Thus $A=0,B=C=2,T=6$, giving ARI $=-1/2$. A relabeling of the first partition would instead give ARI 1.
+
+Assess stability by resampling independent patients, refitting preprocessing and clustering, and comparing assignments on common observations or a fixed evaluation cohort. Repeated visits must remain grouped by patient. Report sensitivity to scaling, cluster count and bandwidth. A stable partition can still reflect batch effects or measurement artifacts; an unstable partition should not be treated as a definitive phenotype.
+
+## Computational laboratory: nonlinear patient geometry
+
+The following paired programs simulate two curved groups with independent Gaussian noise. The R version uses a Gaussian affinity graph, whereas Python uses a nearest-neighbor graph; optional R packages mclust and e1071 extend the laboratory to mixtures and SVMs. Python reports silhouette as well as adjusted Rand index. A disconnected nearest-neighbor graph can trigger a warning; inspect connected components before interpreting its embedding. The labels are retained only for evaluation. Compare k-means and normalized spectral clustering, inspect silhouette and adjusted Rand index, and fit a Gaussian mixture by EM. The SVM example uses a separate training/test split and training-only standardization. Results are illustrative, not clinical validation. The two languages use independent random generators, so numerical results need not coincide.
+
+### R implementation (base R) {#r-implementation-base-r .unnumbered}
+
+    set.seed(803)
+    t <- runif(120,0,pi)
+    X <- rbind(cbind(cos(t),sin(t)),
+               cbind(1-cos(t),.5-sin(t))) + matrix(rnorm(480,sd=.07),240,2)
+    y <- rep(1:2,each=120)
+    ari <- function(a,b) {
+      tab <- table(a,b); A <- sum(choose(tab,2))
+      B <- sum(choose(rowSums(tab),2)); C <- sum(choose(colSums(tab),2))
+      T <- choose(length(a),2); den <- (B+C)/2-B*C/T
+      if(den==0) return(1)
+      (A-B*C/T)/den
+    }
+    km <- kmeans(X,2,nstart=20)$cluster
+    W <- exp(-as.matrix(dist(X))^2/(2*.15^2)); diag(W) <- 0
+    D <- diag(1/sqrt(rowSums(W)))
+    E <- eigen(diag(nrow(X))-D%*%W%*%D,symmetric=TRUE)
+    U <- E$vectors[,order(E$values)[1:2]]
+    U <- U/sqrt(rowSums(U^2))
+    sp <- kmeans(U,2,nstart=20)$cluster
+    print(c(kmeans=ari(y,km),spectral=ari(y,sp)))
+    # Optional packages for mixture and SVM:
+    if(requireNamespace('mclust',quietly=TRUE)) {
+      g <- mclust::Mclust(X,G=2,verbose=FALSE)
+      print(ari(y,g$classification))
+    }
+    if(requireNamespace('e1071',quietly=TRUE)) {
+      tr <- c(sample(1:120,90),sample(121:240,90))
+      for(k in c('linear','radial')) {
+        m <- e1071::svm(X[tr,],factor(y[tr]),kernel=k,scale=TRUE)
+        print(mean(predict(m,X[-tr,])==factor(y[-tr])))
+      }
+    }
+
+### Python implementation {#python-implementation-3 .unnumbered}
+
+    import numpy as np
+    from sklearn.datasets import make_moons
+    from sklearn.cluster import KMeans, SpectralClustering
+    from sklearn.mixture import GaussianMixture
+    from sklearn.metrics import adjusted_rand_score, silhouette_score
+    from sklearn.model_selection import train_test_split
+    from sklearn.preprocessing import StandardScaler
+    from sklearn.svm import SVC
+    from sklearn.pipeline import make_pipeline
+    X, y = make_moons(n_samples=240, noise=.07, random_state=803)
+    for name, model in [('k-means', KMeans(2, n_init=20, random_state=8)),
+                        ('spectral', SpectralClustering(2, affinity='nearest_neighbors',
+                         n_neighbors=12, random_state=8)),
+                        ('mixture', GaussianMixture(2, reg_covar=1e-5, random_state=8))]:
+        labels = model.fit_predict(X)
+        print(name, adjusted_rand_score(y, labels), silhouette_score(X, labels))
+    A, B, u, v = train_test_split(X, y, test_size=.25, stratify=y, random_state=8)
+    for kernel in ['linear', 'rbf']:
+        model = make_pipeline(StandardScaler(), SVC(kernel=kernel, C=1))
+        model.fit(A, u)
+        print(kernel, model.score(B, v))
+    W = np.array([[0,1,0],[1,0,1],[0,1,0]])
+    L = np.diag(W.sum(axis=1))-W
+    assert np.allclose(np.linalg.eigvalsh(L), [0,1,3])
+
+## Additional review exercises
+
+1.  Derive the centroid normal equation from the Frobenius objective.
+
+2.  For points 0,2,8,10, compute the two-cluster objective for groups $(0,2)$ and $(8,10)$.
+
+3.  Compute the Ward merge cost for sizes 3 and 6 and centroid distance 2.
+
+4.  Explain how single and complete linkage differ for points 0,1,4.
+
+5.  For equal mixture weights and unit variances with means 0 and 4, find responsibilities at 2.
+
+6.  Derive the EM mean update from weighted squared error.
+
+7.  Explain why unrestricted Gaussian mixture likelihood can diverge.
+
+8.  Find the Laplacian of a three-node path with unit weights.
+
+9.  Prove that the Laplacian of any undirected nonnegative graph is positive semidefinite.
+
+10. Find the normalized cut of the first node versus the other two in the unit path.
+
+11. Prove that a linear kernel Gram matrix is positive semidefinite.
+
+12. For a signed margin of $-.5$, compute hinge loss.
+
+13. For $a_i=2,b_i=5$, compute silhouette.
+
+14. Explain why cluster labels cannot be compared directly across runs.
+
+15. Design a patient-level stability study for repeated biomarker measurements.
+
+## Neural networks as compositions of maps
+
+A clinical prediction model may need to represent interactions among measurements rather than simply add their contributions. For example, two synthetic laboratory markers may jointly indicate a simulated outcome only when both are high or both are low. A linear decision boundary cannot separate these two corners of a square from the other two. Neural networks combine affine maps with nonlinear functions to represent such patterns. The examples below are mathematical experiments, not validated clinical models.
+
+Use column vectors for individual observations. For layer $l$, with $d_{l-1}$ inputs and $d_l$ outputs, define $$z_l=W_la_{l-1}+b_l,\qquad a_l=g_l(z_l),\qquad a_0=x,$$ where $W_l\in\mathbb R^{d_l\times d_{l-1}}$ and $b_l\in\mathbb R^{d_l}$. The activation acts componentwise unless otherwise stated. A batch of $n$ observations is stored as columns in $A_0$; the corresponding affine operation is $Z_l=W_lA_{l-1}+b_l\mathbf1^T$. This convention differs from the patient-by-feature matrices used earlier; transposition converts between the two.
+
+**Theorem.** A composition of affine layers without nonlinear activations is affine.
+
+**Proof.** For two layers, substitution gives $W_2(W_1x+b_1)+b_2=W_2W_1x+W_2b_1+b_2$. Induction on the number of layers completes the proof.
+
+Thus depth alone cannot produce a nonlinear decision boundary. Common activations include $\sigma(t)=(1+e^{-t})^{-1}$, $\tanh(t)$ and $\operatorname{ReLU}(t)=\max(0,t)$. Their derivatives are respectively $\sigma(t)(1-\sigma(t))$, $1-\tanh^2(t)$ and the indicator of $t>0$ away from zero. At zero a ReLU subgradient may be selected for optimization.
+
+**Worked example --- A nonlinear marker interaction.** For binary marker indicators $x_1,x_2$, let $h_1=\operatorname{ReLU}(x_1-x_2)$ and $h_2=\operatorname{ReLU}(x_2-x_1)$. Then $h_1+h_2=|x_1-x_2|$. The logit $2-4(h_1+h_2)$ equals 2 for equal indicators and $-2$ otherwise. The corresponding probabilities are approximately .881 and .119. The hidden layer creates a feature that is not affine in the original inputs.
+
+![Activation functions and their different responses to signed inputs.](chapter08/figures/activation4.png){width="72%"}
+
+## Backpropagation and matrix differentiation
+
+For a binary outcome $y$, let the last layer be a scalar logit $z_L$ with probability $p=\sigma(z_L)$. The loss is $\ell=\log(1+e^{z_L})-yz_L$. Differentiating gives $\delta_L=p-y$. For hidden layers define $\delta_l=\nabla_{z_l}\ell$.
+
+**Theorem --- Backpropagation.** For differentiable componentwise activations, the gradients satisfy $$\delta_l=(W_{l+1}^T\delta_{l+1})\odot g_l'(z_l),\qquad
+\nabla_{W_l}\ell=\delta_la_{l-1}^T,\qquad \nabla_{b_l}\ell=\delta_l.$$
+
+**Proof.** The differential $dz_{l+1}=W_{l+1}\operatorname{diag}(g_l'(z_l))dz_l$ yields the first identity by transposing the Jacobian. Holding the previous activation fixed, $dz_l=(dW_l)a_{l-1}+db_l$. Thus $d\ell=\delta_l^T(dW_l)a_{l-1}+\delta_l^Tdb_l$. Identifying coefficients in the Frobenius inner product gives the remaining identities.
+
+For a batch, the weight gradient of the mean loss is $\Delta_l A_{l-1}^T/n$ and the bias gradient is $\Delta_l\mathbf1/n$. A ridge penalty $\lambda\sum_l\|W_l\|_F^2/2$ adds $\lambda W_l$ to each weight gradient. Biases need not be penalized.
+
+**Worked example --- One forward and backward pass.** Let $x=(1,2)^T$, $W_1=I$, $b_1=0$, $g_1=\operatorname{ReLU}$, $W_2=(1,-1)$ and $b_2=0$. With $y=1$, the logit is $-1$ and $p=.26894$. Write $d=p-1$. The output gradient is $(d,2d)$ and the hidden error is $(d,-d)^T$. The first weight gradient is $\begin{pmatrix}d&2d\\-d&-2d\end{pmatrix}$. A gradient step subtracts a positive multiple of these gradients. Both hidden units are active, so their activation derivatives are one.
+
+##### Gradient checking.
+
+For any parameter direction $H$ of unit Frobenius norm, compare the analytic directional derivative $\langle\nabla F,H\rangle_F$ with $[F(W+\epsilon H)-F(W-\epsilon H)]/(2\epsilon)$. For smooth functions the truncation error is of order $\epsilon^2$; extremely small steps may amplify roundoff. Avoid ReLU kinks in this test.
+
+## Optimization and gradient propagation
+
+Full-batch gradient descent uses $\theta_{t+1}=\theta_t-\eta\nabla F(\theta_t)$. A uniformly sampled mini-batch gives an unbiased estimate of the mean data-loss gradient, conditional on the current parameters. Sampling without replacement within an epoch introduces dependence between successive updates. Momentum uses $v_{t+1}=\gamma v_t+g_t$ and $\theta_{t+1}=\theta_t-\eta v_{t+1}$. These methods do not guarantee global optimality for a nonlinear network.
+
+**Theorem --- Layer sensitivity.** If each activation is Lipschitz with constant $c_l$, the network has Lipschitz constant at most $\prod_l c_l\|W_l\|_2$.
+
+**Proof.** For two inputs, subtract the affine maps; biases cancel. Apply the activation Lipschitz inequality and the induced matrix norm inequality at each layer. Multiplying the bounds proves the result.
+
+The same product bounds the norm of the Jacobian wherever differentiable. Small factors can attenuate gradients, whereas large factors can amplify them. The bound is not an equality and does not determine actual training behavior.
+
+**Worked example.** Three layers with spectral norms 2, 3 and .5 and ReLU activations have a Lipschitz bound of 3. A perturbation of norm .02 therefore changes the output by at most .06. This is a mathematical sensitivity bound, not a guarantee of clinical robustness.
+
+##### Guided practice 14.
+
+For the preceding forward-pass example, replace $y=1$ with $y=0$. Compute both weight gradients and the updated output weights for step size .1.
+
+## Autoencoders and representation learning
+
+An autoencoder consists of an encoder $f:\mathbb R^p\to\mathbb R^r$ and decoder $g:\mathbb R^r\to\mathbb R^p$. A common training objective is the mean squared reconstruction error. With centered patient columns $X$, a linear encoder $U^T$ and tied decoder $U$ with $U^TU=I$, the reconstruction is $UU^TX$.
+
+**Theorem.** Among orthonormal $p\times r$ matrices $U$, the minimum squared reconstruction error is $\sum_{j>r}\sigma_j(X)^2$.
+
+**Proof.** Orthogonal projection gives $\|X-UU^TX\|_F^2=\|X\|_F^2-\operatorname{tr}(U^TXX^TU)$. In an eigenbasis of $XX^T$, the trace is a weighted sum of eigenvalues with weights between zero and one summing to $r$. It is maximized by selecting the $r$ largest eigenvalues, which are squared singular values.
+
+Nonlinear autoencoders replace these linear maps with networks. Denoising autoencoders receive corrupted inputs and reconstruct clean targets. Their reconstruction error may be useful as an anomaly score, but unusual observations need not be diseased and a network may reconstruct unusual inputs well. Fit preprocessing and the encoder on training patients only; select thresholds on separate validation data.
+
+**Worked example.** A centered signal matrix has singular values 8, 4, 2 and 1. A rank-two tied linear autoencoder has minimum squared reconstruction error $2^2+1^2=5$, retaining $80/85$ of the squared Frobenius norm.
+
+## Convolutional layers and medical imaging
+
+For a one-dimensional signal $x$ of length $n$ and a filter $k$ of length $m$, the valid cross-correlation used in many neural network libraries is $y_i=\sum_{j=0}^{m-1}k_jx_{i+j}$. It is a linear map for fixed filter coefficients. Mathematical convolution reverses the filter; the distinction matters when interpreting a learned filter.
+
+**Worked example.** For $x=(1,2,4,3)^T$ and $k=(-1,1)^T$, the output is $(1,2,-1)^T$ and the operator is $$T=\begin{pmatrix}-1&1&0&0\\0&-1&1&0\\0&0&-1&1\end{pmatrix}.$$ Its null space is the constant signals. Its adjoint $T^T$ maps output residuals back to the input grid.
+
+For an image with height $H$, width $W$, $c$ input channels and $q$ output channels, a valid stride-one layer with square $m\times m$ filters has output shape $(H-m+1)\times(W-m+1)\times q$. The parameter count including biases is $q(m^2c+1)$, independent of image dimensions. Sharing parameters across locations makes the layer translation equivariant away from boundaries. Pooling and stride can lose small features or alter equivariance. Padding choices also affect boundary behavior.
+
+![Synthetic image and valid horizontal difference response. Bright and dark responses mark opposite intensity transitions, not diagnostic findings.](chapter08/figures/filter4.png){width="90%"}
+
+##### Guided practice 15.
+
+For a $32\times32$ image with two channels, eight $3\times3$ filters and stride one without padding, find output dimensions and parameter count. Compare with a dense map from the flattened image to eight outputs.
+
+## Graph neural networks
+
+Let $A$ be a symmetric nonnegative adjacency matrix for a biological interaction network. Add self-loops $\widetilde A=A+I$ and let $\widetilde D$ contain its row sums. One graph convolution layer is $$H_{l+1}=g(\widetilde D^{-1/2}\widetilde A\widetilde D^{-1/2}H_lW_l).$$ Here rows of $H_l$ represent nodes, and columns represent features. The left multiplication mixes neighboring node features; right multiplication mixes feature channels. This row convention is natural for graphs.
+
+**Theorem --- Permutation equivariance.** Relabeling nodes by a permutation matrix $P$ relabels the output of this graph layer by $P$.
+
+**Proof.** The relabeled adjacency and degree matrices are $P\widetilde AP^T$ and $P\widetilde DP^T$. Their normalized product is $PSP^T$, where $S=\widetilde D^{-1/2}\widetilde A\widetilde D^{-1/2}$. The relabeled features are $PH_l$. Since $P^TP=I$, the preactivation becomes $PSH_lW_l$. Componentwise activation commutes with row permutation.
+
+**Worked example.** For a three-node path with self-loops, degrees are $(2,3,2)$. With scalar features $(2,0,2)^T$, the normalized aggregate is $(1,4/\sqrt6,1)^T$. The middle node receives information from both neighbors.
+
+Repeated averaging can make node representations increasingly similar. Graph construction must reflect the intended prediction setting: a graph containing test-patient edges may be acceptable in a declared transductive task but not in an inductive evaluation of new independent patients.
+
+##### Guided practice 16.
+
+Relabel the path by reversing its node order. Verify the preceding theorem for features $(1,2,3)^T$ and identity activation.
+
+## Interpretability and validation of neural models
+
+A local input gradient $\nabla_x f(x)$ describes infinitesimal sensitivity, not a causal effect. For an affine model it equals the coefficient vector; for a nonlinear network it depends on the observation. Integrated gradients average derivatives along a path from a reference input $x_0$: $$I_j=(x_j-x_{0j})\int_0^1\partial_j f(x_0+t(x-x_0))\,dt.$$ By the chain rule and fundamental theorem of calculus, $\sum_j I_j=f(x)-f(x_0)$ for a continuously differentiable model (also for piecewise smooth models along suitable paths). The baseline influences interpretation. Correlated features and implausible interpolation paths complicate conclusions.
+
+**Worked example.** For $f(x)=x_1x_2$, baseline $(0,0)$ and input $(2,3)$, the two integrated gradients are both 3. Their sum is 6, the change in output. Neither attribution implies a causal effect.
+
+Use patient-level splits, training-only scaling, validation-based stopping and a locked test set. Report discrimination and calibration with uncertainty; compare with simple baselines. A model trained on one hospital may fail elsewhere because of acquisition, population or workflow changes. Synthetic experiments cannot establish clinical effectiveness.
+
+## Computational laboratory: nonlinear prediction
+
+Generate independent synthetic marker pairs with outcome probability .9 when their signs differ and .1 otherwise. Train a small tanh network using full-batch gradients; compare with a linear logistic baseline on independent test observations. Check a weight gradient by finite differences. The two languages use independent random streams and therefore need not give identical results. No external patient data are used.
+
+### R implementation {#r-implementation-3 .unnumbered}
+
+    set.seed(804)
+    simulate <- function(n) {
+      X <- matrix(rnorm(2*n),2,n)
+      p <- ifelse(X[1,]*X[2,]<0,.9,.1)
+      list(X=X,y=matrix(rbinom(n,1,p),1,n))
+    }
+    a <- simulate(600); test <- simulate(300)
+    X <- a$X; y <- a$y
+    W <- matrix(rnorm(16,0,.6),8,2); b <- matrix(0,8,1)
+    V <- matrix(rnorm(8,0,.6),1,8); c0 <- 0
+    forward <- function(X) {
+      H <- tanh(sweep(W%*%X,1,b[,1],'+'))
+      z <- V%*%H+c0
+      list(H=H,z=z,p=plogis(z))
+    }
+    loss <- function() {
+      z <- forward(X)$z
+      mean(pmax(z,0)+log1p(exp(-abs(z)))-y*z)
+    }
+    grads <- function() {
+      f <- forward(X); d <- (f$p-y)/ncol(X)
+      e <- (t(V)%*%d)*(1-f$H^2)
+      list(W=e%*%t(X),b=matrix(rowSums(e),8,1),
+           V=d%*%t(f$H),c=sum(d))
+    }
+    g <- grads()$W[1,1]; old <- W[1,1]; eps <- 1e-5
+    W[1,1] <- old+eps; hi <- loss()
+    W[1,1] <- old-eps; lo <- loss(); W[1,1] <- old
+    stopifnot(abs(g-(hi-lo)/(2*eps))<1e-7)
+    for(epoch in 1:2500) {
+      g <- grads(); W <- W-.15*g$W; b <- b-.15*g$b
+      V <- V-.15*g$V; c0 <- c0-.15*g$c
+    }
+    p <- as.vector(forward(test$X)$p)
+    train <- data.frame(y=as.vector(y),a=X[1,],b=X[2,])
+    fit <- glm(y~a+b,data=train,family=binomial())
+    base <- predict(fit,data.frame(a=test$X[1,],b=test$X[2,]),type='response')
+    auc <- function(y,p) {
+      n1 <- sum(y==1); n0 <- sum(y==0)
+      (sum(rank(p)[y==1])-n1*(n1+1)/2)/(n1*n0)
+    }
+    for(q in list(network=p,linear=base)) {
+      print(c(AUC=auc(as.vector(test$y),q),Brier=mean((test$y-q)^2)))
+    }
+
+### Python implementation {#python-implementation-4 .unnumbered}
+
+    import numpy as np
+    from scipy.special import expit
+    from sklearn.linear_model import LogisticRegression
+    from sklearn.metrics import roc_auc_score, brier_score_loss
+    rng = np.random.default_rng(804)
+    def simulate(n):
+        X = rng.normal(size=(2,n))
+        p = np.where(X[0]*X[1]<0,.9,.1)
+        return X, rng.binomial(1,p)[None,:]
+    X,y = simulate(600)
+    T,t = simulate(300)
+    W = rng.normal(0,.6,(8,2)); b = np.zeros((8,1))
+    V = rng.normal(0,.6,(1,8)); c = np.zeros((1,1))
+    def forward(X):
+        H = np.tanh(W@X+b)
+        z = V@H+c
+        return H,z,expit(z)
+    def loss():
+        _,z,_ = forward(X)
+        return np.mean(np.logaddexp(0,z)-y*z)
+    def grads():
+        H,z,p = forward(X)
+        d = (p-y)/X.shape[1]
+        e = (V.T@d)*(1-H*H)
+        return e@X.T,e.sum(1,keepdims=True),d@H.T,d.sum(1,keepdims=True)
+    g = grads()[0][0,0]; eps=1e-5
+    old=W[0,0]; W[0,0]=old+eps; hi=loss()
+    W[0,0]=old-eps; lo=loss(); W[0,0]=old
+    assert abs(g-(hi-lo)/(2*eps))<1e-7
+    for epoch in range(2500):
+        dw,db,dv,dc=grads()
+        W-=.15*dw; b-=.15*db; V-=.15*dv; c-=.15*dc
+    p=forward(T)[2].ravel()
+    base=LogisticRegression().fit(X.T,y.ravel()).predict_proba(T.T)[:,1]
+    for name,q in [('network',p),('linear',base)]:
+        print(name,roc_auc_score(t.ravel(),q),brier_score_loss(t.ravel(),q))
+
+## Additional review exercises
+
+1.  Count parameters in a network with widths 5, 4, 3, 1, including biases.
+
+2.  Compose $x\mapsto 2x+1$ and $z\mapsto 3z-4$.
+
+3.  Compute ReLU and sigmoid at zero.
+
+4.  Find the derivative of tanh at zero.
+
+5.  Evaluate the marker-interaction example at $(1,0)$.
+
+6.  Derive the output error for binary cross-entropy with a sigmoid output.
+
+7.  State the dimensions of the batch gradient for a layer with 4 inputs and 7 outputs.
+
+8.  Bound the Lipschitz constant for two ReLU layers of spectral norms 2 and 4.
+
+9.  Explain why a mini-batch gradient need not equal the full gradient.
+
+10. For singular values 6,3,1, find rank-one reconstruction error squared.
+
+11. Apply the filter $(1,-2,1)$ to $(1,3,6,10)$ using valid cross-correlation.
+
+12. Count parameters for 16 filters of size $5\times5$ with three input channels.
+
+13. Explain why graph convolution is permutation equivariant rather than invariant.
+
+14. Compute integrated gradients for $f(x)=2x_1+3x_2$, baseline zero and input $(1,2)$.
+
+15. Explain how early stopping and patient-level splitting address different risks.
+
+## Validation as a mathematical experiment
+
+A prediction algorithm is a map from a development dataset to a fitted function. Its performance on the same dataset is not an independent estimate of its performance on new patients. Let $D$ denote the development data, $f_D$ the fitted predictor and $P$ the target population distribution. The target risk is $R_P(f_D)=E_P[L(Y,f_D(X))]$. Conditional on $D$, an independent test sample from $P$ estimates this risk by its average loss. Independence is essential: using the test set to select a model changes the fitted function and invalidates this argument.
+
+**Theorem --- Independent test risk.** If test observations are independent and identically distributed from $P$, independent of $D$, and the loss has finite variance, the mean test loss is conditionally unbiased for $R_P(f_D)$ and has conditional variance $\operatorname{Var}_P(L)/n$.
+
+**Proof.** Conditional on $D$, the fitted function is fixed. Linearity of expectation gives the risk; independence makes all cross-covariances vanish in the variance of the sum. Dividing by $n^2$ gives the result.
+
+Nested cross-validation uses outer folds for evaluation and inner folds for tuning. For each outer fold, fit imputation, scaling, feature selection and all candidate models exclusively on the inner training partitions. Choose hyperparameters using inner validation losses, refit on the outer training partition and predict the outer holdout. Aggregate outer losses. A final model can be fitted to all development data using a fresh inner tuning procedure. Outer-fold losses are dependent because training sets overlap; treating them as independent replicates for a confidence interval is generally unjustified.
+
+**Worked example --- Patient-level splitting.** A study contains 120 patients with four visits each. Five outer folds of 24 patients each contain 96 visits per holdout. Four inner folds on the remaining 96 patients contain 24 patients each. With six candidate penalties, the inner search requires 24 fits per outer fold, plus one refit, for 125 fits overall. All visits from a patient stay together.
+
+##### Guided practice 17.
+
+With 180 patients, six outer folds, five inner folds and eight penalties, compute the outer holdout size and number of fits including outer refits. Explain why scaling before splitting is inappropriate.
+
+## Discrimination and threshold-dependent decisions
+
+For binary outcomes and scores $s_i$, define $\widehat y_i(t)=\mathbf1(s_i\ge t)$. The confusion matrix contains true positives (TP), false positives (FP), false negatives (FN) and true negatives (TN). Sensitivity is TP/(TP+FN), specificity is TN/(TN+FP), and precision is TP/(TP+FP). A zero denominator makes the corresponding measure undefined. The ROC curve plots sensitivity against one minus specificity; the precision-recall curve plots precision against sensitivity.
+
+**Theorem --- Rank interpretation of AUC.** For $m$ positives and $n$ negatives, the empirical ROC area with linear interpolation at tied scores equals $$\frac1{mn}\sum_{i:y_i=1}\sum_{j:y_j=0}\left[\mathbf1(s_i>s_j)+\tfrac12\mathbf1(s_i=s_j)\right].$$
+
+**Proof.** Sweep the threshold down through distinct scores. A block with $a$ positives and $b$ negatives increases the false-positive rate by $b/n$ and sensitivity by $a/m$. Its trapezoidal area equals $b/mn$ times the number of positives already passed plus $ab/(2mn)$. Summing counts each strictly ordered pair once and each tied pair with half weight.
+
+**Worked example.** Positive scores are $.9,.6,.4$ and negative scores are $.7,.4,.2$. The three positives contribute $3,2,1.5$ pairwise wins, so AUC is $6.5/9$. At threshold $.5$, TP=2, FP=1, FN=1, TN=2. Sensitivity, specificity and precision are each $2/3$.
+
+Precision depends on prevalence $\pi$ even if sensitivity $a$ and false-positive rate $b$ remain fixed. Bayes' rule gives $\pi a/[\pi a+(1-\pi)b]$. For $a=.8,b=.1$, precision is $.8$ at prevalence $1/3$ but only about $.296$ at prevalence $.05$. Thus ROC performance alone cannot characterize the burden of false positives.
+
+**Worked example --- Expected loss.** If a false negative costs $c_N$ and a false positive costs $c_P$, a calibrated probability $p$ gives expected losses $c_Np$ for a negative decision and $c_P(1-p)$ for a positive decision. The latter is smaller when $p>c_P/(c_P+c_N)$. With costs 4 and 1 respectively, the mathematical threshold is $.2$. Real clinical decisions require additional evidence about benefits, harms and available interventions.
+
+![ROC and precision-recall curves for a synthetic external test cohort.](chapter08/figures/validation5.png){width="85%"}
+
+## Calibration and proper scoring rules
+
+A calibrated probability satisfies $E[Y\mid p]=p$. The Brier score is the squared Euclidean distance between probability and outcome vectors divided by sample size. Calibration-in-the-large compares mean prediction with observed prevalence. A logistic recalibration model uses $\operatorname{logit}(q)=a+b\operatorname{logit}(p)$; ideal coefficients are $a=0,b=1$. An intercept-only recalibration fixes $b=1$. Fit recalibration on separate development data, not on the final test set.
+
+**Theorem --- Proper squared probability loss.** If $Y$ is Bernoulli with probability $q$, the expected squared loss for a reported probability $p$ equals $q(1-q)+(p-q)^2$ and is uniquely minimized at $p=q$.
+
+**Proof.** Expand $q(1-p)^2+(1-q)p^2=q-2pq+p^2$ and complete the square.
+
+**Worked example.** In a group of ten patients with predicted probability $.7$, four outcomes occur. The observed proportion is $.4$, and the group Brier score is $.4(.3)^2+.6(.7)^2=.33$. Replacing every prediction by $.4$ gives $.24$ on these same observations, but this improvement is in-sample and needs independent evaluation.
+
+For discrete forecast groups $g$, let $p_g$ be the common prediction, $q_g$ the observed event fraction and $w_g$ the sample fraction. Expanding the squared loss within each group gives $$BS=\bar y(1-\bar y)-\sum_g w_g(q_g-\bar y)^2+\sum_g w_g(p_g-q_g)^2.$$ The three terms are uncertainty, resolution and reliability error. This identity is exact for common predictions within groups, not arbitrary binning of continuous forecasts. A calibration plot with bins is descriptive and can hide within-bin variation.
+
+##### Guided practice 18.
+
+Two equally sized groups have forecasts $.2,.8$ and observed fractions $.3,.6$. Compute uncertainty, resolution, reliability error and Brier score.
+
+![External-cohort calibration of a synthetic risk model; labels show bin counts.](chapter08/figures/calibration5.png){width="72%"}
+
+## Uncertainty and missing biomedical measurements
+
+A patient bootstrap draws $n$ patient indices with replacement. To estimate conditional test uncertainty, keep the fitted model fixed and resample independent test patients, recomputing the metric each time. To include model fitting variability, resample development patients and repeat preprocessing, tuning and fitting; evaluation must still use independent observations. Percentile intervals use empirical quantiles of the bootstrap distribution. Rare outcomes can yield resamples without both classes, for which AUC is undefined. Report such failures and distinguish conditional from full-pipeline uncertainty. Missingness mechanisms distinguish missing completely at random, missing at random conditional on observed variables, and missing not at random. These are assumptions about the data-generating mechanism, not labels that can always be determined from observed records. Mean imputation uses training means; it can reduce variance and distort correlations. A missingness indicator may improve prediction but can encode site-specific measurement practices.
+
+**Worked example --- Conditional Gaussian imputation.** Let two standardized markers have correlation $.6$. If the second marker is observed at 2 and the first is missing, the conditional mean of the first is $1.2$ and conditional variance is $.64$. Single conditional-mean imputation discards that residual variance. Drawing from the conditional distribution preserves uncertainty under the assumed Gaussian model.
+
+Multiple imputation for estimation combines $M$ estimates $\hat\theta_j$ and within-imputation variances $U_j$. Write $\bar\theta=M^{-1}\sum_j\hat\theta_j$, $\bar U=M^{-1}\sum_j U_j$, and $B=(M-1)^{-1}\sum_j(\hat\theta_j-\bar\theta)^2$. Rubin's variance formula is $T=\bar U+(1+1/M)B$ under appropriate imputation and analysis assumptions. Prediction pipelines require a separate validation strategy and must not use unavailable future outcomes to impute test predictors.
+
+**Worked example.** Three estimates are $1,1.2,1.4$, each with variance $.09$. Then $\bar\theta=1.2$, $B=.04$ and $T=.14333$. The standard error is about $.379$.
+
+## Interpretation, fairness and distribution shift
+
+Permutation importance compares held-out loss before and after permuting a feature. For correlated predictors, permutation may create unrealistic profiles or underestimate importance when redundant features substitute for each other. It is not a causal effect. For differentiable predictors, local sensitivity is $\nabla f(x)$; a directional perturbation $h$ changes the output approximately by $\nabla f(x)^Th$. For logistic regression this gradient is $p(1-p)\beta$. Scaling and feasible perturbations must be considered.
+
+**Worked example.** A logistic model has $\beta=(2,-1)^T$ and probability $.5$. Its local gradient is $(.5,-.25)^T$. A small perturbation $(.1,.2)^T$ has zero first-order effect; in this linear-logit model it also has exactly zero effect on the logit.
+
+Subgroup evaluation reports sample sizes, prevalence, discrimination, calibration and threshold-dependent error rates. Equal sensitivity need not imply equal precision when prevalences differ. For instance, with sensitivity $.8$ and false-positive rate $.1$, groups with prevalence $.2$ and $.5$ have precisions $2/3$ and $8/9$. These differences alone do not identify a causal source of unfairness. Assess uncertainty, access to measurement, selection mechanisms and the consequences of errors. Under covariate shift, the conditional outcome law is unchanged but the feature distribution differs. If the target feature density is absolutely continuous with respect to the source density, then $$R_T(f)=E_S[w(X)L(Y,f(X))],\qquad w(x)=p_T(x)/p_S(x).$$ This follows by substituting the density ratio into the joint integral. Large weights inflate variance; lack of support cannot be repaired by weighting. The effective sample size diagnostic $(\sum_iw_i)^2/\sum_iw_i^2$ is at most $n$ by Cauchy--Schwarz. Outcome mechanism shift violates the unchanged conditional law assumption. External validation across sites and time is therefore indispensable.
+
+##### Guided practice 19.
+
+Compute effective sample size for weights $(1,1,1,5)$. Explain why weighting cannot recover evidence for a target feature region absent from the source population.
+
+## Computational laboratory: external validation
+
+The following programs simulate development and external cohorts with a shifted feature distribution and changed outcome intercept. Missing marker values are imputed using development means. Inner tuning is repeated in each outer fold; final external predictions are evaluated without refitting on external outcomes. Bootstrap intervals describe fixed-model test uncertainty. The random generators differ across languages. The examples use synthetic data only and are not clinical tools.
+
+### R implementation {#r-implementation-4 .unnumbered}
+
+    # Requires glmnet. Run from the project root.
+    set.seed(805)
+    cohort <- function(n, shift) {
+      x <- matrix(rnorm(n*5),n,5)
+      x[,2] <- x[,2]+.7*x[,1]; x[,1] <- x[,1]+shift
+      y <- rbinom(n,1,plogis(x[,1]-x[,2]+.5*x[,3]-shift))
+      x[runif(n)<.15,2] <- NA
+      list(x=x,y=y)
+    }
+    d <- cohort(400,0); e <- cohort(300,.8)
+    lam <- c(.001,.01,.1,1)
+    fit <- function(x,y,z,l) {
+      mu <- colMeans(x,na.rm=TRUE)
+      for(j in seq_len(ncol(x))) {
+        x[is.na(x[,j]),j] <- mu[j]
+        z[is.na(z[,j]),j] <- mu[j]
+      }
+      m <- glmnet::glmnet(x,y,family='binomial',alpha=0,
+                         lambda=sort(l,decreasing=TRUE))
+      predict(m,z,s=l,type='response')
+    }
+    folds <- function(n,k) sample(rep(seq_len(k),length.out=n))
+    tune <- function(x,y) {
+      f <- folds(length(y),4); loss <- rep(0,length(lam))
+      for(k in 1:4) {
+        p <- fit(x[f!=k,],y[f!=k],x[f==k,],lam)
+        loss <- loss+colSums((p-y[f==k])^2)
+      }
+      lam[which.min(loss)]
+    }
+    f <- folds(length(d$y),5); pred <- numeric(length(f))
+    for(k in 1:5) {
+      l <- tune(d$x[f!=k,],d$y[f!=k])
+      pred[f==k] <- fit(d$x[f!=k,],d$y[f!=k],d$x[f==k,],l)
+    }
+    print(mean((pred-d$y)^2))
+    p <- drop(fit(d$x,d$y,e$x,tune(d$x,d$y)))
+    auc <- function(y,p) {
+      m <- sum(y==1); n <- sum(y==0)
+      if(m*n==0) return(NA_real_)
+      (sum(rank(p)[y==1])-m*(m+1)/2)/(m*n)
+    }
+    print(c(AUC=auc(e$y,p),Brier=mean((p-e$y)^2)))
+    b <- replicate(500,{
+      i <- sample(seq_along(p),replace=TRUE)
+      auc(e$y[i],p[i])
+    })
+    print(quantile(b,c(.025,.975),na.rm=TRUE))
+
+### Python implementation {#python-implementation-5 .unnumbered}
+
+    import numpy as np
+    import matplotlib.pyplot as plt
+    from sklearn.pipeline import make_pipeline
+    from sklearn.impute import SimpleImputer
+    from sklearn.preprocessing import StandardScaler
+    from sklearn.linear_model import LogisticRegression
+    from sklearn.model_selection import GridSearchCV, StratifiedKFold, cross_val_score
+    from sklearn.metrics import (roc_auc_score, brier_score_loss,
+                                 roc_curve, precision_recall_curve)
+    rng = np.random.default_rng(805)
+    def cohort(n, shift):
+        x = rng.normal(size=(n, 5))
+        x[:, 1] += .7*x[:, 0]
+        x[:, 0] += shift
+        eta = x[:, 0] - x[:, 1] + .5*x[:, 2] - shift
+        y = rng.binomial(1, 1/(1+np.exp(-eta)))
+        x[rng.random(n) < .15, 1] = np.nan
+        return x, y
+    x, y = cohort(400, 0)
+    z, t = cohort(300, .8)
+    pipe = make_pipeline(SimpleImputer(), StandardScaler(),
+                         LogisticRegression(max_iter=1000))
+    inner = StratifiedKFold(4, shuffle=True, random_state=8)
+    outer = StratifiedKFold(5, shuffle=True, random_state=9)
+    search = GridSearchCV(pipe, {'logisticregression__C':[.01,.1,1,10]},
+                          cv=inner, scoring='neg_brier_score')
+    print('Nested Brier:', -cross_val_score(search,x,y,cv=outer,
+          scoring='neg_brier_score').mean())
+    search.fit(x,y)
+    p = search.predict_proba(z)[:,1]
+    print('External AUC, Brier:',roc_auc_score(t,p),brier_score_loss(t,p))
+    boot = []
+    for _ in range(500):
+        i = rng.integers(len(t),size=len(t))
+        if np.unique(t[i]).size == 2:
+            boot.append(roc_auc_score(t[i],p[i]))
+    print('Conditional AUC interval:',np.quantile(boot,[.025,.975]))
+    assert np.all((p>=0)&(p<=1))
+    fig,ax=plt.subplots(1,2,figsize=(8,3.3))
+    fpr,tpr,_=roc_curve(t,p)
+    pr,re,_=precision_recall_curve(t,p)
+    ax[0].plot(fpr,tpr,color='#176B70'); ax[0].plot([0,1],[0,1],'--',color='gray')
+    ax[0].set(xlabel='False-positive rate',ylabel='Sensitivity',title='ROC')
+    ax[1].plot(re,pr,color='#176B70'); ax[1].axhline(t.mean(),ls='--',color='gray')
+    ax[1].set(xlabel='Recall',ylabel='Precision',title='Precision-recall')
+    fig.tight_layout();fig.savefig('figures/validation5.pdf');plt.close(fig)
+    fig,ax=plt.subplots(figsize=(5,4));ax.plot([0,1],[0,1],'--',color='gray')
+    for i in np.array_split(np.argsort(p),6):
+        ax.scatter(p[i].mean(),t[i].mean(),color='#176B70')
+        ax.annotate(str(len(i)),(p[i].mean(),t[i].mean()),xytext=(5,4),textcoords='offset points')
+    ax.set(xlim=(0,1),ylim=(0,1),xlabel='Mean predicted probability',ylabel='Observed fraction')
+    fig.tight_layout();fig.savefig('figures/calibration5.pdf')
+
+## Additional review exercises: validation and interpretation
+
+1.  Prove the independent test-risk variance identity for a fixed predictor.
+
+2.  Count fits for five outer folds, three inner folds and ten candidate penalties, including outer refits.
+
+3.  Explain why supervised feature selection must occur inside each inner training fold.
+
+4.  Compute AUC for positive scores $(.8,.5)$ and negative scores $(.5,.2)$.
+
+5.  At threshold $.6$, compute the confusion matrix for the preceding scores.
+
+6.  Compute precision at prevalence $.1$, sensitivity $.9$ and specificity $.8$.
+
+7.  Derive the cost-sensitive threshold for false-negative cost 9 and false-positive cost 1.
+
+8.  Prove that the Brier score is a proper probability score.
+
+9.  Compute the Brier score for $(.1,.4,.8)$ and outcomes $(0,1,1)$.
+
+10. For $p=.8$, compute recalibrated probability when $a=-\log 2,b=1$.
+
+11. For standardized Gaussian markers with correlation $.8$, find the conditional mean and variance of the first given the second equals $-1$.
+
+12. Combine two imputed estimates 2 and 3, each with variance .25, using Rubin's formula.
+
+13. Explain why a fixed-model test bootstrap does not measure training variability.
+
+14. Compute the effective sample size for weights $(1,2,3)$.
+
+15. Explain why permutation importance for two nearly identical biomarkers may be misleading.
+
+## Chapter summary
+
+Covariance is a Gram matrix of centered observations. PCA is a spectral optimization problem, LDA uses covariance-weighted mean separation, regularization controls unstable directions, and logistic regression uses a weighted Gram matrix in its Hessian. Clustering and neural networks extend these ideas to exploratory and nonlinear models. Validation is a separate scientific requirement, not a consequence of algebraic correctness.
+
+## Review exercises
+
+1.  Prove $H\mathbf1=0$ and $H^2=H$.
+
+2.  Center $(2,4,9)^T$ and compute its sample variance.
+
+3.  Find the correlation for covariance 6 and variances 9 and 16.
+
+4.  Explain why a centered matrix with 10 patients and 30 features has rank at most 9.
+
+5.  For $C=\operatorname{diag}(9,4)$, compute $d_M^2$ at $(3,4)^T$.
+
+6.  Show that $d_M$ is invariant under an invertible linear coordinate transformation when covariance is transformed accordingly.
+
+7.  Find the eigenvalues and first loading of $\begin{pmatrix}4&2\\2&4\end{pmatrix}$.
+
+8.  For eigenvalues 9,4,1, compute the variance fraction of the first two components.
+
+9.  Explain why PCA signs cannot be interpreted absolutely.
+
+10. Derive the LDA boundary for equal priors, identity covariance, and means $(0,0)$ and $(4,0)$.
+
+11. Explain why covariance shrinkage can help LDA when $p>n$.
+
+12. For singular value 0.1 and ridge parameter 0.01, compute the ridge multiplier and compare with the inverse multiplier.
+
+13. Apply soft thresholding with threshold 2 to $(4,-3,1)^T$.
+
+14. Derive the logistic gradient using the chain rule.
+
+15. Compute $\sigma(\log 3)$.
+
+16. For $X^Ty=(3,4)^T$, find the first unit PLS direction.
+
+17. Find the centroid of points $(1,2),(3,4),(5,0)$.
+
+18. Prove that two affine layers without activation compose to an affine layer.
+
+19. Compute Brier score for predictions $(.2,.7,.9)$ and outcomes $(0,1,1)$.
+
+20. Explain why random visit-level splitting can overestimate patient-level prediction performance.
+
+## Integrated modeling projects
+
+### Project 1: Correlated cardiovascular markers {#project-1-correlated-cardiovascular-markers .unnumbered}
+
+Simulate 200 patients with six correlated markers using a positive definite covariance matrix. Compare covariance and correlation PCA, report explained variance and loading stability, and examine whether a deliberately low-variance feature predicts a synthetic outcome. Submit derivations, R and Python scripts, plots and interpretation.
+
+### Project 2: Synthetic binary risk prediction {#project-2-synthetic-binary-risk-prediction .unnumbered}
+
+Generate 400 independent patients with a known logistic outcome mechanism. Reserve 25 percent for final testing. Tune ridge strength using training folds only. Compare discrimination, Brier score and calibration against an intercept-only model. Report subgroup sample sizes and uncertainty; discuss why the experiment cannot validate a clinical risk tool.
+
+### Project 3: Biomedical subgroup exploration {#project-3-biomedical-subgroup-exploration .unnumbered}
+
+Simulate two overlapping patient groups with unequal feature scales. Compare k-means before and after standardization, then construct a symmetric similarity graph and use Laplacian eigenvectors for spectral clustering. Repeat with different seeds and graph bandwidths. Evaluate recovery against simulated labels without using them to fit clusters. Discuss limitations of interpreting clusters as biological categories.
+
+### Project 4: Multivariate biomarker classification {#project-4-multivariate-biomarker-classification .unnumbered}
+
+Simulate three patient groups with distinct means and covariance matrices. Compare LDA, QDA and shrinkage variants using independent test patients. Include a high-dimensional scenario with fewer training patients than markers. Report confusion matrices, class-specific error rates, PCA displays and sensitivity to scaling. Explain why simulated class recovery does not establish clinical validity.
+
+### Project 5: Cardiovascular prediction and regularization {#project-5-cardiovascular-prediction-and-regularization .unnumbered}
+
+Generate 500 independent synthetic patients with 30 correlated markers, including five informative predictors and redundant features. Reserve 100 patients for final evaluation. Compare ridge, lasso, elastic net and PLS for a continuous outcome and penalized logistic regression for a binary outcome. Use training-only scaling and five-fold tuning. Report coefficient paths, selection stability across resamples, test RMSE, AUC and Brier score as appropriate. Explain why these simulated results do not establish clinical utility. Submit reproducible R and Python scripts and a report describing the outcome mechanism, validation protocol and limitations.
+
+### Project 6: Synthetic patient phenotyping and nonlinear classification {#project-6-synthetic-patient-phenotyping-and-nonlinear-classification .unnumbered}
+
+Generate 300 independent synthetic patient profiles from two curved latent groups and add four nuisance markers. Compare k-means, hierarchical clustering, Gaussian mixtures and spectral clustering with documented scaling and graph choices. Keep simulated labels hidden until evaluation. Report silhouette, adjusted Rand index and stability under 30 patient-level resamples. Separately train a linear and nonlinear classifier on labeled development patients and evaluate on independent patients. Include R and Python implementations, derivations, figures, a reproducible seed and a discussion of batch effects, selection bias and the distinction between simulated labels and clinical phenotypes.
+
+### Project 7: Nonlinear biomedical prediction and representation learning {#project-7-nonlinear-biomedical-prediction-and-representation-learning .unnumbered}
+
+Simulate 600 independent marker profiles with a nonlinear outcome mechanism and additional noise features. Split by patient into development, validation and test sets. Compare logistic regression with a one-hidden-layer network; tune width and stopping time on validation patients only. Verify gradients numerically. Compare rank-two PCA reconstruction with a nonlinear autoencoder if available, and report errors on held-out profiles. Examine sensitivity to marker perturbations and report calibration, discrimination and limitations. Submit reproducible R and Python programs, mathematical derivations and figures. Do not interpret simulated predictions as clinical advice.
+
+### Project 8: Biomedical prediction capstone {#project-8-biomedical-prediction-capstone .unnumbered}
+
+Simulate two independent cohorts of at least 500 patients each, with 20 correlated markers, a binary cardiovascular outcome, and a continuous synthetic genomic response. Introduce missingness dependent on an observed marker and a documented site shift. Compare ridge logistic regression, a PCA-based model and a nonlinear model using nested patient-level cross-validation. For the continuous response compare ridge and PLS. Lock the preprocessing and model choices before external evaluation. Report ROC and precision-recall curves, Brier score, calibration, subgroup performance, bootstrap intervals and permutation importance. Include a sensitivity analysis for missingness and shift. Submit a data dictionary, mathematical derivations, reproducible R and Python scripts, figures and a report distinguishing simulated findings from clinical evidence.
+
+## Integrative investigation: Calibration and subgroup evaluation
+
+A synthetic prediction model assigns probability .2 to four observations with outcomes $(0,0,0,1)$ and probability .8 to four with outcomes $(1,1,1,0)$.
+
+**Worked example.** Observed rates are .25 and .75. Each group has squared error sum $.76$, so the overall Brier score is $.19$. The mean prediction and observed prevalence are both .5, but groupwise calibration is imperfect.
+
+##### Guided practice.
+
+Replace predictions by the observed group rates. Compute the in-sample Brier score.
+
+##### Solution.
+
+The score is $.1875$. This improvement is in-sample only; recalibration must be evaluated on independent observations.
+
+##### Interpretation and verification.
+
+Explain which assumptions make the calculation valid, identify the units of the inputs and outputs, and reproduce the calculation in R and Python. Compare the analytical result with the numerical result using a tolerance rather than exact floating-point equality. These synthetic measurements are not clinical evidence.
+
+## Extended biomedical laboratory: Biomedical prediction score
+
+Four synthetic training observations contain two centered predictors. The response is a continuous research score, not a clinical outcome. All numbers are synthetic. Write the observation model as $$A=\begin{pmatrix}1&0\\0&1\\1&1\\-1&1\end{pmatrix},\qquad y=\begin{pmatrix}2\\1\\3\\-1\end{pmatrix},\qquad y=Ax+e.$$
+
+### Mathematical formulation
+
+The least-squares objective is $F(x)=\|y-Ax\|_2^2$. Expanding the square gives $F(x)=y^Ty-2x^TA^Ty+x^TA^TAx$. Its gradient is $2A^T(Ax-y)$. The columns here are independent, so $A^TA$ is positive definite: for every nonzero $v$, $v^TA^TAv=\|Av\|^2>0$. Consequently the stationary point is the unique global minimizer. In practice, solve with QR or SVD rather than explicitly inverting the Gram matrix.
+
+**Worked example.** The Gram matrix and right-hand side are $$A^TA=\begin{pmatrix}3.0&0.0\\0.0&3.0\end{pmatrix},\qquad A^Ty=\begin{pmatrix}6.0\\3.0\end{pmatrix}.$$ The coefficient vector is $(2, 1)^T$, and the residual vector is $(-4.4409e-16, -2.2204e-16, -8.8818e-16, 2.2204e-16)^T$ (rounded). The residual sum of squares is 1.08468e-30. Verify $A^Te=0$ using unrounded values. The coefficients describe an illustrative linear predictor; external validation is necessary before generalization.
+
+### Perturbation and interpretation
+
+Suppose the final observation increases by 0.1 while the response matrix stays fixed. The new coefficients are $(1.9667, 1.0333)^T$. The change has norm 0.0471405. The singular values of $A$ are 1.7321, 1.7321; their ratio is 1. Since $\Delta x=A^+\Delta y$, the bound $\|\Delta x\|\leq \|\Delta y\|/\sigma_{\min}$ equals 0.057735. This is a worst-case bound, not a confidence interval. A small residual alone does not imply accurate coefficients.
+
+### R laboratory
+
+    A <- matrix(c(1, 0, 0, 1, 1, 1, -1, 1), nrow=4, byrow=TRUE)
+    y <- c(2, 1, 3, -1)
+    x <- qr.solve(A,y)
+    e <- y - A %*% x
+    s <- svd(A)$d
+    yp <- y; yp[length(y)] <- yp[length(y)] + 0.1
+    z <- qr.solve(A,yp)
+    stopifnot(max(abs(crossprod(A,e))) < 1e-8)
+    print(x); print(e); print(s); print(z)
+
+### Python laboratory
+
+    import numpy as np
+    A = np.array([[1, 0], [0, 1], [1, 1], [-1, 1]], dtype=float)
+    y = np.array([2, 1, 3, -1], dtype=float)
+    x = np.linalg.lstsq(A, y, rcond=None)[0]
+    e = y - A @ x
+    s = np.linalg.svd(A, compute_uv=False)
+    yp = y.copy(); yp[-1] += 0.1
+    z = np.linalg.lstsq(A, yp, rcond=None)[0]
+    assert np.allclose(A.T @ e, 0)
+    print(x, e, s, z, sep="\n")
+
+##### Guided investigation.
+
+Repeat the calculation with a decrease of 0.1 in the final observation. Predict the coefficient change before running the program. Then double every observation and compare the fitted coefficients and residuals. Explain why the condition number does not change.
+
+##### Solution.
+
+Linearity gives the new coefficients $(2.0333, 0.96667)^T$. Doubling the observations doubles both coefficients and residuals, and quadruples the residual sum of squares. The condition number depends only on the unchanged response matrix.
+
+##### Extension.
+
+Plot the observed and fitted values, report the units and discuss whether the assumptions of linearity and fixed calibration are plausible. Describe one source of measurement error that the model does not represent. No clinical inference is justified by these synthetic data.
+
+## Cross-chapter capstone: reconstructing a synthetic assay panel
+
+A laboratory instrument records three overlapping signals from two hypothetical analytes. The aim is to estimate the underlying concentrations, quantify measurement uncertainty and assess whether the calibration is transferable to another instrument. The model is educational and does not represent a validated clinical assay.
+
+### Forward model and identifiability
+
+Let $x=(x_1,x_2)^T$ and $y=Ax+e$, where $$A=\begin{pmatrix}1&0\\0&1\\1&1\end{pmatrix},\qquad y=\begin{pmatrix}3\\5\\9\end{pmatrix}.$$ The columns are independent: the first two rows form an identity matrix. Consequently the noiseless map is injective, although the three measured values need not be consistent with its range. The vector $(-1,-1,1)^T$ spans the orthogonal complement of the range. Its inner product with $y$ is 1, demonstrating inconsistency.
+
+**Worked example --- Orthogonal reconstruction.** The normal equations are $$\begin{pmatrix}2&1\\1&2\end{pmatrix}\widehat x=\begin{pmatrix}12\\14\end{pmatrix},\qquad \widehat x=\begin{pmatrix}10/3\\16/3\end{pmatrix}.$$ The residual is $(-1,-1,1)^T/3$ and its squared norm is $1/3$. The normal equations are used here for a transparent hand calculation; computationally, prefer QR or SVD.
+
+### Uncertainty and measurement design
+
+Assume independent zero-mean errors with common variance $\sigma^2$. Then the least-squares estimator is unbiased and $$\operatorname{Cov}(\widehat x)=\frac{\sigma^2}{3}\begin{pmatrix}2&-1\\-1&2\end{pmatrix}.$$ The estimated sum has variance $2\sigma^2/3$ and the difference has variance $2\sigma^2$. Thus the composite measurement improves estimation of the sum, not the difference. This distinction is important when choosing an instrument channel for a particular scientific question.
+
+##### Guided practice.
+
+Suppose a fourth channel measures $x_1-x_2$ with independent error of the same variance. Compute the new Gram matrix and the variances of the sum and difference.
+
+##### Solution.
+
+The added row is $(1,-1)$, so the Gram matrix becomes $3I$. Both contrast variances become $2\sigma^2/3$.
+
+### Transfer to a second instrument
+
+Suppose the third channel has a gain of 1.1 rather than 1. With $x=(3,5)^T$, the noiseless signal becomes $(3,5,8.8)^T$. Applying the original calibration yields $(49/15,79/15)^T$. Both components are biased upward by $4/15$. A small residual does not establish transferability. An independent calibration experiment is necessary to distinguish instrument shift from biological change.
+
+### Computational laboratory
+
+    A <- rbind(c(1,0),c(0,1),c(1,1))
+    y <- c(3,5,9)
+    x <- qr.solve(A,y)
+    print(x); print(y-A%*%x)
+    print(solve(crossprod(A)))
+    B <- rbind(A,c(1,-1))
+    print(crossprod(B))
+    print(qr.solve(A,c(3,5,8.8)))
+    stopifnot(max(abs(crossprod(A,y-A%*%x)))<1e-10)
+
+    import numpy as np
+    A=np.array([[1.,0.],[0.,1.],[1.,1.]])
+    y=np.array([3.,5.,9.])
+    x=np.linalg.lstsq(A,y,rcond=None)[0]
+    print(x, y-A@x)
+    C=np.linalg.solve(A.T@A,np.eye(2))
+    print(C)
+    B=np.vstack([A,[1,-1]])
+    print(B.T@B)
+    print(np.linalg.lstsq(A,[3,5,8.8],rcond=None)[0])
+    assert np.allclose(A.T@(y-A@x),0)
+
+### Project deliverables
+
+Generate 200 independent synthetic analyte profiles with positive concentrations and independent Gaussian measurement errors. Use a fixed random seed. Compare the original and augmented designs in terms of singular values, condition numbers, empirical bias and covariance. Repeat with a shifted instrument gain, using a separate calibration sample to estimate the gain. Report errors for both individual concentrations and their sum and difference. Include a data dictionary, mathematical derivations, reproducible scripts, and an explicit discussion of assumptions and limitations. Do not interpret the simulated results as evidence of clinical accuracy.
+
+## Interactive investigation: Prediction
+
+Change the input and predict the result before checking the output. This is an illustrative mathematical model, not a clinical tool.
+
+```{=html}
+<div class="investigation"><label>Prevalence: <input type="range" min="0.01" max="0.5" step="0.01" value="0.1" oninput="let v=Number(this.value); this.parentElement.nextElementSibling.textContent=v; this.parentElement.parentElement.querySelector('output').textContent=((.9*v)/(.9*v+.1*(1-v))).toFixed(4)"></label> <span>0.1</span><p>Positive predictive value (90% sensitivity and specificity): <output></output></p><script>document.currentScript.parentElement.querySelector("input").dispatchEvent(new Event("input"));</script></div>
+```
+
+## Companion programs
+
+- [capstone.R](chapter08/code/capstone.R)
+- [capstone.py](chapter08/code/capstone.py)
+- [expansion.R](chapter08/code/expansion.R)
+- [expansion.py](chapter08/code/expansion.py)
+- [fifth.R](chapter08/code/fifth.R)
+- [fifth.py](chapter08/code/fifth.py)
+- [fourth.R](chapter08/code/fourth.R)
+- [fourth.py](chapter08/code/fourth.py)
+- [lab.R](chapter08/code/lab.R)
+- [lab.py](chapter08/code/lab.py)
+- [qa2_extended.R](chapter08/code/qa2_extended.R)
+- [qa2_extended.py](chapter08/code/qa2_extended.py)
+- [second.R](chapter08/code/second.R)
+- [second.py](chapter08/code/second.py)
+- [third.R](chapter08/code/third.R)
+- [third.py](chapter08/code/third.py)

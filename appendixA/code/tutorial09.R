@@ -1,0 +1,6 @@
+A <- diag(c(5,2,1))
+s <- svd(A)
+B <- s$d[1]*tcrossprod(s$u[,1],s$v[,1])
+print(B)
+print(sum((A-B)^2))
+print(sum(s$d[1]^2)/sum(s$d^2))

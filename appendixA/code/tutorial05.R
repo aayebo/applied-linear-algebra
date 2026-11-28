@@ -1,0 +1,7 @@
+A <- matrix(c(2,1,1,3),2,byrow=TRUE)
+b <- c(10,10)
+x <- solve(A,b)
+print(x)
+print(b-A%*%x)
+print(kappa(A,exact=TRUE))
+stopifnot(max(abs(b-A%*%x)) < 1e-10)

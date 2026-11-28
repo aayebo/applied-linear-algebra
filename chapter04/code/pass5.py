@@ -1,0 +1,25 @@
+import numpy as np
+A = np.array([[.8,.1],[.2,.9]])
+S = np.array([[1,1],[1,-1]])
+assert np.allclose(S @ A @ S / 2, [[1,0],[-.1,.7]])
+x = np.array([100.,0.])
+for k in range(20):
+    x = A @ x
+    assert np.isclose(x.sum(),100)
+print('State at 20:',x)
+A3 = np.array([[.7,.2,.1],[.2,.7,.2],[.1,.1,.7]])
+L = np.array([[1,1,0],[0,0,1]])
+B = np.array([[.9,.3],[.1,.7]])
+assert np.allclose(L @ A3,B @ L)
+for eps in [.1,.01,.001]:
+    M = np.array([[1,1],[1,1+eps]])
+    err = np.linalg.solve(M,[0,.01])
+    assert np.allclose(err,[-.01/eps,.01/eps])
+    print(eps,np.linalg.cond(M),err)
+C = np.array([[1,0],[0,1],[1,1]])
+q = np.array([-1,-1,1])
+y = np.array([2,3,5.3])
+z = y-q*(q@y)/(q@q)
+assert np.allclose(z,[2.1,3.1,5.2])
+assert np.isclose(q@z,0)
+print('Corrected:',z)

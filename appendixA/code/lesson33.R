@@ -1,0 +1,5 @@
+S <- matrix(c(4,2,2,2),2)
+L <- t(chol(S))
+W <- forwardsolve(L,diag(2))
+print(W %*% S %*% t(W))
+print(W %*% c(4,3))

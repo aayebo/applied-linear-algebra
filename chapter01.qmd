@@ -1,0 +1,1000 @@
+# Vectors, Geometry, and Mathematical Modeling
+
+## Why vectors matter in health science
+
+A clinical research team records resting pulse, systolic blood pressure and fasting glucose for each participant. A single number cannot describe the complete profile. An ordered collection of measurements provides a mathematical object on which we can perform operations, compare observations and formulate models. The ordering matters: exchanging pulse and glucose changes the meaning of the record even if the same numbers appear.
+
+Throughout this chapter, all clinical measurements are synthetic and are used to teach mathematics, not to diagnose or recommend treatment. We distinguish a geometric vector, whose components share a physical coordinate system, from a feature vector, whose components may have different units. The latter requires careful scaling before distances or angles acquire a useful interpretation.
+
+### Learning objectives {#learning-objectives .unnumbered}
+
+After completing this chapter, students should be able to represent geometric and biomedical observations as vectors; perform vector arithmetic and interpret linear combinations; derive and apply norms, distances, dot products and projections; describe lines, planes and hyperplanes; explain the role of scaling; and implement these operations in R and Python.
+
+## Scalars, vectors and coordinates
+
+**Definition.** A vector in $\mathbb R^n$ is an ordered list $\boldsymbol{x}=(x_1,\ldots,x_n)^T$ of real numbers. A scalar is a single real number. Two vectors are equal precisely when their dimensions and corresponding components agree.
+
+The superscript $T$ denotes transpose: a row of numbers becomes a column. We use bold lowercase letters for vectors and ordinary lowercase letters for scalars. The zero vector has every component equal to zero. In geometry, the vector from point $P$ to point $Q$ is $Q-P$, not $Q$ alone. Translating both points by the same displacement leaves their difference unchanged.
+
+**Worked example.** A simulated anatomical landmark moves from $(2,1,4)$ to $(5,3,2)$ cm. The displacement is $(3,2,-2)^T$ cm. The negative third component describes direction, not a negative distance.
+
+##### Guided practice.
+
+Find the displacement from $(1,-2,3)$ to $(4,0,1)$ and the reverse displacement. Explain why they have opposite signs.
+
+## Vector arithmetic and linear combinations
+
+For vectors of the same dimension, $(\boldsymbol{x}+\boldsymbol{y})_i=x_i+y_i$ and $(a\boldsymbol{x})_i=ax_i$. A linear combination has the form $\sum_{j=1}^m a_j\boldsymbol{v}_j$. Componentwise arithmetic obeys distributivity because real-number arithmetic does. In particular, $a(\boldsymbol{x}+\boldsymbol{y})=a\boldsymbol{x}+a\boldsymbol{y}$.
+
+**Worked example.** Two simulated force vectors in newtons are $(3,1)^T$ and $(-1,4)^T$. Their resultant is $(2,5)^T$. Multiplying the first force by two gives $(6,2)^T$, which changes magnitude without changing direction.
+
+**Worked example.** A group of 20 participants has mean feature vector $(70,120)^T$, and another group of 30 has mean $(80,130)^T$. The pooled mean is $(20/50)(70,120)^T+(30/50)(80,130)^T=(76,126)^T$. Equal weighting of group means would instead give $(75,125)^T$, which is not the participant-level mean.
+
+![Vector addition and the parallelogram rule.](chapter01/figures/geometry.png){width="80%"}
+
+##### Guided practice.
+
+Express $(7,1)^T$ as a linear combination of $(1,1)^T$ and $(1,-1)^T$. Solve the two component equations rather than guessing.
+
+## Norms and distances
+
+The Euclidean norm is $\|\boldsymbol{x}\|_2=\sqrt{\sum_i x_i^2}$. The Manhattan norm is $\|\boldsymbol{x}\|_1=\sum_i|x_i|$, and the maximum norm is $\|\boldsymbol{x}\|_\infty=\max_i|x_i|$. A norm is nonnegative, vanishes only at zero, is absolutely homogeneous and satisfies the triangle inequality. The distance induced by a norm is $d(\boldsymbol{x},\boldsymbol{y})=\|\boldsymbol{x}-\boldsymbol{y}\|$.
+
+**Worked example.** For displacement $(3,2,-2)^T$, the Euclidean length is $\sqrt{17}$ cm, the Manhattan norm is $7$ cm and the maximum norm is $3$ cm. The first is straight-line distance; the second describes total coordinatewise movement.
+
+![Unit balls for three norms in two dimensions.](chapter01/figures/norms.png){width="75%"}
+
+### Scaling heterogeneous measurements
+
+A difference of 10 mmHg and a difference of 10 mg/dL are not physically interchangeable. To compare profiles, choose positive reference scales $s_i$ and define $d_s(x,y)=\sqrt{\sum_i((x_i-y_i)/s_i)^2}$. If $s_i$ is a sample standard deviation, the comparison is in standard-deviation units. Scales must be estimated from training data only when evaluating predictive models. A constant feature has zero standard deviation and must be handled separately.
+
+**Worked example.** Relative to a reference profile $(70,120,90)^T$, a participant $(80,130,110)^T$ differs by $(10,10,20)^T$. With scales $(10,20,20)^T$, the standardized difference is $(1,.5,1)^T$ and its norm is $1.5$. The unscaled norm $\sqrt{600}$ mixes units and should not be interpreted as a physical distance.
+
+##### Guided practice.
+
+Compare standardized distances of $(75,140,90)^T$ and $(80,120,100)^T$ from the same reference. Which is closer under these scales?
+
+## Dot products, angles and similarity
+
+The dot product is $\boldsymbol{x}^T\boldsymbol{y}=\sum_i x_i y_i$. It is symmetric and linear in each argument, and $\boldsymbol{x}^T\boldsymbol{x}=\|\boldsymbol{x}\|_2^2$.
+
+**Theorem --- Cauchy--Schwarz.** $|\boldsymbol{x}^T\boldsymbol{y}|\leq\|\boldsymbol{x}\|_2\|\boldsymbol{y}\|_2$.
+
+**Proof.** If $y=0$ the inequality is immediate. Otherwise, $0\leq\|x-ty\|^2=\|x\|^2-2t x^Ty+t^2\|y\|^2$. Substitute $t=x^Ty/\|y\|^2$ and rearrange. Equality holds exactly when the vectors are linearly dependent.
+
+For nonzero vectors, $\cos\theta=x^Ty/(\|x\|\|y\|)$. Cauchy--Schwarz guarantees that the ratio belongs to $[-1,1]$. Orthogonality means the dot product is zero. The triangle inequality follows by expanding $\|x+y\|^2$ and applying Cauchy--Schwarz to the cross term.
+
+**Worked example.** For $x=(1,2)^T$ and $y=(2,1)^T$, the dot product is 4 and both norms equal $\sqrt5$. The angle is $\arccos(.8)\approx36.87^\circ$.
+
+### Projection and residual
+
+To approximate $x$ by a multiple of nonzero $v$, minimize $f(t)=\|x-tv\|^2$. Differentiating gives $f'(t)=-2v^Tx+2t v^Tv$, so the unique minimum occurs at $t=v^Tx/(v^Tv)$. The projection is $p=tv$ and the residual $r=x-p$ satisfies $v^Tr=0$. Thus $\|x\|^2=\|p\|^2+\|r\|^2$.
+
+**Worked example.** Let $x=(4,3)^T$ and $v=(2,1)^T$. Then $t=11/5$, $p=(22/5,11/5)^T$ and $r=(-2/5,4/5)^T$. The residual dot product with $v$ is zero.
+
+![Orthogonal projection and residual.](chapter01/figures/projection.png){width="75%"}
+
+##### Guided practice.
+
+Project $(3,4)^T$ onto $(1,1)^T$ and verify the Pythagorean identity.
+
+## Cross products and three-dimensional geometry
+
+For $x,y\in\mathbb R^3$, define $x\times y=(x_2y_3-x_3y_2,x_3y_1-x_1y_3,x_1y_2-x_2y_1)^T$. Direct expansion gives $x^T(x\times y)=y^T(x\times y)=0$. Its magnitude is the area of the parallelogram spanned by $x$ and $y$, since $\|x\times y\|^2=\|x\|^2\|y\|^2-(x^Ty)^2$. The order determines orientation through the right-hand rule.
+
+**Worked example.** Two simulated anatomical directions $(2,0,1)^T$ and $(0,3,1)^T$ have cross product $(-3,-2,6)^T$. Its norm is 7, so the corresponding triangle has area $3.5$ square coordinate units.
+
+## Lines, planes and hyperplanes
+
+A line through $p$ in nonzero direction $v$ is $x=p+tv$. A plane in three dimensions with nonzero normal $n$ is $n^T(x-p)=0$. In $\mathbb R^n$ this equation defines a hyperplane of dimension $n-1$. The distance from $q$ to that hyperplane is $|n^T(q-p)|/\|n\|$, obtained by projecting the displacement onto the normal.
+
+**Worked example.** A simulated imaging plane satisfies $2x-y+2z=6$. The point $(1,0,1)$ has distance $|4-6|/3=2/3$ coordinate units from the plane. Its orthogonal projection is $q-((n^Tq-6)/(n^Tn))n=(13/9,-2/9,13/9)^T$.
+
+##### Guided practice.
+
+Determine whether $(2,0,1)$ lies on the plane and find a direction parallel to it.
+
+## Biomedical case study: comparing patient profiles
+
+Consider three synthetic records with pulse, systolic pressure and glucose as features. We use a fixed reference and scales rather than estimating them from these three observations. This separates the mathematical comparison from the unstable estimation of population variability in a tiny sample.
+
+::: center
+  Record        Pulse   Pressure   Glucose
+  ----------- ------- ---------- ---------
+  A                80        130       110
+  B                75        140        90
+  C                80        120       100
+  Reference        70        120        90
+  Scale            10         20        20
+:::
+
+The standardized vectors are $a=(1,.5,1)^T$, $b=(.5,1,0)^T$, $c=(1,0,.5)^T$. Their distances from the reference are $1.5,\sqrt{1.25},\sqrt{1.25}$. Although B and C are equally distant from the reference, they differ in direction. Their cosine similarity is $.5/1.25=.4$. The distance between them is $\sqrt{1.5}$.
+
+![Standardized synthetic profiles. Equal distance from the reference need not imply equal patterns.](chapter01/figures/profiles.png){width="85%"}
+
+A similarity measure is not a clinical risk score. Feature selection, measurement uncertainty, correlations and the choice of reference affect the interpretation. Later chapters introduce covariance-aware distances and dimensionality reduction.
+
+## From measurements to mathematical vectors
+
+A vector representation is a modeling decision, not merely a convenient notation. A researcher must identify the observational unit, the order of variables, the units, and the meaning of zero. For a time series, components may instead represent successive measurements of the same variable. In a medical image, components may represent pixel intensities in a specified order. These three representations have different scientific interpretations even when their dimensions coincide.
+
+Consider a laboratory panel with four measurements. The vector belongs to $\mathbb R^4$, but its entries need not have the same physical units. An operation such as adding two panels is mathematically defined; its scientific meaning depends on the context. Averaging panels from participants is meaningful when the variables and units match, whereas adding their blood pressures does not produce a new physiological blood pressure.
+
+**Worked example --- Change from baseline.** A synthetic participant has measurements $(72,128,95)$ at baseline and $(76,124,101)$ at follow-up. The change vector is $(4,-4,6)$. Its entries describe three separate changes, not a single improvement or deterioration. Using scales $(8,16,12)$ gives $(.5,-.25,.5)$ and Euclidean magnitude $.75$.
+
+**Worked example --- A time series as a vector.** Four equally spaced simulated sensor readings are $(2,5,4,1)$. The successive differences are $(3,-1,-3)$. Their sum is $-1$, equal to the final reading minus the first. If the sampling interval is two seconds, the corresponding average rates are $(1.5,-.5,-1.5)$ units per second.
+
+##### Guided practice A.
+
+Explain why rearranging the time series changes the differences even though its norm remains unchanged. Calculate the change vector for readings $(3,4,8,6)$.
+
+### Coordinate vectors and canonical directions
+
+Let $e_i$ denote the vector with a one in position $i$ and zeros elsewhere. Every vector has the unique representation $x=\sum_{i=1}^n x_i e_i$. Existence follows by comparing components, and uniqueness follows because the $i$th component of any such sum is its $i$th coefficient. This simple observation anticipates the concept of a basis in Chapter 3.
+
+**Worked example.** A four-channel instrument reports $x=(3,0,-2,5)^T$. Thus $x=3e_1-2e_3+5e_4$. If only channel 3 changes by 1.5 units, the new vector is $x+1.5e_3=(3,0,-.5,5)^T$.
+
+### Convex combinations and interpolation
+
+A linear combination $\sum_i w_i x_i$ is a convex combination when $w_i\geq0$ and $\sum_i w_i=1$. For two points, $(1-t)p+tq=p+t(q-p)$ lies on the segment between them when $0\leq t\leq1$. Values outside that interval extrapolate. For each coordinate, the convex combination lies between the smallest and largest observed coordinate values: multiplying the coordinate bounds by nonnegative weights and summing proves this claim.
+
+**Worked example --- Interpolating a landmark.** A landmark is observed at $(2,1,0)$ and $(6,3,4)$ cm. At one quarter of the interval, linear interpolation gives $(3,1.5,1)$. This assumes a straight trajectory and constant velocity; it does not establish either from two observations.
+
+**Worked example --- Mixture concentration.** Two laboratory solutions have concentration vectors $(2,6)$ and $(8,3)$ mmol/L for two solutes. Mixing 100 mL and 300 mL, assuming additive volumes and no reaction, gives $(.25)(2,6)+(.75)(8,3)=(6.5,3.75)$ mmol/L. The weights represent volume fractions, not arbitrary coefficients.
+
+##### Guided practice B.
+
+Mix 200 mL of the first solution with 100 mL of the second. Explain why a negative mixture weight would not describe this experiment.
+
+## Norm inequalities and measurement error
+
+The three norms introduced earlier are related by $$\|x\|_\infty\leq\|x\|_2\leq\|x\|_1\leq\sqrt n\|x\|_2,\qquad \|x\|_2\leq\sqrt n\|x\|_\infty.$$ The first inequality follows because the sum of squares includes the largest squared component. The second follows by squaring the sum of absolute values; the additional cross terms are nonnegative. The third is Cauchy--Schwarz applied to $(|x_1|,\ldots,|x_n|)$ and the all-ones vector. The last follows by bounding each squared component by the squared maximum. These inequalities show that a small error in one norm controls errors in the others, but the dimension-dependent factors can matter in large datasets.
+
+**Worked example --- Sensor tolerance.** A device has eight channels, each with absolute error at most .2 units. The error vector has maximum norm at most .2, Euclidean norm at most $.2\sqrt8\approx .566$, and Manhattan norm at most 1.6. All bounds are attained if every channel has error .2.
+
+### Reverse triangle inequality
+
+For any norm, $\|x\|\leq\|x-y\|+\|y\|$. Exchanging $x$ and $y$ and combining the inequalities gives $$|\|x\|-\|y\||\leq\|x-y\|.$$ Consequently, if an observed vector is $x+e$ with $\|e\|\leq\epsilon$, its measured magnitude differs from the true magnitude by at most $\epsilon$. This is a deterministic error bound, not a confidence interval.
+
+**Worked example.** A measured displacement has norm 5 cm and the measurement error vector has norm at most .3 cm. The true displacement magnitude lies between 4.7 and 5.3 cm. Its direction may still be uncertain.
+
+### Weighted distances and root mean square error
+
+For positive weights $w_i$, the expression $\|x\|_w=\sqrt{\sum_i w_i x_i^2}$ is a norm: it equals the Euclidean norm of the vector with components $\sqrt{w_i}x_i$. The norm properties therefore follow from those of the Euclidean norm. If a weight is zero, a nonzero vector supported only on that coordinate has zero weighted length, so the expression is no longer a norm on the full space.
+
+For observed readings $y$ and predictions $\hat y$, define the residual $r=y-\hat y$. The root mean square error is $\|r\|_2/\sqrt n$. It has the original measurement units when all readings share those units. It is not the same as the mean absolute error $\|r\|_1/n$. A single large residual has more influence on the squared-error measure.
+
+**Worked example.** Two simulated calibration models have residuals $(2,2,2,2)$ and $(0,0,0,6)$. Their mean absolute errors are 2 and 1.5, respectively, but their root mean square errors are 2 and 3. Neither criterion is universally preferable; the scientific cost of errors determines the choice.
+
+##### Guided practice C.
+
+For residuals $(1,-2,2,-1)$, compute maximum error, mean absolute error and root mean square error.
+
+## Angles, correlation and signal geometry
+
+Cosine similarity compares direction, not magnitude. For positive $a,b$, the cosine between $ax$ and $by$ equals that between $x$ and $y$. Negative scaling reverses direction. Centering a vector is a different operation: subtracting its mean from every component removes its constant component.
+
+Let $\mathbf 1=(1,\ldots,1)^T$. The projection of $x$ onto $\mathbf 1$ is $\bar x\mathbf 1$, because $\mathbf 1^Tx=n\bar x$ and $\mathbf 1^T\mathbf 1=n$. The centered vector $x_c=x-\bar x\mathbf 1$ is orthogonal to $\mathbf 1$. For two nonconstant vectors of paired observations, Pearson correlation is $$r=\frac{x_c^Ty_c}{\|x_c\|_2\|y_c\|_2}.$$ The factors $n-1$ in sample covariance and standard deviations cancel. Thus correlation is cosine similarity after centering. A constant vector has zero centered norm and its correlation is undefined.
+
+**Worked example --- Expression patterns.** Two synthetic gene-expression profiles are $(1,2,3)$ and $(4,6,8)$. Their centered vectors are $(-1,0,1)$ and $(-2,0,2)$, so their correlation is 1. Their raw magnitudes and mean levels differ. A perfect correlation does not establish equal expression or a causal relationship.
+
+**Worked example --- Removing a baseline.** A sensor trace $(5,7,6,2)$ has mean 5. Its constant component is $(5,5,5,5)$ and its centered component is $(0,2,1,-3)$. The squared lengths are 100 and 14; the original squared length is 114.
+
+##### Guided practice D.
+
+Center $(2,4,6)$ and $(9,6,3)$ and calculate their correlation.
+
+## Geometry of anatomical measurements
+
+A coordinate system must specify origin, axes, orientation and scale. A displacement is independent of a common translation but not of a change in scale. In a voxel image with spacings $(s_x,s_y,s_z)$ mm, index displacement $(i,j,k)$ corresponds to physical displacement $(s_xi,s_yj,s_zk)$ when the axes are orthogonal and aligned with the coordinate frame. More general orientation matrices are studied in Chapter 4.
+
+**Worked example --- Anisotropic voxels.** Two landmarks differ by $(3,4,2)$ voxel indices. With spacing $(.5,.5,2)$ mm, their physical displacement is $(1.5,2,4)$ mm and distance is $\sqrt{22.25}\approx4.717$ mm. The index-space length $\sqrt{29}$ is not a physical distance.
+
+### Closest point on a line and segment
+
+For a point $q$ and line $p+tv$, minimizing $\|q-p-tv\|^2$ gives $t_*=(q-p)^Tv/(v^Tv)$. The closest point on the segment from $p$ to $p+v$ uses $t=\max(0,\min(1,t_*))$. This follows because the objective is a positive quadratic in $t$ with its vertex at $t_*$. If $v=0$, the segment consists of a single point.
+
+**Worked example --- Landmark to anatomical axis.** Let $p=(0,0,0)$, $v=(4,0,0)$ and $q=(5,2,1)$ cm. The line parameter is $5/4$, giving closest line point $(5,0,0)$ and distance $\sqrt5$. The closest segment point is $(4,0,0)$, giving distance $\sqrt6$.
+
+### Plane construction and signed distance
+
+Three noncollinear points $p,q,r$ define a plane with normal $n=(q-p)\times(r-p)$. If the cross product vanishes, the points do not determine a unique plane. The signed distance from $s$ is $n^T(s-p)/\|n\|$; reversing the normal reverses the sign but not the distance.
+
+**Worked example.** Let $p=(0,0,1)$, $q=(2,0,1)$, $r=(0,3,1)$ and $s=(1,1,4)$. The normal is $(0,0,6)$, the plane is $z=1$, the triangle area is 3, and the signed distance of $s$ is 3.
+
+##### Guided practice E.
+
+Find the physical displacement and length for voxel displacement $(2,-2,3)$ with spacings $(1,1,2)$ mm.
+
+## Biomedical case study: signal template matching
+
+Suppose a laboratory records a short, baseline-corrected waveform $y=(3,5,2,-1)^T$. A reference template is $v=(1,2,1,0)^T$. A simple model is $y=av+r$, where $a$ is an amplitude and $r$ represents unexplained variation. The best amplitude under squared error is $a=v^Ty/v^Tv=15/6=2.5$. The fitted signal is $(2.5,5,2.5,0)$ and the residual is $(.5,0,-.5,-1)$. Its squared norm is 1.5. The fitted component has squared norm 37.5, and the observed squared norm is 39. This decomposition is exact, although the template is only an approximation to the signal.
+
+The method assumes aligned sampling times, a fixed template shape and an amplitude that can vary freely. A time shift, baseline drift or waveform deformation can produce a large residual even when the underlying physiological process is similar. If amplitude is constrained to be nonnegative, the minimizing coefficient is $\max(0,a)$. This follows from minimizing the same quadratic over the half-line. No clinical interpretation of these synthetic signals is intended.
+
+![Synthetic signal, fitted template and residual.](chapter01/figures/template.png){width="85%"}
+
+## Biomedical case study: force and moment
+
+In a simplified planar biomechanics model, two forces act at a point. Their vector sum determines the resultant force. A force applied at displacement $r$ from a pivot produces moment $r\times F$. The moment has units of newton-metres if displacement is in metres and force in newtons. Its direction follows the right-hand rule. This model does not estimate actual joint loading without additional anatomical and mechanical information.
+
+**Worked example.** A force $(0,30,0)$ N acts at $(.2,0,0)$ m relative to a pivot. The moment is $(0,0,6)$ N m. A second force $(0,-10,0)$ N at $(.3,0,0)$ m contributes $(0,0,-3)$ N m, so the total moment is $(0,0,3)$ N m.
+
+**Worked example.** A force of 40 N makes a $30^\circ$ angle with a displacement of .25 m. The moment magnitude is $.25(40)\sin30^\circ=5$ N m. A parallel force would have zero moment about that pivot.
+
+##### Guided practice F.
+
+Calculate the moment of $(0,0,20)$ N applied at $(.1,.2,0)$ m.
+
+## High-dimensional geometry and feature construction
+
+A feature vector is a representation, not the patient or specimen itself. A representation specifies which measurements are included, their order, units, sampling times, and preprocessing. For example, a four-channel sensor sampled at 100 times can be represented by a vector of length 400. Concatenating channels preserves their values but does not automatically preserve their scientific relationships. A distance between two such vectors assumes corresponding entries describe comparable observations.
+
+### Coordinate directions and linear functionals
+
+Let $e_i$ denote the vector whose $i$th entry is one and whose other entries are zero. Then $x=\sum_{i=1}^n x_i e_i$. This representation is unique: if $\sum_i a_i e_i=\sum_i b_i e_i$, comparison of coordinate $j$ gives $a_j=b_j$. The map $L(x)=w^Tx$ is a linear functional because $L(ax+by)=aL(x)+bL(y)$. It converts a vector into a scalar. A fixed offset $L(x)+c$ is affine rather than linear unless $c=0$.
+
+**Worked example --- A laboratory summary.** Three standardized readings are $x=(1,-.5,2)^T$. A hypothetical summary with weights $w=(.2,.3,.5)^T$ equals $.2-.15+1=1.05$. Changing the second reading by .4 changes the summary by .12. These weights are illustrative, not validated clinical coefficients.
+
+### Distances and dimension
+
+Suppose each of $n$ standardized features differs by $\delta$. The Euclidean distance is $\sqrt n|\delta|$, while the root mean square difference is $|\delta|$. Thus adding features changes the scale of Euclidean distance even when the average squared discrepancy is unchanged. Repeating a feature also changes the geometry: if a coordinate with difference $d$ is duplicated, squared distance increases by $d^2$. Correlated features can therefore receive unintended emphasis.
+
+**Worked example.** Two synthetic profiles differ by $(1,1,0,0)$. Their distance is $\sqrt2$. Repeating the first coordinate three additional times increases the distance to $\sqrt5$, without collecting any new information. A feature-selection decision can change a nearest-neighbor ranking.
+
+### A nearest-centroid classifier
+
+A centroid is the arithmetic mean of a collection of vectors. For points $x_1,\ldots,x_m$, let $\bar x=m^{-1}\sum_i x_i$. Expanding around the mean gives $$\begin{aligned}
+\sum_i\|x_i-c\|^2&=\sum_i\|(x_i-\bar x)+(\bar x-c)\|^2\\
+&=\sum_i\|x_i-\bar x\|^2+m\|\bar x-c\|^2,
+\end{aligned}$$ because $\sum_i(x_i-\bar x)=0$. Hence the centroid uniquely minimizes the total squared distance. A simple classification rule assigns a new vector to its nearest group centroid. For two centroids $a,b$, the boundary satisfies $$\|x-a\|^2=\|x-b\|^2\quad\Longleftrightarrow\quad 2(b-a)^Tx=\|b\|^2-\|a\|^2.$$ The boundary is a hyperplane when $a\ne b$. This result connects geometry with classification without requiring a statistical probability model.
+
+**Worked example.** Two synthetic assay groups have centroids $a=(0,1)$ and $b=(2,3)$. The boundary is $4x_1+4x_2=12$, or $x_1+x_2=3$. The observation $(1,1)$ is closer to $a$ because its squared distances are 1 and 5. The rule has no established clinical validity.
+
+##### Guided practice G.
+
+Derive the boundary for centroids $(1,0)$ and $(3,2)$ and classify $(2,0)$.
+
+## Measurement uncertainty and sensitivity
+
+A measurement error is a vector $e$ such that $x_{obs}=x+e$. Deterministic bounds describe possible errors; probability models describe their distribution. They answer different questions. For a linear summary $w^Tx$, Cauchy--Schwarz gives $|w^Te|\leq\|w\|_2\|e\|_2$. If individual bounds $|e_i|\leq b_i$ are available, a sharper bound may be $\sum_i |w_i|b_i$. The latter is attained by choosing each error sign to agree with the weight.
+
+**Worked example.** For weights $(.2,.3,.5)$ and error bounds $(.1,.2,.1)$, the worst-case summary error is $.02+.06+.05=.13$. A Euclidean bound gives $\sqrt{.38}\sqrt{.06}\approx .151$. Neither is a probability statement.
+
+### Uncertainty in distance rankings
+
+If $\|e_x\|\leq\epsilon_x$ and $\|e_y\|\leq\epsilon_y$, then $$|\|x+e_x-y-e_y\|-\|x-y\||\leq\epsilon_x+\epsilon_y.$$ This follows by applying the reverse triangle inequality to the two difference vectors and then the triangle inequality to $e_x-e_y$. A ranking is guaranteed unchanged when the distance intervals are disjoint. Overlap does not prove a reversal; it means this bound cannot rule one out.
+
+**Worked example.** A fixed reference has observed distances 1.2 and 1.5 to two profiles, each with error norm at most .1. Their possible distance intervals are $[1.1,1.3]$ and $[1.4,1.6]$, so the ranking is robust. With error bounds .2, the intervals overlap.
+
+### Sensitivity of direction
+
+For nonzero $x$ and $x+e$, write $u=x/\|x\|$ and $v=(x+e)/\|x+e\|$. Adding and subtracting $(x+e)/\|x\|$ and applying the reverse triangle inequality yields $\|u-v\|\leq 2\|e\|/\|x\|$. Since $\|u-v\|^2=2-2u^Tv$, the bound controls the angle indirectly. Small vectors are especially sensitive to perturbations after normalization.
+
+##### Guided practice H.
+
+For a summary with weights $(2,-1,3)$ and coordinate error bounds $(.1,.2,.05)$, find the worst-case absolute error. Explain why a near-zero vector is problematic for cosine similarity.
+
+## Medical imaging: geometry of a synthetic volume
+
+Consider an orthogonal voxel grid with spacing $(.5,.5,2)$ mm. Three landmarks have indices $P=(0,0,0)$, $Q=(8,0,0)$ and $R=(0,6,1)$. A fourth landmark is $S=(2,2,3)$. Convert all coordinates to physical units before doing geometry. The displacement vectors are $Q-P=(4,0,0)$ and $R-P=(0,3,2)$ mm. Their cross product is $(0,-8,12)$, giving area $\sqrt{208}/2=2\sqrt{13}$ square mm. The plane is $-2y+3z=0$ and the physical position of $S$ is $(1,1,6)$. Its signed distance using normal $(0,-2,3)$ is $16/\sqrt{13}$ mm.
+
+![Physical coordinates of four synthetic landmarks and their reference plane.](chapter01/figures/landmarks.png){width="85%"}
+
+### Line--plane intersection
+
+A line $x=p+tv$ intersects the plane $n^Tx=c$ when $n^Tp+t n^Tv=c$. If $n^Tv\ne0$, the unique parameter is $t=(c-n^Tp)/(n^Tv)$. If the denominator is zero, the line is parallel to the plane: it either lies entirely in the plane or has no intersection. A segment intersects only if the parameter lies in $[0,1]$.
+
+**Worked example.** A simulated imaging ray starts at $(1,1,6)$ and points along $(0,0,-1)$. For the plane $-2y+3z=0$, the parameter is $16/3$, and the intersection is $(1,1,2/3)$. This is not the orthogonal projection because the ray is not parallel to the plane normal.
+
+### Volumes and orientation
+
+The scalar triple product $a^T(b\times c)$ gives signed parallelepiped volume. To see this, the base area is $\|b\times c\|$ and the signed height is $a^T(b\times c)/\|b\times c\|$. If the base is degenerate, both volume and triple product vanish. A tetrahedron formed by three edge vectors from a common vertex has one sixth of the absolute parallelepiped volume.
+
+**Worked example.** Using the physical landmarks above, the triple product $(S-P)^T((Q-P)\times(R-P))=64$ cubic mm. The tetrahedron volume is $64/6=32/3$ cubic mm. Swapping two edges reverses the sign but preserves the physical volume.
+
+##### Guided practice I.
+
+Find the intersection of the line $(1,2,5)+t(0,0,-1)$ with the plane $z=2$. Would the segment for $0\leq t\leq2$ intersect?
+
+## Biomedical signals: fitting two orthogonal components
+
+A single template may be inadequate when a sensor has a baseline and an oscillatory component. Let $u=(1,1,1,1)^T$ and $v=(1,-1,1,-1)^T$. These vectors are orthogonal. For $y=(7,3,5,1)^T$, minimize $\|y-au-bv\|^2$. Expanding the square and using $u^Tv=0$ separates the two coefficients: $a=u^Ty/u^Tu=4$ and $b=v^Ty/v^Tv=2$. The fitted vector is $(6,2,6,2)$ and the residual is $(1,1,-1,-1)$. The residual is orthogonal to both templates. The squared energy decomposes as $84=64+16+4$. If templates are not orthogonal, independent projection coefficients generally do not minimize the joint error; Chapter 5 develops the general solution.
+
+![Decomposition of a synthetic waveform into baseline, oscillatory template and residual.](chapter01/figures/two_templates.png){width="85%"}
+
+### Sampling and time alignment
+
+Two vectors sampled at different times cannot be compared componentwise without alignment. Linear interpolation between samples $(t_0,y_0)$ and $(t_1,y_1)$ uses $y(t)=(1-\lambda)y_0+\lambda y_1$ with $\lambda=(t-t_0)/(t_1-t_0)$. Within the interval this is a convex combination; outside it, extrapolation may be unreliable. For signals with rapid changes, interpolation can hide important variation. A large residual may reflect misalignment rather than a different underlying waveform.
+
+**Worked example.** A sensor records 2 units at time 0 and 8 units at time 3 seconds. The interpolated value at time 1 is 4. A second sensor records 5 at that time, giving discrepancy 1 under the interpolation assumption.
+
+##### Guided practice J.
+
+Fit the two orthogonal templates above to $(8,2,6,4)$ and verify both residual dot products.
+
+## Biomechanics: directional components and work
+
+A force $F$ acting through displacement $d$ performs work $W=F^Td$ when the force is constant. The dot product selects the component parallel to motion. A perpendicular force contributes zero work even if its magnitude is large. For a unit direction $u$, the longitudinal component is $(F^Tu)u$ and the transverse component is $F-(F^Tu)u$.
+
+**Worked example.** A hypothetical force $(30,40,0)$ N acts through displacement $(.1,0,0)$ m. The work is 3 J. The longitudinal force is $(30,0,0)$ N and transverse force is $(0,40,0)$ N. If displacement instead points along the force with length .1 m, work is 5 J.
+
+### Resultant moments and reference points
+
+For forces $F_i$ applied at points $p_i$, the moment about $o$ is $M_o=\sum_i(p_i-o)\times F_i$. Changing the reference to $o+a$ gives $M_{o+a}=M_o-a\times\sum_i F_i$. Thus a system with zero resultant force has the same moment about every reference point. A pair of opposite parallel forces with distinct lines of action is called a couple.
+
+**Worked example.** Forces $(0,20,0)$ and $(0,-20,0)$ N act at $(.2,0,0)$ and $(.5,0,0)$ m. The resultant is zero and the moment is $(0,0,-6)$ N m. Moving the reference point does not change this moment.
+
+##### Guided practice K.
+
+Find work for $F=(12,-5,0)$ N and $d=(.2,.1,0)$ m. Find the moment of this force about the origin when applied at $(.1,0,0)$ m.
+
+## Additional computational laboratory
+
+The following investigation uses the same synthetic landmarks, two-template signal, and centroid classifier. Predict the numerical results before running the code. Verify that changing voxel spacing changes the physical area, that the residual is orthogonal to both templates, and that the classifier changes its decision across the boundary. The R version is included with the other R investigations and the Python version with the other Python investigations.
+
+## Geometric reasoning: identities and proofs
+
+The same vector can describe a displacement, a collection of measurements, or a sampled signal. Its geometric interpretation depends on the inner product and the units. We now develop identities that allow us to check calculations without relying on a diagram.
+
+### The parallelogram and polarization identities
+
+For any $u,v\in\mathbb R^n$, expanding both squared norms gives $$\begin{aligned}
+\|u+v\|^2&=\|u\|^2+2u^Tv+\|v\|^2,\\
+\|u-v\|^2&=\|u\|^2-2u^Tv+\|v\|^2.
+\end{aligned}$$ Adding proves the parallelogram identity; subtracting gives the polarization identity $u^Tv=(\|u+v\|^2-\|u-v\|^2)/4$. Thus lengths alone can recover the inner product. These identities hold in any real Euclidean dimension.
+
+**Worked example --- Two sensor deviations.** Let $u=(2,-1,3)$ and $v=(1,2,-1)$. Their squared lengths are 14 and 6. The sum $(3,1,2)$ has squared length 14, and the difference $(1,-3,4)$ has squared length 26. Their total is 40, as predicted. Polarization yields $(14-26)/4=-3$, matching the direct dot product. The negative value indicates an obtuse angle, not necessarily an inverse statistical relationship.
+
+### Cauchy--Schwarz and equality
+
+For $v\ne0$, the squared length $\|u-tv\|^2$ is nonnegative for every real $t$. Completing the square gives $$\|u-tv\|^2=\|v\|^2\left(t-\frac{u^Tv}{\|v\|^2}\right)^2+\|u\|^2-\frac{(u^Tv)^2}{\|v\|^2}.$$ At the minimizing value of $t$, nonnegativity implies $|u^Tv|\le\|u\|\|v\|$. Equality holds precisely when the vectors are linearly dependent (including a zero vector). Expanding $\|u+v\|^2$ and applying this inequality proves the Euclidean triangle inequality. Equality in the triangle inequality requires the nonzero vectors to point in the same direction. The proof also explains why projection is the closest point on a line through the origin.
+
+**Worked example --- Bounding a calibration score.** A score has weight vector $(2,-1,2)$ and the error vector has norm at most .05. The score error cannot exceed $3(.05)=.15$. The bound is attainable with error $.05(2,-1,2)/3$. If the error is known to be orthogonal to the weights, the score is unchanged.
+
+##### Guided practice L.
+
+Use polarization to find the dot product when $\|u+v\|=5$ and $\|u-v\|=3$. If both vectors have norm $\sqrt{8.5}$, find their cosine similarity.
+
+### The geometry of weighted measurements
+
+A positive diagonal weight vector $w$ defines $\langle x,y\rangle_w=\sum_i w_ix_iy_i$. This is an inner product because it is symmetric, bilinear and positive definite. Writing $z_i=\sqrt{w_i}x_i$ converts the weighted norm into an ordinary Euclidean norm. If a weight is zero, distinct vectors may have zero distance; if a weight is negative, the squared length may be negative. Neither defines a Euclidean metric on the full feature space.
+
+**Worked example --- Calibration with unequal precision.** A residual $(2,3)$ has measurement scales $(1,3)$. Its squared standardized norm is $4+1=5$. A second residual $(1,6)$ also has squared standardized norm 5. Raw Euclidean distances instead rank the first residual closer. If the scales are independent measurement standard deviations, this weighting has a statistical interpretation; otherwise it is a modeling choice.
+
+## Parametric geometry in biomedical coordinate systems
+
+### Two lines in three dimensions
+
+Two lines $p+tu$ and $q+sv$ intersect if $p+tu=q+sv$ has a solution. Nonparallel lines in three dimensions need not intersect. They may be skew. For nonparallel directions, $n=u\times v$ is perpendicular to both. Every connecting displacement has the same component along $n$, since $$(q+sv-p-tu)^Tn=(q-p)^Tn.$$ The shortest connecting segment is parallel to $n$: choose $t,s$ to make its components along $u$ and $v$ vanish. The resulting two equations have a unique solution because their Gram determinant is $\|u\|^2\|v\|^2-(u^Tv)^2>0$. Hence the distance is $|(q-p)^Tn|/\|n\|$.
+
+**Worked example --- Two idealized imaging axes.** Let $p=(0,0,0)$, $u=(1,0,0)$, $q=(2,1,3)$, and $v=(0,1,0)$ in millimetres. The axes are skew. Their closest points are $(2,0,0)$ and $(2,0,3)$, attained at $t=2,s=-1$. The distance is 3 mm. This calculation concerns infinite mathematical lines, not finite instruments.
+
+### Intersecting planes
+
+Two planes with independent normals $n_1,n_2$ intersect along a line whose direction is $n_1\times n_2$. Find a point satisfying both equations, then add any multiple of this direction. Parallel normals instead imply either identical or disjoint planes.
+
+**Worked example.** The simulated planes $x+y=4$ and $y+z=3$ intersect at $(4,0,3)+t(-1,1,-1)$. Substitution verifies both equations for every $t$. Their normals $(1,1,0)$ and $(0,1,1)$ have cosine $1/2$, giving an acute angle of $60^\circ$ between the planes.
+
+### Barycentric coordinates on a triangular surface
+
+A point on a triangle with vertices $a,b,c$ can be written $p=a+s(b-a)+t(c-a)$. It lies inside or on the triangle exactly when $s,t\ge0$ and $s+t\le1$, assuming noncollinear vertices. The three weights $(1-s-t,s,t)$ sum to one. Interpolating a scalar measurement at the vertices with these weights produces an affine field over the triangle. This is a basic ingredient of mesh-based scientific computing.
+
+**Worked example --- Interpolating a surface measurement.** Let $a=(0,0,0)$, $b=(4,0,0)$, $c=(0,3,0)$ in cm. At $(1,1,0)$ the weights are $(5/12,1/4,1/3)$. If the vertex temperatures are 35, 37 and 36 degrees, the interpolated value is $35+2/4+1/3=35.8333$. This is an interpolation model, not a tissue heat equation.
+
+##### Guided practice M.
+
+Find the barycentric weights at $(2,.75,0)$ in the same triangle and interpolate the temperature.
+
+![A triangular surface with an interior point represented by barycentric weights.](chapter01/figures/surface.png){width="82%"}
+
+## Case study: a calibrated anatomical surface
+
+A synthetic imaging system reports four landmarks in voxel indices: $A=(0,0,0)$, $B=(8,0,0)$, $C=(0,6,0)$, $D=(2,2,4)$. Voxel spacings are $(.5,.5,2)$ mm. The physical landmarks are $a=(0,0,0)$, $b=(4,0,0)$, $c=(0,3,0)$ and $d=(1,1,8)$. The index-space triangle area is 24 square index units; physical area is 6 square mm. The height of $d$ above the plane is 8 mm, and the tetrahedral volume is $6(8)/3=16$ cubic mm. Using index coordinates as millimetres would give a volume of 32, twice the correct result.
+
+### Sensitivity to calibration
+
+For axis-aligned spacings $s_x,s_y,s_z$, the volume here is $32s_xs_ys_z$. If each spacing is uncertain by at most 2 percent relative to its nominal value, the volume lies between $16(.98)^3$ and $16(1.02)^3$, or approximately 15.059 and 16.979 cubic mm. This is a worst-case interval, not a confidence interval. The first-order relative error approximation is the sum of the three relative spacing errors. The exact product retains interaction terms that become important for larger errors.
+
+### Surface normal under unequal scaling
+
+A normal in index coordinates does not generally remain normal after unequal axis scaling. If $S$ is diagonal with positive entries and $n^Tv=0$, then $(S^{-1}n)^T(Sv)=n^Tv=0$. The transformed normal must therefore be proportional to $S^{-1}n$, not $Sn$. For example, $n=(1,1,0)$ is perpendicular to $(1,-1,0)$. With spacings $(2,1,1)$ the tangent becomes $(2,-1,0)$ and a correct normal is $(.5,1,0)$. Scaling the original normal directly gives $(2,1,0)$, whose dot product with the tangent is 3, not zero.
+
+##### Guided practice N.
+
+With spacings $(1,2,3)$, find a physical normal corresponding to index normal $(1,0,1)$. Verify orthogonality to the transformed tangent $(1,0,-3)$.
+
+## Case study: comparing physiological waveform shapes
+
+A synthetic sensor records a periodic waveform. A phase shift can make two recordings appear dissimilar even when their shapes are identical. Let $t_j=2\pi j/8$ for $j=0,\ldots,7$, and define $u_j=\cos t_j$, $v_j=\sin t_j$. Direct summation gives $u^Tv=0$, $u^Tu=v^Tv=4$, and both vectors have zero mean. The signal model is $$y_j=b+a\cos t_j+c\sin t_j+r_j.$$ The three templates $1,u,v$ are mutually orthogonal, so $b=\bar y$, $a=u^Ty/4$, $c=v^Ty/4$. The oscillation amplitude is $\sqrt{a^2+c^2}$ and the phase is $\operatorname{atan2}(c,a)$, since $a\cos t+c\sin t=A\cos(t-\phi)$. When amplitude is zero the phase is undefined.
+
+**Worked example.** For $y_j=10+3\cos t_j+4\sin t_j$, the baseline is 10, amplitude 5 and phase approximately .9273 radians. A second signal $z_j=10+5\cos t_j$ has the same amplitude but different phase. Their centered cosine similarity is $3/5=.6$. Their raw cosine similarity is much higher because the common baseline dominates.
+
+### Noise and residual energy
+
+Add a second harmonic $r_j=.5\cos(2t_j)$. This vector is orthogonal to all three fitted templates on the eight-point grid. The fitted coefficients remain unchanged and $\|r\|^2=1$. The residual RMS is $1/\sqrt8$. This does not imply that all noise is orthogonal: a disturbance in the fundamental frequency changes the estimated amplitude or phase. The orthogonality here follows from the chosen grid and frequency, not a general property of biological signals.
+
+![Synthetic periodic sensor data and fitted fundamental component. The residual contains a second harmonic.](chapter01/figures/waveform.png){width="86%"}
+
+##### Guided practice O.
+
+For $y_j=8-3\cos t_j+4\sin t_j$, calculate baseline, amplitude and phase. Explain why an ordinary one-argument arctangent can give the wrong quadrant.
+
+## Case study: vector balance in a rehabilitation model
+
+Consider a simplified planar support model with two known forces $F_1=(20,30)$ N and $F_2=(-5,-10)$ N acting at positions $r_1=(.2,0)$ m and $r_2=(0,.3)$ m. The resultant is $(15,20)$ N. A balancing force $F_3=(-15,-20)$ N makes the total force zero. Moment balance is an additional constraint: the first two moments about the origin are $6$ and $1.5$ N m, respectively. A balancing force applied at $(x,y)$ produces moment $-20x+15y$. Thus equilibrium requires $-20x+15y=-7.5$. The possible application points lie on a line, and the closest point on that line to the origin is $(-7.5)(-20,15)/625=(.24,-.18)$ m. This example illustrates the distinction between force balance and moment balance. Actual musculoskeletal loads require more detailed mechanical and anatomical models.
+
+##### Guided practice P.
+
+Verify both equilibrium conditions at the computed point. Find a different application point that also balances the moments.
+
+## Computational laboratory: calibrated geometry and waveform fitting
+
+The scripts in the R and Python sections reproduce the surface and waveform calculations. First predict the physical tetrahedral volume and the three fitted coefficients. Then run the code and compare the numerical results. The assertions test geometric and algebraic identities. Change the third voxel spacing from 2 to 1 and predict the new volume before running the code. Next replace the second harmonic with $.5\cos t_j$ and explain why the fitted amplitude changes. The lab uses deterministic synthetic observations, so both languages should produce the same results up to floating-point rounding.
+
+## Computational investigations using R
+
+The following script reproduces the case study and verifies projection orthogonality. Run it from the project directory. R stores vectors as one-dimensional objects; the dot product can be computed with `sum(x*y)`. The operator `*` is componentwise multiplication.
+
+    x <- as.matrix(read.csv('data/profiles.csv')[, -1])
+    ref <- c(70,120,90); scale <- c(10,20,20)
+    z <- sweep(sweep(x,2,ref,'-'),2,scale,'/')
+    print(z)
+    n <- sqrt(rowSums(z^2))
+    print(n)
+    print(as.matrix(dist(z)))
+    U <- sweep(z,1,n,'/')
+    print(U %*% t(U))
+    v <- c(2,1); w <- c(4,3)
+    p <- sum(w*v)/sum(v*v)*v
+    stopifnot(abs(sum((w-p)*v)) < 1e-10)
+
+### Extended computational investigations
+
+The following laboratory compares two error measures, computes centered signal similarity, verifies a template projection, and converts voxel coordinates into physical coordinates. Before running the script, predict which calibration model has the smaller root mean square error. After running it, change the last residual from 6 to 3 and explain the resulting rankings.
+
+    for (r in list(c(2,2,2,2),c(0,0,0,6))) {
+      print(c(MAE=mean(abs(r)), RMSE=sqrt(mean(r^2))))
+    }
+    x <- c(1,2,3); y <- c(4,6,8)
+    cosine <- function(x,y) sum(x*y)/sqrt(sum(x^2)*sum(y^2))
+    print(c(cosine(x,y),cosine(x-mean(x),y-mean(y))))
+    v <- c(1,2,1,0); y <- c(3,5,2,-1)
+    a <- sum(v*y)/sum(v^2)
+    p <- a*v; r <- y-p
+    stopifnot(abs(sum(v*r))<1e-10)
+    stopifnot(abs(sum(y^2)-sum(p^2)-sum(r^2))<1e-10)
+    print(a); print(r)
+    d <- c(3,4,2)*c(.5,.5,2)
+    print(sqrt(sum(d^2)))
+
+### Geometry and uncertainty laboratory
+
+    P <- c(0,0,0); Q <- c(8,0,0)*c(.5,.5,2)
+    R <- c(0,6,1)*c(.5,.5,2); S <- c(2,2,3)*c(.5,.5,2)
+    cross <- function(a,b) c(a[2]*b[3]-a[3]*b[2],
+     a[3]*b[1]-a[1]*b[3],a[1]*b[2]-a[2]*b[1])
+    n <- cross(Q-P,R-P); len <- function(x) sqrt(sum(x*x))
+    result <- c(len(n)/2,sum((S-P)*n)/len(n),abs(sum((S-P)*n))/6)
+    print(result)
+    stopifnot(isTRUE(all.equal(result,c(2*sqrt(13),16/sqrt(13),32/3))))
+    u <- rep(1,4); v <- c(1,-1,1,-1); y <- c(7,3,5,1)
+    a <- sum(y*u)/sum(u*u); b <- sum(y*v)/sum(v*v)
+    r <- y-a*u-b*v
+    print(c(a,b,r)); stopifnot(sum(r*u)==0,sum(r*v)==0)
+    centers <- rbind(c(0,1),c(2,3))
+    for (x in list(c(1,1),c(2,2),c(1,2))) {
+     print(sqrt(rowSums(sweep(centers,2,x)^2)))
+    }
+
+### Calibrated geometry and waveform fitting
+
+    idx <- rbind(c(0,0,0),c(8,0,0),c(0,6,0),c(2,2,4))
+    p <- sweep(idx,2,c(.5,.5,2),'*')
+    cross <- function(a,b) c(a[2]*b[3]-a[3]*b[2],
+     a[3]*b[1]-a[1]*b[3],a[1]*b[2]-a[2]*b[1])
+    n <- cross(p[2,]-p[1,],p[3,]-p[1,])
+    area <- sqrt(sum(n^2))/2
+    volume <- abs(sum(n*(p[4,]-p[1,])))/6
+    stopifnot(abs(volume-16)<1e-10)
+    print(c(area=area,volume=volume))
+    t <- 2*pi*(0:7)/8
+    u <- cos(t); v <- sin(t)
+    y <- 10+3*u+4*v+.5*cos(2*t)
+    b <- mean(y); a <- sum(u*y)/sum(u*u)
+    beta <- sum(v*y)/sum(v*v)
+    fit <- b+a*u+beta*v; r <- y-fit
+    stopifnot(max(abs(c(sum(r),sum(r*u),sum(r*v))))<1e-10)
+    stopifnot(max(abs(c(b,a,beta,sum(r*r))-c(10,3,4,1)))<1e-10)
+    print(c(baseline=b,alpha=a,beta=beta,RMS=sqrt(mean(r*r))))
+    matplot(t,cbind(y,fit,r),type='b',lty=1:3,pch=1:3,
+     xlab='Phase (radians)',ylab='Signal (arbitrary units)')
+    legend('topright',c('Observed','Fitted','Residual'),col=1:3,lty=1:3,pch=1:3,bty='n')
+
+## Computational investigations using Python
+
+NumPy arrays support componentwise operations and the `@` operator for dot products. A list is not equivalent to a NumPy array: adding Python lists concatenates them. The following script uses the same data and checks as the R version.
+
+    from pathlib import Path
+    import numpy as np
+    root = Path(__file__).resolve().parents[1]
+    x = np.loadtxt(root/'data/profiles.csv', delimiter=',', skiprows=1, usecols=(1,2,3))
+    ref = np.array([70,120,90]); scale = np.array([10,20,20])
+    z = (x-ref)/scale
+    print('Standardized profiles:', z)
+    print('Reference distances:', np.linalg.norm(z, axis=1))
+    D = np.linalg.norm(z[:,None,:]-z[None,:,:], axis=2)
+    U = z/np.linalg.norm(z, axis=1, keepdims=True)
+    print('Pairwise distances:', D)
+    print('Cosine similarities:', U@U.T)
+    v = np.array([2,1]); w = np.array([4,3])
+    p = (w@v)/(v@v)*v
+    assert np.isclose((w-p)@v,0)
+    assert np.allclose(np.linalg.norm(z,axis=1),[1.5,np.sqrt(1.25),np.sqrt(1.25)])
+
+### Extended computational investigations
+
+The Python version performs the same calculations. Notice that `np.mean` returns a scalar and subtracting it from an array centers every entry. The assertions verify mathematical identities rather than merely checking that the program runs.
+
+    import numpy as np
+    for r in [np.array([2,2,2,2]), np.array([0,0,0,6])]:
+        print('MAE, RMSE:', np.mean(abs(r)), np.sqrt(np.mean(r*r)))
+    x = np.array([1,2,3]); y = np.array([4,6,8])
+    def cosine(x,y):
+        return (x @ y)/(np.linalg.norm(x)*np.linalg.norm(y))
+    print('Raw, centered:', cosine(x,y), cosine(x-x.mean(),y-y.mean()))
+    v = np.array([1,2,1,0]); y = np.array([3,5,2,-1])
+    a = (v @ y)/(v @ v)
+    p = a*v; r = y-p
+    assert np.isclose(v @ r,0)
+    assert np.isclose(y@y,p@p+r@r)
+    print('Amplitude, residual:', a,r)
+    d = np.array([3,4,2])*np.array([.5,.5,2])
+    print('Physical distance:', np.linalg.norm(d))
+
+##### Interpretation.
+
+Compare the centered and raw cosine similarities. Explain why the template residual is orthogonal to the template, and why the physical voxel distance differs from the index-space distance. These checks connect the code to the mathematical derivations.
+
+### Geometry and uncertainty laboratory
+
+    import numpy as np
+    P,Q,R,S = np.array([[0,0,0],[8,0,0],[0,6,1],[2,2,3]]) * [.5,.5,2]
+    n = np.cross(Q-P,R-P)
+    area = np.linalg.norm(n)/2
+    distance = (S-P) @ n / np.linalg.norm(n)
+    volume = abs((S-P) @ n)/6
+    print('area, signed distance, volume:', area,distance,volume)
+    assert np.allclose([area,distance,volume],[2*np.sqrt(13),16/np.sqrt(13),32/3])
+    u=np.ones(4); v=np.array([1,-1,1,-1]); y=np.array([7,3,5,1])
+    a=y@u/(u@u); b=y@v/(v@v)
+    r=y-a*u-b*v
+    print('coefficients and residual:',a,b,r)
+    assert np.allclose([r@u,r@v],[0,0])
+    centers=np.array([[0,1],[2,3]])
+    for x in ([1,1],[2,2],[1,2]):
+        d=np.linalg.norm(centers-x,axis=1)
+        print(x,d)
+
+### Calibrated geometry and waveform fitting
+
+    import numpy as np
+    from pathlib import Path
+    import matplotlib.pyplot as plt
+    root = Path(__file__).resolve().parents[1]
+    idx = np.array([[0,0,0],[8,0,0],[0,6,0],[2,2,4]])
+    a,b,c,d = idx * np.array([.5,.5,2])
+    normal = np.cross(b-a,c-a)
+    area = np.linalg.norm(normal)/2
+    volume = abs(normal @ (d-a))/6
+    assert np.isclose(volume,16)
+    print('Area, volume:',area,volume)
+    t = 2*np.pi*np.arange(8)/8
+    u,v = np.cos(t),np.sin(t)
+    y = 10+3*u+4*v+.5*np.cos(2*t)
+    base = y.mean()
+    alpha,beta = (u@y)/(u@u),(v@y)/(v@v)
+    fit = base+alpha*u+beta*v
+    r = y-fit
+    assert np.allclose([r.sum(),r@u,r@v],[0,0,0])
+    assert np.allclose([base,alpha,beta,r@r],[10,3,4,1])
+    print('Baseline, coefficients, RMS:',base,alpha,beta,np.sqrt(np.mean(r*r)))
+    fig,ax=plt.subplots(figsize=(6,3.2))
+    ax.plot(t,y,'o-',label='Observed',color='#176B70')
+    ax.plot(t,fit,'s--',label='Fitted',color='#B67C25')
+    ax.plot(t,r,'d:',label='Residual',color='#555555')
+    ax.set(xlabel='Phase (radians)',ylabel='Signal (arbitrary units)')
+    ax.legend(frameon=False,ncol=3);fig.tight_layout()
+    fig.savefig(root/'figures'/'waveform.pdf');plt.close(fig)
+    fig,ax=plt.subplots(figsize=(5,3.4))
+    ax.fill([0,4,0],[0,0,3],alpha=.15,color='#176B70')
+    ax.plot([0,4,0,0],[0,0,3,0],color='#176B70')
+    for x,y,label in [(0,0,'A'),(4,0,'B'),(0,3,'C'),(1,1,'P')]:
+        ax.plot(x,y,'o',color='#123447');ax.annotate(label,(x,y),xytext=(6,6),textcoords='offset points')
+    ax.set(xlabel='x (cm)',ylabel='y (cm)',xlim=(-.3,4.5),ylim=(-.3,3.5),aspect='equal')
+    fig.tight_layout();fig.savefig(root/'figures'/'surface.pdf');plt.close(fig)
+
+## Geometry of paired and repeated biomedical measurements
+
+A vector can describe a single participant, but it can also describe a sequence of measurements on the same participant. These two interpretations require different scientific assumptions. In a feature vector the components may have different units; in a time series they typically share a unit but occur at different times. In either case the order must be preserved. A permutation applied to both vectors preserves their dot product, whereas a permutation applied to only one vector generally changes it.
+
+### Change, direction and magnitude
+
+Let $x_i$ and $y_i$ denote the baseline and follow-up feature vectors for participant $i$. The change vector is $d_i=y_i-x_i$. For $m$ paired observations, $$\bar d=\frac1m\sum_{i=1}^m d_i=\bar y-\bar x.$$ This identity does not imply that the norm of the mean change equals the mean of the individual norms. Indeed, by the triangle inequality, $$\|\bar d\|\leq \frac1m\sum_{i=1}^m\|d_i\|.$$ The inequality can be strict because changes in opposing directions cancel. Equality for Euclidean length occurs when all nonzero changes point in the same direction. This distinction is important when a group average conceals substantial individual variation.
+
+**Worked example --- Paired rehabilitation measurements.** Three simulated participants have standardized changes $(2,0)$, $(0,2)$ and $(-2,0)$. Their mean change is $(0,2/3)$, with length $2/3$. Their mean individual change length is 2. The group average therefore captures a net direction but not the typical magnitude of individual movement. These are descriptive quantities, not estimates of treatment efficacy.
+
+### Decomposing variation about a reference
+
+For any reference vector $a$, write $x_i-a=(x_i-\bar x)+(\bar x-a)$. Expanding squared norms and summing gives $$\begin{aligned}
+\sum_i\|x_i-a\|^2&=\sum_i\|x_i-\bar x\|^2+m\|\bar x-a\|^2\\
+&\quad+2(\bar x-a)^T\sum_i(x_i-\bar x)\\
+&=\sum_i\|x_i-\bar x\|^2+m\|\bar x-a\|^2.
+\end{aligned}$$ The cross term vanishes because the centered vectors sum to zero. This identity distinguishes within-group variation from displacement of the group center. It also proves that the centroid is the unique minimizer of total squared Euclidean distance.
+
+**Worked example --- Laboratory calibration drift.** Three two-channel calibration deviations are $(1,0),(2,1),(3,-1)$. The centroid is $(2,0)$. The squared distances about the centroid sum to $1+1+2=4$. The sum about the zero reference is $1+5+10=16$. The difference is $3\|(2,0)\|^2=12$. Thus 12 of the 16 squared deviation units arise from displacement of the mean rather than within-run scatter.
+
+##### Guided practice Q.
+
+For changes $(1,2),(-1,2),(0,-1)$, compute the mean change and the mean squared change length. Verify the decomposition about zero.
+
+## Distance geometry with correlated measurements
+
+Standardization handles different units, but it does not remove correlations. Two assays that measure nearly the same physiological process may vary together. A deviation along their common direction may be less unusual than an equally long deviation in the opposite direction. We can describe this geometry without yet introducing the full theory of covariance matrices.
+
+Define orthonormal directions $u=(1,1)^T/\sqrt2$ and $v=(1,-1)^T/\sqrt2$. For a displacement $d$, its coordinates in these directions are $p=u^Td$ and $q=v^Td$. Since $u^Tv=0$ and both have unit length, $d=pu+qv$ and $\|d\|^2=p^2+q^2$. If the reference variation is larger along $u$ than along $v$, a useful weighted distance is $$D(d)=\sqrt{p^2/s_u^2+q^2/s_v^2},\qquad s_u,s_v>0.$$ This is a norm: it is the Euclidean length of the vector $(p/s_u,q/s_v)$. Its unit contour in the original coordinates is an ellipse. The weighting must be justified by the measurement model, not chosen to force a preferred conclusion.
+
+**Worked example --- Two correlated assays.** Take $s_u=2$ and $s_v=.5$. The displacements $(1,1)$ and $(1,-1)$ have equal Euclidean length $\sqrt2$. Their weighted distances are $\sqrt2/2$ and $2\sqrt2$, respectively. The second displacement is four times as large in the weighted geometry. This is a mathematical comparison, not a diagnostic threshold.
+
+![Equal Euclidean lengths can correspond to different weighted distances in a correlated feature space.](chapter01/figures/ellipse.png){width="75%"}
+
+##### Guided practice R.
+
+Compute the weighted distance of $(2,0)$ with the same scales. Explain why its direction has both common and contrasting components.
+
+## Geometric optimization under a mixture constraint
+
+Consider two laboratory stock solutions represented by compatible concentration vectors $a$ and $b$. If the total volume is fixed and volumes are additive, a mixture has concentration vector $m(t)=a+t(b-a)$ for $0\leq t\leq1$. A target vector $z$ may not lie on this segment. The closest feasible mixture minimizes $$f(t)=\|a+t(b-a)-z\|^2.$$ Writing $w=b-a$, expansion gives $f(t)=\|a-z\|^2+2t w^T(a-z)+t^2\|w\|^2$. For distinct stocks the second derivative is strictly positive. The unconstrained minimizer is $t_0=w^T(z-a)/\|w\|^2$. The feasible minimizer is $t^*=\max(0,\min(1,t_0))$. Clipping is justified because the quadratic decreases up to $t_0$ and increases thereafter. If the stocks coincide, all fractions give the same mixture.
+
+**Worked example --- A two-analyte calibration mixture.** Let $a=(2,8)$, $b=(8,2)$ and $z=(7,5)$, in compatible concentration units. Then $w=(6,-6)$, $z-a=(5,-3)$, and $t_0=48/72=2/3$. The closest mixture is $(6,4)$ with residual $(1,1)$ and error $\sqrt2$. The residual is perpendicular to $w$. A target $(10,0)$ instead gives $t_0=4/3$, so the feasible solution is the endpoint $b$.
+
+![Projection onto a feasible mixture segment. The residual is perpendicular to the segment for an interior optimum.](chapter01/figures/mixture.png){width="72%"}
+
+### Weighted mixture objectives
+
+If the analytes have different precision, let $D$ be a diagonal scaling operator with positive diagonal entries. Minimizing $\|D(a+tw-z)\|^2$ gives $t_0=(Dw)^TD(z-a)/\|Dw\|^2$. The same clipping rule applies. The optimal fraction can change even though the feasible segment is unchanged.
+
+**Worked example.** In the preceding example weight the first analyte by 2 and the second by 1. The numerator is $12(10)+(-6)(-3)=138$ and denominator $180$. Thus $t^*=23/30$ and the mixture is $(6.6,3.4)$. Its first-analyte error is smaller than before, at the expense of the second.
+
+##### Guided practice S.
+
+For stocks $(0,4)$ and $(4,0)$ and target $(3,3)$, find the unweighted optimal fraction and residual. Repeat when the second analyte is weighted by 2.
+
+## Biomedical imaging as vector data
+
+A small grayscale image is an ordered collection of intensities. To represent a rectangular image as a vector, choose a convention such as reading each row from left to right, then proceeding down the rows. A $2\times3$ image becomes a vector in $\mathbb R^6$. The convention must be identical for all images being compared. This is a precursor to matrix representations in Chapter 2.
+
+Consider the synthetic images $$I=\begin{pmatrix}1&2&1\\0&3&0\end{pmatrix},\qquad J=\begin{pmatrix}1&2&1\\1&2&0\end{pmatrix}.$$ Their row-ordered vectors are $i=(1,2,1,0,3,0)^T$ and $j=(1,2,1,1,2,0)^T$. The difference is $(0,0,0,-1,1,0)^T$, with Euclidean norm $\sqrt2$. The root mean squared pixel difference is $\sqrt{2/6}=1/\sqrt3$. Neither statistic identifies the spatial location of the differences; a difference image does.
+
+![Synthetic intensity arrays and their signed difference. The first two panels use the same intensity scale.](chapter01/figures/pixels.png){width="95%"}
+
+### Removing a constant intensity offset
+
+Suppose an instrument adds an unknown constant to every pixel. Let $e$ be the vector of ones. To compare shapes rather than offsets, project the difference $d=i-j$ onto $e$. The fitted offset is $c=e^Td/e^Te=\bar d$. The centered difference $d-ce$ has zero sum. Its squared norm is $\|d\|^2-n\bar d^2$. This is the minimum squared difference over all constant offsets.
+
+**Worked example.** Let $k=i+2e+(1,-1,0,0,0,0)^T$. The mean of $k-i$ is 2. The raw squared difference is $26$, whereas the centered squared difference is 2. The correction removes a uniform offset but not a localized discrepancy.
+
+### A first model of projection measurements
+
+Imagine a two-by-two array of unknown intensities $x=(x_1,x_2,x_3,x_4)^T$. An idealized sensor reports row sums and column sums. The first row sum is $(1,1,0,0)^Tx$ and the first column sum is $(1,0,1,0)^Tx$. These are linear functionals. The four readings do not uniquely identify all four pixels: adding $t(1,-1,-1,1)^T$ leaves every row and column sum unchanged. This ambiguity motivates the study of linear systems and null spaces in Chapters 2 and 3. Real tomography uses more sophisticated measurement geometry; this toy example illustrates information loss only.
+
+##### Guided practice T.
+
+Find two distinct nonnegative two-by-two arrays with row sums $(4,6)$ and column sums $(5,5)$. Explain why their difference is invisible to these measurements.
+
+## Computational laboratory: from data to geometric conclusions
+
+This laboratory uses a deterministic synthetic dataset with two correlated standardized assay measurements. The aim is to compare Euclidean and weighted distances, solve a constrained mixture problem, and quantify image discrepancies. No clinical interpretation is intended. Run the R or Python script from any working directory; the scripts require no external data. The dataset in `data/assay.csv` records the four comparison vectors.
+
+### R investigation
+
+    u <- c(1,1)/sqrt(2); v <- c(1,-1)/sqrt(2)
+    X <- rbind(c(1,1),c(1,-1),c(2,0),c(0,2))
+    D <- sqrt((X %*% u/2)^2+(X %*% v/.5)^2)
+    print(sqrt(rowSums(X^2))); print(D)
+    a <- c(2,8); b <- c(8,2); z <- c(7,5)
+    w <- b-a
+    t <- max(0,min(1,sum(w*(z-a))/sum(w*w)))
+    m <- a+t*w
+    print(t); print(m); print(z-m)
+    stopifnot(abs(sum(w*(z-m)))<1e-10)
+    i <- c(1,2,1,0,3,0); j <- c(1,2,1,1,2,0)
+    print(sqrt(mean((i-j)^2)))
+    k <- i+2+c(1,-1,0,0,0,0); d <- k-i
+    print(mean(d)); print(sum((d-mean(d))^2))
+    stopifnot(abs(D[2]/D[1]-4)<1e-10)
+
+### Python investigation
+
+    import numpy as np
+    u = np.array([1., 1.])/np.sqrt(2)
+    v = np.array([1., -1.])/np.sqrt(2)
+    X = np.array([[1,1],[1,-1],[2,0],[0,2]])
+    D = np.sqrt((X@u/2)**2+(X@v/.5)**2)
+    print('Euclidean:', np.linalg.norm(X,axis=1))
+    print('Weighted:', D)
+    a,b,z = np.array([2,8]),np.array([8,2]),np.array([7,5])
+    w=b-a
+    t=np.clip(w@(z-a)/(w@w),0,1)
+    m=a+t*w
+    print('Mixture:',t,m,'residual:',z-m)
+    assert np.isclose(w@(z-m),0)
+    i=np.array([1,2,1,0,3,0]); j=np.array([1,2,1,1,2,0])
+    print('Pixel RMSE:',np.sqrt(np.mean((i-j)**2)))
+    k=i+2+np.array([1,-1,0,0,0,0])
+    d=k-i
+    print('Offset:',d.mean(),'centered SSE:',sum((d-d.mean())**2))
+    assert np.isclose(D[1]/D[0],4)
+    assert np.isclose(sum((d-d.mean())**2),2)
+
+### Interpreting the results
+
+The weighted distances for $(1,1)$ and $(1,-1)$ are approximately .7071 and 2.8284. Their Euclidean distances are identical. The mixture fraction is approximately .6667 and its residual is orthogonal to the stock difference. The raw pixel RMSE is approximately .57735. The offset-corrected example has residual squared length 2. Each result can be checked independently by hand; numerical agreement is a verification of the implementation, not validation of the scientific model.
+
+##### Investigation questions.
+
+Change the contrasting-direction scale from .5 to 1 and then to 2. Which rankings change? Change the mixture target to $(10,0)$ and verify that the optimum lies at an endpoint. Add a constant to the image and compare raw and centered distances. Explain why removing an offset may be inappropriate when absolute intensity is scientifically meaningful.
+
+## Integrative practice: choosing an appropriate geometry
+
+1.  A participant's standardized change is $(2,-1,2)$. Calculate its three norms and explain which one describes the largest individual feature change.
+
+2.  Two groups have centroids $(1,2)$ and $(3,0)$. Derive the equal-distance boundary and classify $(2,2)$ by Euclidean distance.
+
+3.  Prove that translating all vectors by the same amount preserves pairwise Euclidean distances. Does it preserve cosine similarity? Give a counterexample.
+
+4.  Three changes are $(2,1),(0,-1),(-2,0)$. Calculate the mean squared length and the squared length of the mean. Interpret the difference.
+
+5.  For the correlated assay model, calculate $D(1,0)$ and $D(0,1)$. Explain the equality.
+
+6.  Derive the optimal mixture fraction when the target is exactly the midpoint of distinct stocks. Explain why weighting cannot change this result.
+
+7.  For stocks $(1,5)$ and $(5,1)$ and target $(6,3)$, compute the optimal fraction and residual.
+
+8.  A four-pixel image has difference vector $(2,2,3,1)$. Compute the fitted constant offset and centered RMSE.
+
+9.  Show that the row and column sum measurement of a two-by-two image has a redundant reading. Give the explicit relationship.
+
+10. A vector $x$ is perturbed by $e$ with $\|e\|\leq .2$. Prove that its distance to any fixed reference changes by at most .2. Explain how this bound can be used in comparing two references.
+
+## Chapter summary and common mistakes
+
+Vectors encode ordered quantities. Linear combinations combine compatible components. Norms measure magnitude, dot products measure alignment, and projections separate a vector into a component in a chosen direction and an orthogonal residual. Lines and hyperplanes describe geometric constraints. Do not confuse a point with a displacement, componentwise multiplication with a dot product, or a raw feature distance with a clinically meaningful comparison. Cosine similarity is undefined for a zero vector. Standardization changes geometry and must be justified.
+
+## Review exercises
+
+1.  Find displacement from $(2,3,1)$ to $(5,1,4)$ and its length.
+
+2.  A force $(3,4)$ N is combined with $(-2,1)$ N. Find the resultant.
+
+3.  Find $a,b$ such that $a(1,1)+b(1,-1)=(6,2)$.
+
+4.  Pool group means $(60,100)$ and $(80,140)$ with sample sizes 10 and 30.
+
+5.  Interpolate between $(2,4)$ and $(8,10)$ with weight .25 on the second vector.
+
+6.  Explain why a mixture with weights 1.2 and $-.2$ is not a convex combination.
+
+7.  Find the unit vector in direction $(2,-2,1)$.
+
+8.  Write $(3,0,-4)$ in canonical coordinates.
+
+9.  Find all three norms of $(3,-4,0)$.
+
+10. Compare RMSE and MAE for residuals $(0,0,4,0)$.
+
+11. Bound the Euclidean error of 25 channels each within .1 units.
+
+12. A measured length is 8 cm with error norm at most .4 cm. Bound the true length.
+
+13. Find weighted distance from zero of $(2,3)$ with weights $(4,1)$.
+
+14. Explain why a zero weight invalidates a norm on the full space.
+
+15. Find the distance between $(1,2,3)$ and $(2,0,3)$.
+
+16. Compare the Euclidean distance for 100 and 400 features all differing by .2.
+
+17. Find the angle between $(1,0)$ and $(1,1)$.
+
+18. Project $(2,5)$ onto $(0,1)$ and find the residual.
+
+19. Center $(3,5,7,9)$ and compute its squared norm.
+
+20. Find the correlation of $(1,2,3)$ and $(9,6,3)$.
+
+21. Explain why correlation with a constant vector is undefined.
+
+22. Fit amplitude of template $(1,2,1)$ to signal $(2,5,2)$.
+
+23. Compute work of force $(10,20,0)$ N through $(.2,.1,0)$ m.
+
+24. Find the worst-case error for weights $(2,-3)$ and bounds $(.1,.2)$.
+
+25. Find physical displacement for voxel difference $(2,4,3)$ and spacing $(.5,.5,2)$ mm.
+
+26. Find the plane through $(0,0,2),(1,0,2),(0,1,2)$.
+
+27. Find the signed distance from $(1,1,5)$ to $z=2$ with upward normal.
+
+28. Intersect $(0,0,5)+t(1,0,-1)$ with $z=2$.
+
+29. Find the closest point on the segment from $(0,0)$ to $(2,0)$ to $(3,1)$.
+
+30. Find the volume of the tetrahedron with edges $(2,0,0),(0,3,0),(0,0,4)$.
+
+31. Find the moment of force $(0,10,0)$ N at $(.3,0,0)$ m.
+
+32. Derive the nearest-centroid boundary for $(0,0)$ and $(2,4)$.
+
+33. Explain why cosine similarity is undefined at the zero vector.
+
+34. Prove translation invariance of displacement.
+
+35. Compute the cross product of $(1,0,2)$ and $(0,2,1)$.
+
+36. Find the area of the triangle formed by the origin and those vectors.
+
+37. Explain why raw glucose and pulse differences should not be added as a physical distance.
+
+38. Compute the standardized distance of $(80,140,90)$ from the chapter reference.
+
+39. Explain why cosine similarity does not determine magnitude.
+
+40. Give two nonzero orthogonal vectors.
+
+41. Two observed distances are 2 and 2.5 with error bounds .1 each. Is their ranking robust?
+
+42. Find the centroid of $(1,2),(3,4),(5,0)$.
+
+43. Fit baseline and alternating template to $(5,1,5,1)$.
+
+44. Prove that a linear functional is additive.
+
+45. Explain how duplicating a biomarker changes squared Euclidean distance.
+
+46. Prove the parallelogram identity by expanding the two squared norms.
+
+47. For $u=(1,2,2)$ and $v=(2,0,1)$, compute the dot product using polarization and directly.
+
+48. A calibration weight vector is $(1,-2,2)$. Bound the score error when the error norm is at most .1, and give an error attaining the bound.
+
+49. Find the distance between the lines $(0,0,0)+t(1,0,0)$ and $(0,2,4)+s(0,1,0)$.
+
+50. Parameterize the intersection of $x+z=5$ and $y-z=1$.
+
+51. Find barycentric weights for $(1,2,0)$ in the triangle with vertices $(0,0,0),(4,0,0),(0,4,0)$.
+
+52. Find the physical volume of the case-study tetrahedron when spacings are $(.5,1,2)$ mm.
+
+53. Transform the normal $(1,2,3)$ under spacing $(1,2,3)$ and verify perpendicularity to the transformed tangent of $(2,-1,0)$.
+
+54. Find amplitude and phase for the waveform $6+4\cos t-3\sin t$.
+
+55. Explain why a disturbance parallel to a fitted template can have zero residual but change its estimated coefficient.
+
+56. A force $(0,10)$ N acts at $(.4,0)$ m. Find the line of application of a balancing force that also balances moments.
+
+## Integrated modeling projects
+
+### Project 1: Patient profile similarity
+
+Use the supplied synthetic profile dataset. Compute standardized distances from the reference and all pairwise Euclidean distances and cosine similarities. Compare rankings after doubling the glucose scale. Explain why a nearest profile need not have the same direction. Add a fourth synthetic profile, justify its values, and repeat the analysis. Submit a reproducible script, a labeled heatmap, a table of results and a one-page interpretation discussing limitations. Do not interpret the rankings as clinical risk.
+
+### Project 2: Anatomical landmark geometry
+
+Use landmarks $P=(0,0,0)$, $Q=(4,0,0)$, $R=(1,3,0)$ and $S=(1,1,2)$ in cm. Calculate edge lengths, the angle at P, the area of triangle PQR, its unit normal and the distance of S from the plane. Translate all points by $(2,-1,4)$ and verify invariance. Then scale only the third coordinate by 2 and explain which results change. Create a three-dimensional visualization and submit calculations, code and a short discussion of coordinate calibration.
+
+### Project 3: Robustness of a synthetic assay classifier
+
+Construct two groups of at least six two-dimensional standardized observations. Compute their centroids using only the training observations. Reserve four additional observations for testing. Derive the separating line by hand and compare predicted labels with the supplied synthetic labels. Plot the centroids, boundary, training and test points. Repeat after doubling the scale of the second coordinate and after duplicating the first feature. For each test observation report both distances and their difference. Use a deterministic error radius of .1 to identify decisions that are guaranteed unchanged. Discuss how the choice of features and scales influences results. This is a geometry investigation, not a validated diagnostic model.
+
+##### Deliverables.
+
+Submit a data dictionary, a reproducible R or Python script, a labeled figure, a table of test predictions, and a short interpretation. Explain the difference between a guaranteed geometric ranking and empirical classification accuracy.
+
+### Project 4: Calibration and waveform geometry
+
+Use the anatomical surface and periodic sensor examples as two independent investigations. For the surface, create a table of physical coordinates, calculate area, height and volume by hand, and verify using code. Evaluate all eight combinations of spacing errors of plus or minus 2 percent and compare the extrema with the analytical bound. For the waveform, generate eight equally spaced samples using baseline 10, coefficients 3 and 4, and second harmonic amplitude .5. Fit the three orthogonal templates, report amplitude, phase and residual RMS, and plot the observed and fitted signals. Repeat with a phase shift of $\pi/4$ and with a disturbance parallel to the cosine template. Explain why a large residual and a biased coefficient represent different problems. Submit a reproducible script, two labeled figures, a results table and a discussion of assumptions. Neither model is intended for clinical decision-making.
+
+## Integrative investigation: Paired measurement geometry
+
+A synthetic participant has paired changes in three standardized biomarkers. Let $d=(2,-1,2)^T$ and let $v=(1,0,1)^T$ represent a reference direction.
+
+**Worked example.** The projection coefficient is $v^Td/(v^Tv)=2$. Thus $p=(2,0,2)^T$ and $r=(0,-1,0)^T$. The squared norm decomposes as $9=8+1$.
+
+##### Guided practice.
+
+Replace $d$ by $(3,2,1)^T$. Compute the projection and residual.
+
+##### Solution.
+
+The coefficient is 2, the projection is $(2,0,2)^T$ and the residual is $(1,2,-1)^T$. Its squared norm is 6.
+
+##### Interpretation and verification.
+
+Explain which assumptions make the calculation valid, identify the units of the inputs and outputs, and reproduce the calculation in R and Python. Compare the analytical result with the numerical result using a tolerance rather than exact floating-point equality. These synthetic measurements are not clinical evidence.
+
+## Extended biomedical laboratory: Correlated biomarker geometry
+
+Three standardized biomarker changes are compared with two reference directions. The columns of the matrix are reference patterns; the observation is a synthetic change vector. All numbers are synthetic. Write the observation model as $$A=\begin{pmatrix}1&0\\1&1\\0&1\end{pmatrix},\qquad y=\begin{pmatrix}2\\3\\1\end{pmatrix},\qquad y=Ax+e.$$
+
+### Mathematical formulation
+
+The least-squares objective is $F(x)=\|y-Ax\|_2^2$. Expanding the square gives $F(x)=y^Ty-2x^TA^Ty+x^TA^TAx$. Its gradient is $2A^T(Ax-y)$. The columns here are independent, so $A^TA$ is positive definite: for every nonzero $v$, $v^TA^TAv=\|Av\|^2>0$. Consequently the stationary point is the unique global minimizer. In practice, solve with QR or SVD rather than explicitly inverting the Gram matrix.
+
+**Worked example.** The Gram matrix and right-hand side are $$A^TA=\begin{pmatrix}2.0&1.0\\1.0&2.0\end{pmatrix},\qquad A^Ty=\begin{pmatrix}5.0\\4.0\end{pmatrix}.$$ The coefficient vector is $(2, 1)^T$, and the residual vector is $(6.6613e-16, 4.4409e-16, -2.2204e-16)^T$ (rounded). The residual sum of squares is 6.90253e-31. Verify $A^Te=0$ using unrounded values. The fitted coefficients describe the contributions of the reference patterns, not disease probabilities.
+
+### Perturbation and interpretation
+
+Suppose the final observation increases by 0.1 while the response matrix stays fixed. The new coefficients are $(1.9667, 1.0667)^T$. The change has norm 0.0745356. The singular values of $A$ are 1.7321, 1; their ratio is 1.73205. Since $\Delta x=A^+\Delta y$, the bound $\|\Delta x\|\leq \|\Delta y\|/\sigma_{\min}$ equals 0.1. This is a worst-case bound, not a confidence interval. A small residual alone does not imply accurate coefficients.
+
+### R laboratory
+
+    A <- matrix(c(1, 0, 1, 1, 0, 1), nrow=3, byrow=TRUE)
+    y <- c(2, 3, 1)
+    x <- qr.solve(A,y)
+    e <- y - A %*% x
+    s <- svd(A)$d
+    yp <- y; yp[length(y)] <- yp[length(y)] + 0.1
+    z <- qr.solve(A,yp)
+    stopifnot(max(abs(crossprod(A,e))) < 1e-8)
+    print(x); print(e); print(s); print(z)
+
+### Python laboratory
+
+    import numpy as np
+    A = np.array([[1, 0], [1, 1], [0, 1]], dtype=float)
+    y = np.array([2, 3, 1], dtype=float)
+    x = np.linalg.lstsq(A, y, rcond=None)[0]
+    e = y - A @ x
+    s = np.linalg.svd(A, compute_uv=False)
+    yp = y.copy(); yp[-1] += 0.1
+    z = np.linalg.lstsq(A, yp, rcond=None)[0]
+    assert np.allclose(A.T @ e, 0)
+    print(x, e, s, z, sep="\n")
+
+##### Guided investigation.
+
+Repeat the calculation with a decrease of 0.1 in the final observation. Predict the coefficient change before running the program. Then double every observation and compare the fitted coefficients and residuals. Explain why the condition number does not change.
+
+##### Solution.
+
+Linearity gives the new coefficients $(2.0333, 0.93333)^T$. Doubling the observations doubles both coefficients and residuals, and quadruples the residual sum of squares. The condition number depends only on the unchanged response matrix.
+
+##### Extension.
+
+Plot the observed and fitted values, report the units and discuss whether the assumptions of linearity and fixed calibration are plausible. Describe one source of measurement error that the model does not represent. No clinical inference is justified by these synthetic data.
+
+## Interactive investigation: Vector geometry
+
+Change the input and predict the result before checking the output. This is an illustrative mathematical model, not a clinical tool.
+
+```{=html}
+<div class="investigation"><label>Angle (degrees): <input type="range" min="0" max="180" step="1" value="45" oninput="let v=Number(this.value); this.parentElement.nextElementSibling.textContent=v; this.parentElement.parentElement.querySelector('output').textContent=(Math.cos(v*Math.PI/180)).toFixed(4)"></label> <span>45</span><p>Dot product of two unit vectors: <output></output></p><script>document.currentScript.parentElement.querySelector("input").dispatchEvent(new Event("input"));</script></div>
+```
+
+## Companion programs
+
+- [chapter01.R](chapter01/code/chapter01.R)
+- [chapter01.py](chapter01/code/chapter01.py)
+- [deep.R](chapter01/code/deep.R)
+- [deep.py](chapter01/code/deep.py)
+- [extended.R](chapter01/code/extended.R)
+- [extended.py](chapter01/code/extended.py)
+- [final_lab.R](chapter01/code/final_lab.R)
+- [final_lab.py](chapter01/code/final_lab.py)
+- [further.R](chapter01/code/further.R)
+- [further.py](chapter01/code/further.py)
+- [qa2_extended.R](chapter01/code/qa2_extended.R)
+- [qa2_extended.py](chapter01/code/qa2_extended.py)

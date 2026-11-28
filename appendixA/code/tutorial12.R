@@ -1,0 +1,7 @@
+X <- rbind(c(1,2),c(2,1),c(3,4),c(4,3))
+fit <- prcomp(X,center=TRUE,scale.=TRUE)
+new <- matrix(c(5,6),nrow=1)
+print(fit$center)
+print(fit$scale)
+print(predict(fit,newdata=new))
+print(sum(fit$sdev^2))

@@ -1,0 +1,45 @@
+project:
+  type: book
+  output-dir: docs
+  resources:
+  - chapter01/code/**
+  - chapter01/data/**
+  - chapter02/code/**
+  - chapter03/code/**
+  - chapter04/code/**
+  - chapter05/code/**
+  - chapter06/code/**
+  - chapter07/code/**
+  - chapter08/code/**
+  - appendixA/code/**
+  - appendixA/data/**
+  - appendixB/code/**
+  - appendixB/data/**
+book:
+  title: Applied Linear Algebra Using R and Python
+  author: Abraham Ayebo
+  chapters:
+  - index.qmd
+  - chapter01.qmd
+  - chapter02.qmd
+  - chapter03.qmd
+  - chapter04.qmd
+  - chapter05.qmd
+  - chapter06.qmd
+  - chapter07.qmd
+  - chapter08.qmd
+  appendices:
+  - appendixA.qmd
+  - appendixB.qmd
+  - reference.qmd
+  site-url: https://aayebo.github.io/applied-linear-algebra/
+  repo-url: https://github.com/aayebo/applied-linear-algebra
+format:
+  html:
+    theme: cosmo
+    css: styles.css
+    toc: true
+    code-copy: true
+    html-math-method: mathjax
+execute:
+  enabled: false

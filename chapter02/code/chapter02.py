@@ -1,0 +1,21 @@
+import numpy as np
+A = np.array([[2.,1.],[1.,3.]])
+b = np.array([10.,10.])
+x = np.linalg.solve(A,b)
+print('Calibration:', x)
+assert np.allclose(A@x,b)
+M = np.array([[3.,-1.],[-1.,2.]])
+y = np.linalg.solve(M,[12.,0.])
+print('Balance:',y)
+assert np.isclose(2*y[0]+y[1],12)
+P = np.array([[1,1,0,0],[0,0,1,1],[1,0,1,0],
+              [0,1,0,1],[1,0,0,1]],float)
+q = np.array([5,7,6,6,7],float)
+idx = [0,1,2,4]
+z = np.linalg.solve(P[idx],q[idx])
+assert np.allclose(P@z,q)
+print('Image:',z)
+C = np.array([[1.,1.],[1.,1.001]])
+print('Condition:',np.linalg.cond(C,np.inf))
+print('Original:',np.linalg.solve(C,[2,2.001]))
+print('Perturbed:',np.linalg.solve(C,[2,2.002]))

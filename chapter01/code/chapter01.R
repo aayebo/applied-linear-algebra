@@ -1,0 +1,12 @@
+x <- as.matrix(read.csv('data/profiles.csv')[, -1])
+ref <- c(70,120,90); scale <- c(10,20,20)
+z <- sweep(sweep(x,2,ref,'-'),2,scale,'/')
+print(z)
+n <- sqrt(rowSums(z^2))
+print(n)
+print(as.matrix(dist(z)))
+U <- sweep(z,1,n,'/')
+print(U %*% t(U))
+v <- c(2,1); w <- c(4,3)
+p <- sum(w*v)/sum(v*v)*v
+stopifnot(abs(sum((w-p)*v)) < 1e-10)

@@ -1,0 +1,5 @@
+docs/
+.quarto/
+*_cache/
+.Rhistory
+__pycache__/

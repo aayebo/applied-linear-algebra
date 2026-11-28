@@ -1,0 +1,20 @@
+x <- -2:2
+y <- c(15,11,10,13,21)
+B <- cbind(1,x,x^2-2)
+cc <- drop(crossprod(B,y))/colSums(B^2)
+A <- cbind(1,x,x^2)
+b <- qr.solve(A,y)
+stopifnot(max(abs(B%*%cc-A%*%b)) < 1e-10)
+print(cc); print(b)
+print(sum((y-A%*%b)^2))
+x <- 0:3; y <- c(2,4,5,8)
+X <- cbind(1,x)
+fit <- qr(X)
+b <- qr.coef(fit,y)
+s <- sqrt(sum((y-X%*%b)^2)/2)
+a <- c(1,2)
+h <- sum(forwardsolve(t(qr.R(fit)),a)^2)
+for (extra in c(0,1)) {
+  margin <- qt(.975,2)*s*sqrt(h+extra)
+  print(sum(a*b)+c(-1,1)*margin)
+}

@@ -1,0 +1,163 @@
+# Reference resources {.unnumbered}
+
+## Glossary
+
+Affine transformation
+
+:   A linear transformation followed by a translation.
+
+Basis
+
+:   A linearly independent spanning set.
+
+Condition number
+
+:   A measure of sensitivity to perturbations; for an invertible matrix in the Euclidean norm, the ratio of largest to smallest singular value.
+
+Covariance
+
+:   A measure of joint variation of two random variables.
+
+Eigenvector
+
+:   A nonzero vector mapped to a scalar multiple of itself.
+
+Kernel
+
+:   The set of vectors mapped to zero by a linear transformation.
+
+Least squares
+
+:   Minimization of a sum of squared residuals.
+
+Orthogonal projection
+
+:   Projection onto a subspace along its orthogonal complement.
+
+Rank
+
+:   Dimension of the image of a linear map.
+
+Regularization
+
+:   Modification of an estimation problem to control instability or complexity.
+
+Singular value
+
+:   A nonnegative square root of an eigenvalue of the Gram matrix.
+
+Spectral radius
+
+:   Maximum modulus of the eigenvalues of a square matrix.
+
+Subspace
+
+:   A subset of a vector space closed under linear combinations.
+
+Calibration
+
+:   Agreement between predicted probabilities and observed outcome frequencies.
+
+Cholesky factorization
+
+:   Representation of a symmetric positive definite matrix as $LL^T$ with triangular $L$.
+
+Covariate shift
+
+:   Change in the distribution of predictors while the conditional outcome distribution is assumed unchanged.
+
+Gram matrix
+
+:   Matrix of pairwise inner products.
+
+Identifiability
+
+:   Ability to determine a parameter or contrast uniquely from the assumed observation model.
+
+Nullity
+
+:   Dimension of the kernel of a linear map.
+
+Pseudoinverse
+
+:   Moore--Penrose inverse, used to obtain minimum-norm least-squares solutions.
+
+Residual
+
+:   Difference between an observation and its fitted value.
+
+Stationary distribution
+
+:   Probability vector unchanged by a transition operator.
+
+Whitening
+
+:   A transformation that maps a positive definite covariance matrix to the identity.
+
+Data leakage
+
+:   Use of information unavailable at prediction time or reserved for evaluation during model development.
+
+Validation
+
+:   Evaluation of a fitted model using observations not used to fit or tune it.
+
+## Further reading and software documentation
+
+-   Gilbert Strang, *Introduction to Linear Algebra*.
+
+-   Lloyd N. Trefethen and David Bau III, *Numerical Linear Algebra*.
+
+-   Trevor Hastie, Robert Tibshirani and Jerome Friedman, *The Elements of Statistical Learning*.
+
+-   Gene H. Golub and Charles F. Van Loan, *Matrix Computations*.
+
+-   James et al., *An Introduction to Statistical Learning*.
+
+-   R documentation: <https://cran.r-project.org/manuals.html>.
+
+-   NumPy documentation: <https://numpy.org/doc/>.
+
+-   SciPy documentation: <https://docs.scipy.org/doc/scipy/>.
+
+-   scikit-learn documentation: <https://scikit-learn.org/stable/>.
+
+## Subject guide
+
+The following chapter-based guide locates major concepts; the linked table of contents provides detailed section navigation.
+
+Affine maps, coordinate changes, registration
+
+:   Chapter 4.
+
+Basis, dimension, identifiability, kernel, rank
+
+:   Chapter 3.
+
+Calibration, classification, clustering, PCA, validation
+
+:   Chapter 8.
+
+Conditioning, elimination, determinants, linear systems
+
+:   Chapters 2 and 7.
+
+Eigenvalues, Markov chains, stability, matrix exponentials
+
+:   Chapter 6.
+
+Inner products, norms, distances, vector geometry
+
+:   Chapter 1.
+
+Least squares, projections, regression, regularization
+
+:   Chapters 5 and 7.
+
+LU, QR, Cholesky, SVD, sparse computation
+
+:   Chapter 7.
+
+Programming, debugging, data import, visualization
+
+:   Appendices A and B.

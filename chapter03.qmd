@@ -1,0 +1,1005 @@
+# Vector Spaces, Basis, Dimension, and Rank
+
+## From equations to spaces
+
+A laboratory may record six measurements even though only three independent biological quantities vary. The number of columns in a data table is therefore not necessarily the number of independent directions of variation. Linear algebra supplies a precise language for distinguishing measured variables from independent information. Throughout this chapter all biomedical examples are synthetic, not clinical recommendations.
+
+##### Learning objectives.
+
+Define vector spaces and subspaces; test spanning and independence; construct bases and coordinate representations; calculate rank and nullity; interpret the four fundamental subspaces; distinguish exact redundancy from numerical near-dependence; and diagnose nonidentifiable biomedical models.
+
+## Vector spaces and subspaces
+
+**Definition.** A real vector space is a set $V$ with addition and scalar multiplication satisfying closure, associativity and commutativity of addition, existence of zero and additive inverses, distributivity over both additions, compatibility of scalar multiplication, and $1v=v$.
+
+The elements need not be arrows. They can be polynomials, matrices, sampled signals or functions. In $P_2$, for example, $p(t)=a+bt+ct^2$ is represented by three coefficients; adding two polynomials adds their coefficients. The zero polynomial is the additive identity. The set of polynomials of degree exactly two is not a vector space: adding $t^2$ and $-t^2$ leaves the set.
+
+**Theorem.** A nonempty subset $W$ of a vector space is a subspace if and only if $au+bv\in W$ for all $u,v\in W$ and real $a,b$.
+
+**Proof.** Necessity follows from closure. Conversely, choose any $u\in W$ and set both coefficients to zero to obtain $0\in W$. Choosing $a=-1,b=0$ gives additive inverses; choosing both coefficients equal to one gives closure under addition. Choosing $b=0$ gives closure under scaling. All other axioms are inherited.
+
+**Worked example.** A three-channel instrument reports changes $x_1,x_2,x_3$ satisfying $x_1+x_2+x_3=0$. This is a subspace because the sum of coordinates is linear. Every element has the form $(s,t,-s-t)=s(1,0,-1)+t(0,1,-1)$. In contrast, the constraint $x_1+x_2+x_3=10$ defines an affine plane, not a subspace, because zero is excluded.
+
+![A homogeneous balance plane and its translated affine counterpart.](chapter03/figures/subspaces.png){width="75%"}
+
+##### Guided practice 1.
+
+Determine whether the nonnegative vectors in $\mathbb R^3$ form a subspace. Explain the relevance of this distinction for concentration models.
+
+## Span and linear independence
+
+**Definition.** The span of $v_1,\ldots,v_k$ is the set of all sums $\sum_{j=1}^k c_jv_j$. The vectors are linearly independent when the only coefficients producing zero are all zero.
+
+A span is a subspace: adding or scaling combinations produces another combination. To test whether a target $b$ belongs to the span, solve $Ac=b$ with the vectors as columns of $A$. To test independence, solve $Ac=0$.
+
+**Worked example.** Three assay signatures are $u=(1,0,1)^T$, $v=(0,1,1)^T$, $w=(1,1,2)^T$. Since $w=u+v$, the signatures are dependent. A reading $(3,4,7)^T$ can be explained by coefficients $(3-t,4-t,t)$ for any real $t$. If concentrations must be nonnegative, $0\le t\le3$. The physical restriction reduces the solution set but does not make it unique.
+
+![The third assay signature adds no independent direction.](chapter03/figures/signatures.png){width="72%"}
+
+**Theorem.** A list is dependent if and only if one vector is a linear combination of the others.
+
+**Proof.** If a nontrivial relation exists, choose a nonzero coefficient and isolate its vector. Conversely, subtract a stated combination from the vector it represents; the resulting relation has coefficient one on that vector.
+
+##### Guided practice 2.
+
+Can $(3,4,8)^T$ be represented by the three assay signatures? Explain using a coordinate identity rather than elimination.
+
+## Basis, dimension and coordinates
+
+A basis is an independent spanning list. Independence ensures uniqueness of coordinates, while spanning ensures existence. For example, the standard basis of $\mathbb R^3$ consists of the three coordinate unit vectors. The basis of the balance plane above consists of two vectors, so its dimension is two.
+
+**Theorem.** If a finite-dimensional space has a basis of $n$ vectors, every independent list has at most $n$ vectors and every spanning list has at least $n$ vectors.
+
+**Proof.** Express an independent list of $k$ vectors in the given basis. If $k>n$, the resulting $n\times k$ coordinate matrix has a free variable in its homogeneous system, contradicting independence. If a spanning list has $k<n$, its coordinate matrix cannot have a pivot in every row, so some target coordinate vector cannot be represented. Consequently any two bases have equal length.
+
+**Worked example.** In $P_2$ the list $1,t-1,(t-1)^2$ is a basis: expanding a zero combination and comparing coefficients forces all coefficients to vanish. For $p(t)=2+3t+t^2$, put $s=t-1$. Then $p=6+5s+s^2$, so the coordinates in the shifted basis are $(6,5,1)^T$. Changing the time origin changes coefficients, not the modeled curve.
+
+## Change of basis
+
+For ordered bases $B$ and $C$ of $\mathbb R^n$, let their basis matrices be $S_B,S_C$. The same vector satisfies $x=S_B[x]_B=S_C[x]_C$, so $[x]_C=S_C^{-1}S_B[x]_B$. In computation solve a system rather than forming the inverse.
+
+**Worked example.** Let $B=((1,1)^T,(1,-1)^T)$ represent common and differential signal modes. A measurement $(8,4)^T$ has coordinates $(6,2)^T$. The first mode contributes $(6,6)^T$ and the second $(2,-2)^T$. These coordinates are not two new measurements; they are an invertible re-expression of the original pair.
+
+##### Guided practice 3.
+
+Find the common and differential coordinates of $(3,9)^T$.
+
+## Rank and the four fundamental subspaces
+
+For $A\in\mathbb R^{m\times n}$, the column space is a subspace of $\mathbb R^m$, the row space a subspace of $\mathbb R^n$, the null space $\ker A$ a subspace of $\mathbb R^n$, and the left null space $\ker A^T$ a subspace of $\mathbb R^m$. Rank is the number of pivots. A column-space basis uses pivot columns of the original matrix, not the reduced matrix. Nonzero rows of reduced echelon form give a row-space basis because elementary row operations preserve row span.
+
+**Worked example.** Consider $A=\begin{pmatrix}1&0&1\\0&1&1\\1&1&2\end{pmatrix}$. Its reduced form is $\begin{pmatrix}1&0&1\\0&1&1\\0&0&0\end{pmatrix}$. Column basis: $(1,0,1)^T,(0,1,1)^T$. Row basis: $(1,0,1),(0,1,1)$. Null basis: $(-1,-1,1)^T$. The left null basis is also $(-1,-1,1)^T$ because this example is symmetric. In general the two null spaces need not coincide.
+
+**Theorem --- Rank--nullity.** For an $m\times n$ matrix of rank $r$, $\dim\ker A=n-r$.
+
+**Proof.** Reduced echelon form has $r$ pivot variables and $n-r$ free variables. Each free variable may be chosen independently. Setting one free variable to one and the others to zero produces a null vector. These vectors span every homogeneous solution and are independent because their free coordinates form an identity matrix.
+
+The same argument applied to $A^T$ gives left nullity $m-r$, since row rank equals column rank: the pivot columns are independent and span all columns, and the nonzero reduced rows are independent and span all rows. A vector $z$ in the left null space satisfies $z^Tb=0$ for every attainable reading $b=Ax$. Thus left null vectors provide exact consistency checks.
+
+![Dimensions of the four fundamental subspaces for a matrix of size $5\times 7$ and rank 3.](chapter03/figures/dimensions.png){width="85%"}
+
+## Affine solution sets and identifiability
+
+If $Ax=b$ is consistent and $x_p$ is one solution, every solution is $x_p+z$ with $z\in\ker A$. Indeed, subtracting two solutions gives a homogeneous solution, and adding a homogeneous solution leaves the measurement unchanged. A linear quantity $q^Tx$ is identifiable precisely when $q^Tz=0$ for every null vector $z$. This follows by evaluating the quantity at $x_p+z$.
+
+**Worked example.** In the three-signature assay, $c_1+c_3$ and $c_2+c_3$ are identifiable, but $c_3$ is not. The total concentration $c_1+c_2+c_3$ is also not identifiable: it equals $7-t$. Adding a detector with response $(0,0,1)$ resolves the ambiguity because it does not annihilate the null direction.
+
+## Statistical design matrices
+
+Suppose a synthetic study compares two groups with an intercept and both group indicators. Each row satisfies $1=G_0+G_1$. Consequently the design matrix has a null vector $(1,-1,-1)^T$. Predictions are unchanged when the coefficient vector is shifted by a multiple of this vector. Removing one indicator gives a reference-group model; its intercept is the reference mean and the remaining coefficient is the difference between group means. This is a choice of parameterization, not deletion of observations.
+
+**Worked example.** Group A outcomes are 4 and 6; group B outcomes are 8 and 10. The fitted group means are 5 and 9. The reference-group coefficients are $(5,4)$. In the redundant model every triple $(t,5-t,9-t)$ yields the same fitted means.
+
+## Numerical rank and near dependence
+
+Exact dependence is an algebraic property; numerical rank depends on a tolerance and scaling. Consider $A_\epsilon=\begin{pmatrix}1&1\\0&\epsilon\end{pmatrix}$. For every nonzero $\epsilon$, the determinant is nonzero, yet recovering the second coefficient from the second measurement requires division by $\epsilon$. A measurement error of size $\delta$ changes the second coefficient by $\delta/\epsilon$. A small singular value indicates a weakly observed direction; Chapter 7 develops singular values in detail. Software rank estimates should always be accompanied by a tolerance or method and an awareness of measurement precision.
+
+![Amplification of a fixed measurement perturbation as signatures become nearly dependent.](chapter03/figures/sensitivity.png){width="75%"}
+
+## Biomedical workshop: conservation and signal spaces
+
+A synthetic four-region imaging device measures the total intensity in each row and column of a two-by-two image. With row-major ordering the measurement matrix is $$M=\begin{pmatrix}1&1&0&0\\0&0&1&1\\1&0&1&0\\0&1&0&1\end{pmatrix}.$$ The fourth row equals the first plus the second minus the third. The first three rows are independent: a relation among them has zero coefficient on the second row by inspecting column four, then zero coefficient on the first by inspecting column two, then zero coefficient on the third. Thus rank is three. Solving the homogeneous equations gives $z=t(1,-1,-1,1)^T$. The left null vector $(1,1,-1,-1)^T$ expresses equality of total row and column intensities.
+
+**Worked example.** For measured totals $(5,7,6,6)^T$, the solution is $(t,5-t,6-t,1+t)^T$. Nonnegativity restricts $t$ to $[0,5]$. A main-diagonal measurement of seven fixes $t=3$. A total-intensity measurement adds no information because it annihilates the null direction.
+
+##### Generalization.
+
+For an $m\times n$ image, choose the upper-left $(m-1)\times(n-1)$ entries freely. The last entry of each of the first $m-1$ rows is fixed by its row sum; the last entry of each of the first $n-1$ columns is fixed by its column sum. The bottom-right entry is then determined consistently if the two grand totals agree. Hence nullity is $(m-1)(n-1)$ and rank is $mn-(m-1)(n-1)=m+n-1$. This argument concerns real-valued images; nonnegative or integer restrictions may change the feasible set.
+
+## Biomedical workshop: paired changes and contrasts
+
+Consider three measurements per patient, taken at baseline, week one and week two. A constant offset is represented by $(1,1,1)^T$. The contrasts $(-1,1,0)^T$ and $(0,-1,1)^T$ span the plane of coefficient vectors whose entries sum to zero. They are independent but not orthogonal. A contrast annihilates constant offsets, which is useful when comparing within-patient changes. It does not remove time-varying measurement bias.
+
+**Worked example.** For readings $(10,13,12)$ the adjacent changes are 3 and $-1$. For readings $(15,18,17)$ they are identical. The map from readings to adjacent changes has rank two and null space spanned by $(1,1,1)^T$. The original readings cannot be recovered without one additional independent measurement, such as the baseline.
+
+## Biomedical workshop: flux balance
+
+A simplified pathway has reactions $A\to B$, $B\to C$, $A\to C$ with fluxes $f_1,f_2,f_3$. The stoichiometric matrix is $$S=\begin{pmatrix}-1&0&-1\\1&-1&0\\0&1&1\end{pmatrix}.$$ Each column sums to zero, encoding conservation of total material. The first two columns are independent and the third is their sum. Thus rank is two and null space is spanned by $(1,1,-1)^T$. A nonzero signed null vector represents an alternative allocation of flux, not necessarily a feasible nonnegative closed-system flow.
+
+**Worked example.** For net changes $(-5,0,5)^T$, the fluxes are $(t,t,5-t)^T$ with $0\le t\le5$. Measuring the intermediate pathway flux $f_1$ identifies the allocation. Measuring only the net production of $C$ does not.
+
+## Biomedical workshop: polynomial signal models
+
+A calibration curve approximated by $a+bt+ct^2$ is a vector in $P_2$. Evaluating at times 0, 1 and 2 yields the matrix $$V=\begin{pmatrix}1&0&0\\1&1&1\\1&2&4\end{pmatrix}.$$ Its determinant is two, so three readings determine a unique quadratic. If the readings are $(2,6,12)$, subtracting the first equation gives $b+c=4$ and $2b+4c=10$, so $c=1,b=3,a=2$. Repeating a time point adds no independent information. With only times 0 and 1, the polynomial $t(t-1)$ vanishes at both observations, giving a nonzero invisible direction. This example illustrates why a basis of a function space and the rank of a measurement map are distinct concepts.
+
+## Computational laboratories: R
+
+Run the following script from the project root. The singular values of the assay matrix are $3,1,0$ in exact arithmetic. The null relation is verified directly, rather than inferred solely from a numerical rank estimate. The design example uses a reference group and reports fitted coefficients.
+
+    A <- matrix(c(1,0,1,0,1,1,1,1,2),3,3,byrow=TRUE)
+    z <- c(-1,-1,1)
+    print(svd(A)$d)
+    print(qr(A)$rank)
+    stopifnot(all(A %*% z == 0), all(t(A) %*% z == 0))
+    for (t in c(0,1,3)) {
+      stopifnot(all(A %*% c(3-t,4-t,t) == c(3,4,7)))
+    }
+    group <- c(0,0,1,1)
+    y <- c(4,6,8,10)
+    fit <- lm(y ~ group)
+    print(coef(fit))
+    stopifnot(isTRUE(all.equal(unname(coef(fit)),c(5,4))))
+
+## Computational laboratories: Python
+
+The equivalent NumPy workflow uses the same matrices and checks. The least-squares function is used only to demonstrate the group means; its mathematical derivation is deferred to Chapter 5.
+
+    import numpy as np
+    A = np.array([[1,0,1],[0,1,1],[1,1,2.]])
+    z = np.array([-1,-1,1])
+    print('Singular values:', np.linalg.svd(A, compute_uv=False))
+    print('Rank:', np.linalg.matrix_rank(A))
+    assert np.allclose(A @ z, 0)
+    assert np.allclose(A.T @ z, 0)
+    for t in [0,1,3]:
+        assert np.allclose(A @ [3-t,4-t,t], [3,4,7])
+    D = np.column_stack([np.ones(4), [0,0,1,1]])
+    y = np.array([4,6,8,10])
+    beta = np.linalg.lstsq(D,y,rcond=None)[0]
+    print('Reference coefficients:', beta)
+    assert np.allclose(beta,[5,4])
+
+## Abstract spaces and biomedical representations
+
+A vector space is a mathematical structure, not a particular data format. A sampled signal is a finite vector; a continuous signal may instead be a function. The distinction matters because a finite list of measurements cannot generally determine an arbitrary continuous function. A model restricts the possible functions to a specified family.
+
+**Worked example --- Polynomial calibration.** Suppose a synthetic calibration curve is modeled by $p(t)=a+bt+ct^2$. The space $P_2$ has basis $1,t,t^2$. Evaluation at times $0,1,2$ gives $$\begin{pmatrix}p(0)\\p(1)\\p(2)\end{pmatrix}=
+\begin{pmatrix}1&0&0\\1&1&1\\1&2&4\end{pmatrix}\begin{pmatrix}a\\b\\c\end{pmatrix}.$$ For readings $(2,6,12)$, subtraction yields $b+c=4$ and $2b+4c=10$. Hence $c=1,b=3,a=2$. The determinant is 2, so these three distinct sampling times identify the coefficients. This conclusion depends on the quadratic assumption: adding $kt(t-1)(t-2)$ preserves all three readings but changes the curve between them.
+
+**Worked example --- Symmetric matrices.** A symmetric $3\times3$ matrix is determined by three diagonal entries and three off-diagonal pairs. Writing $E_{ij}$ for the matrix with a single one in position $(i,j)$, a basis is $$E_{11},E_{22},E_{33},E_{12}+E_{21},E_{13}+E_{31},E_{23}+E_{32}.$$ These matrices span by entrywise reconstruction and are independent by comparing the six distinct entries. Thus the dimension is six. Covariance matrices are symmetric, but the set of covariance matrices is not a vector space: a negative multiple of a nonzero covariance matrix cannot be a covariance matrix.
+
+**Worked example --- Function spaces.** The functions $1,\sin t,\cos t$ are independent on $[0,2\pi]$. If $a+b\sin t+c\cos t=0$ everywhere, evaluation at $0,\pi,\pi/2$ gives $a+c=0,a-c=0,a+b=0$. Hence all coefficients vanish. A periodic sensor baseline can be modeled in their three-dimensional span. The space of all continuous functions is not finite dimensional: for every $k$, the monomials $1,t,\ldots,t^k$ are independent by the polynomial identity theorem.
+
+##### Guided practice A.
+
+Find a basis for the symmetric $2\times2$ matrices with trace zero. Explain why the matrices with trace one are not a subspace.
+
+## Intersections, sums and direct sums
+
+For subspaces $U,W\subseteq V$, their intersection consists of elements common to both; their sum is $U+W=\{u+w:u\in U,w\in W\}$. Both are subspaces: linear combinations preserve membership in the intersection, and combinations of sums can be regrouped into a member of each summand. Their union need not be a subspace. For example the two coordinate axes contain $(1,0)$ and $(0,1)$ but their union does not contain $(1,1)$.
+
+**Theorem.** For finite-dimensional subspaces, $$\dim(U+W)=\dim U+\dim W-\dim(U\cap W).$$
+
+**Proof.** Take a basis $z_1,\ldots,z_k$ of the intersection and extend it to bases of $U$ and $W$ by adding lists $u_1,\ldots,u_p$ and $w_1,\ldots,w_q$. The combined list spans the sum. In a zero combination, the combination of the $w$ vectors belongs to $U\cap W$. Express it in the $z$ basis; independence of the basis of $W$ forces all $w$ coefficients to vanish. Independence in $U$ forces the rest to vanish. The combined list therefore has length $k+p+q$, proving the identity.
+
+**Worked example --- Overlapping measurement modes.** Let $U=\operatorname{span}(e_1,e_2)$ and $W=\operatorname{span}(e_2,e_3)$ in $\mathbb R^3$. Their intersection is the second axis, and their sum is all of $\mathbb R^3$. A sensor model that counts the two dimensions of each mode separately would double-count the shared direction. The correct dimension is $2+2-1=3$.
+
+A sum is direct, written $U\oplus W$, when the intersection is zero. In that case every vector in the sum has a unique decomposition: if $u+w=u'+w'$, then $u-u'=w'-w$ belongs to the intersection and must be zero. Conversely a nonzero intersection vector $z$ gives two decompositions of zero, $0+0$ and $z+(-z)$.
+
+**Worked example --- Common and contrast modes.** For a three-channel signal, let $U=\operatorname{span}(1,1,1)$ and $W=\{x:x_1+x_2+x_3=0\}$. Their intersection is zero, since $3a=0$ implies $a=0$. Every $x$ decomposes into $\bar x(1,1,1)$ and $x-\bar x(1,1,1)$. For $(7,4,1)$ the common component is $(4,4,4)$ and the contrast is $(3,0,-3)$. The decomposition separates baseline level from channel differences, but does not by itself identify the biological cause of either component.
+
+##### Guided practice B.
+
+For $U=\operatorname{span}(e_1,e_2)$ and $W=\operatorname{span}(e_1+e_3)$, determine the intersection and sum. Is the sum direct?
+
+## Extracting and extending bases
+
+**Theorem.** Every finite spanning list contains a basis. Every independent list in a finite-dimensional space extends to a basis.
+
+**Proof.** For the first claim, remove a vector whenever it is a combination of the others. The span does not change and the finite procedure terminates with an independent list. For the second claim, if the current list does not span, choose a vector outside its span. Appending it preserves independence: a nonzero coefficient on the new vector in a dependence relation would place it in the old span. The process terminates because independent lists cannot exceed the dimension.
+
+**Worked example --- Selecting detector signatures.** Consider the columns of $$M=\begin{pmatrix}1&2&0&1\\0&0&1&1\\1&2&1&2\end{pmatrix}.$$ Subtract row one and row two from row three, then obtain the reduced form with rows $(1,2,0,1)$ and $(0,0,1,1)$. The pivot indices are 1 and 3. The original columns $(1,0,1)^T$ and $(0,1,1)^T$ form a basis of the column space. Column two is twice column one; column four is their basis sum. Appending $(0,0,1)^T$ extends the basis to $\mathbb R^3$, since its third coordinate is not the sum of the first two.
+
+The distinction between a basis of the column space and a basis of the row space is important. Row operations preserve relations among columns but can change the actual columns. To retain physically meaningful detector signatures, extract pivot columns from the original matrix. For a row-space basis, the nonzero reduced rows themselves suffice.
+
+## Coordinates in nonstandard bases
+
+**Worked example --- Three-channel signal coordinates.** Use $B=((1,1,1),\allowbreak(1,-1,0),\allowbreak(1,1,-2))$. These vectors are mutually orthogonal and nonzero, hence independent. For $x=(8,2,5)$ solve $$a+b+c=8,\quad a-b+c=2,\quad a-2c=5.$$ Adding gives $3a=15$, so $a=5$; subtraction gives $b=3$; the third equation gives $c=0$. Thus $[x]_B=(5,3,0)^T$. The coordinate $b$ measures half the difference of the first two channels; $c$ measures a contrast with the third. Coordinates have meaning only relative to the specified ordered basis.
+
+**Worked example --- Changing polynomial coordinates.** Let $B=(1,t,t^2)$ and $C=(1,t-2,(t-2)^2)$. The columns of the matrix taking $C$ coordinates to $B$ coordinates are $(1,0,0)^T,(-2,1,0)^T,(4,-4,1)^T$. For $p=3+2t+t^2$, substituting $t=s+2$ gives $p=11+6s+s^2$. Thus $[p]_C=(11,6,1)^T$. Multiplying by the coordinate matrix recovers $(3,2,1)^T$. A change of time origin is not a change in the underlying curve.
+
+##### Guided practice C.
+
+Find the coordinates of $(4,4,1)$ in the three-channel basis above.
+
+## Orthogonal complements and estimable quantities
+
+For a subspace $W\subseteq\mathbb R^n$, define $W^\perp=\{z:w^Tz=0\text{ for all }w\in W\}$. The equations defining this set are homogeneous, so it is a subspace. In particular $\ker A=\operatorname{Row}(A)^\perp$ because the entries of $Az$ are the dot products with the rows. Similarly $\ker A^T=\operatorname{Col}(A)^\perp$.
+
+**Theorem.** The row space and null space form a direct sum equal to $\mathbb R^n$; the column space and left null space form a direct sum equal to $\mathbb R^m$.
+
+**Proof.** A vector in both row space and null space is orthogonal to itself, so it is zero. The dimension formula and rank--nullity give dimension $r+(n-r)=n$ for their sum. A subspace of dimension $n$ in $\mathbb R^n$ equals the whole space. Apply the same argument to $A^T$ for the second claim.
+
+It follows that $q^Tx$ is identifiable from a consistent unconstrained system exactly when $q$ lies in the row space. If $q=A^Tw$, then $q^Tx=w^Tb$. Conversely decompose $q=q_R+q_N$ in the row and null spaces. If $q$ annihilates every null vector, then $0=q^Tq_N=\|q_N\|^2$, so $q=q_R$.
+
+**Worked example --- Estimable assay contrasts.** For the three-signature assay, $q=(2,1,3)^T$ is the sum of twice the first row and the second row. Therefore $q^Tc=2b_1+b_2=10$ for readings $(3,4,7)$. In contrast $q=(1,0,0)^T$ has nonzero dot product with the null vector and is not estimable without additional restrictions.
+
+## Reaction networks and conservation laws
+
+Consider a directed cycle with reactions $A\to B$, $B\to C$, $C\to A$. The stoichiometric matrix is $$S=\begin{pmatrix}-1&0&1\\1&-1&0\\0&1&-1\end{pmatrix}.$$ Its columns sum to zero and the first two are independent. Thus rank is two. The right null space is spanned by $(1,1,1)^T$, representing equal cycle fluxes at steady state. The left null space is also spanned by $(1,1,1)^T$, but its meaning is different: total material is conserved. If $\dot x=Sf$, then $\frac{d}{dt}(x_1+x_2+x_3)=0$. Concentration measurements alone do not identify the magnitude of an internal steady cycle. This idealized model assumes equal stoichiometric units and no external sources.
+
+![A closed three-reaction cycle. Equal fluxes leave the concentrations unchanged.](chapter03/figures/cycle.png){width="70%"}
+
+## Gene expression and low-dimensional structure
+
+A synthetic expression matrix with genes as rows and specimens as columns is $$G=\begin{pmatrix}2&4&6&8\\1&3&5&7\\3&7&11&15\end{pmatrix}.$$ The third row equals the sum of the first two. The first two are independent because the determinant of their first two entries is $2$. Thus rank is two. Every specimen lies in the plane $g_3=g_1+g_2$. Centering each gene across specimens gives rows $(-3,-1,1,3)$, $(-3,-1,1,3)$ and $(-6,-2,2,6)$. The centered matrix has rank one. Centering removes a constant offset, so the dimension of variation may be smaller than the rank of the raw data. This is a foundation for principal component analysis, not evidence that real genes have exact linear relationships.
+
+![Synthetic gene expression before and after centering each gene across specimens.](chapter03/figures/expression.png){width="75%"}
+
+## Extended computational investigation: R
+
+The following script checks rank, conservation and the effect of centering. The expected ranks of the raw and centered expression matrices are two and one. The cycle matrix annihilates the all-ones vector on both sides. These checks are independent of the choice of basis.
+
+    G <- rbind(c(2,4,6,8),c(1,3,5,7),c(3,7,11,15))
+    Gc <- sweep(G,1,rowMeans(G))
+    S <- rbind(c(-1,0,1),c(1,-1,0),c(0,1,-1))
+    rank_abs <- function(A,tol=1e-10) sum(svd(A)$d > tol)
+    stopifnot(rank_abs(G)==2,rank_abs(Gc)==1)
+    stopifnot(all(S %*% rep(1,3)==0),all(t(S) %*% rep(1,3)==0))
+    for (eps in c(1e-2,1e-4,1e-6)) {
+      H <- G; H[3,] <- H[3,]+eps*c(1,-1,-1,1)
+      print(c(eps,svd(H)$d,rank_abs(H,1e-3),rank_abs(H,1e-7)))
+    }
+    stopifnot(all(S %*% c(2,3,4)==S %*% c(5,6,7)))
+
+## Extended computational investigation: Python
+
+    import numpy as np
+    G = np.array([[2,4,6,8],[1,3,5,7],[3,7,11,15]],float)
+    Gc = G-G.mean(axis=1,keepdims=True)
+    S = np.array([[-1,0,1],[1,-1,0],[0,1,-1]])
+    assert np.linalg.matrix_rank(G)==2
+    assert np.linalg.matrix_rank(Gc)==1
+    assert np.all(S@np.ones(3)==0)
+    assert np.all(S.T@np.ones(3)==0)
+    print('Ranks:',np.linalg.matrix_rank(G),np.linalg.matrix_rank(Gc))
+    for eps in [1e-2,1e-4,1e-6]:
+        H=G.copy(); H[2]+=eps*np.array([1,-1,-1,1])
+        s=np.linalg.svd(H,compute_uv=False)
+        print(eps,s,[(s>tol).sum() for tol in [1e-3,1e-7]])
+    assert np.all(S@np.array([2,3,4])==S@np.array([5,6,7]))
+
+## Integrative practice and project
+
+1.  Find a basis and dimension for $\{p\in P_3:p(1)=0\}$.
+
+2.  Determine whether the union of two distinct coordinate planes in $\mathbb R^3$ is a subspace.
+
+3.  Find a basis of the intersection of the planes $x+y+z=0$ and $x-y=0$.
+
+4.  Extend $(1,1,0)^T$ to a basis of $\mathbb R^3$.
+
+5.  Find the coordinates of $2+4t+t^2$ in the basis $1,t-2,(t-2)^2$.
+
+6.  For the matrix $M$ above, find a null-space basis and verify each vector.
+
+7.  Find a left null-space basis of $M$ and interpret the consistency condition.
+
+8.  Determine whether $c_1-c_2$ is identifiable in the three-signature assay.
+
+9.  For the cycle matrix $S$, explain why adding the same flux to all reactions does not change $Sf$.
+
+10. Remove the third reaction from $S$. Find the rank and nullity of the new matrix.
+
+11. Verify the raw and centered ranks of $G$ by hand.
+
+12. Explain why numerical rank should not be interpreted as the number of biological mechanisms without further evidence.
+
+##### Project D: Expression signatures and conservation.
+
+Use the synthetic expression matrix $G$ and cycle matrix $S$. Derive bases for their four fundamental subspaces, compute the effect of centering $G$, and perturb its third row by adding $\epsilon(1,-1,-1,1)$ for $\epsilon=10^{-2},10^{-4},10^{-6}$. Report singular values and numerical ranks at two explicitly stated absolute tolerances. For $S$, compare fluxes $(2,3,4)^T$ and $(5,6,7)^T$, and explain what can and cannot be inferred from the resulting concentration changes. Submit derivations, reproducible R or Python code, a plot of the singular values and a discussion of limitations.
+
+## Exchange of basis vectors and dimension
+
+The dimension of a space is intrinsic: it does not depend on which coordinate system we select. The following argument establishes this without relying on a pre-existing coordinate representation.
+
+**Theorem --- Steinitz exchange lemma.** If $u_1,\ldots,u_k$ are independent and $v_1,\ldots,v_m$ span $V$, then $k\le m$. Moreover, $k$ of the spanning vectors can be replaced by the independent vectors while preserving spanning.
+
+**Proof.** Express $u_1$ as a combination of the spanning list. At least one coefficient is nonzero, so solve for that vector and replace it by $u_1$. Suppose $j$ replacements have been made. Express $u_{j+1}$ in the current spanning list. Some coefficient on an unreplaced vector must be nonzero, since otherwise $u_{j+1}$ belongs to the span of the preceding independent vectors. Solve for that unreplaced vector and replace it. This induction can continue until all $k$ vectors have been inserted. If the unreplaced list were exhausted earlier, independence would be contradicted.
+
+**Worked example.** A laboratory uses signatures $v_1=(1,0,0)^T$, $v_2=(0,1,0)^T$, $v_3=(0,0,1)^T$. Replace the first two by $u_1=(1,1,0)^T$ and $u_2=(0,1,1)^T$. Since $v_1=u_1-v_2$ and $v_2=u_2-v_3$, the new list $(u_1,u_2,v_3)$ spans. Its determinant is one, so it is a basis. For a reading $(4,7,5)^T$, the new coordinates are $(4,3,2)^T$. The third coordinate is a residual relative to the first two signatures, not an independently measured concentration.
+
+##### Guided practice.
+
+Replace $v_3$ instead of $v_2$ in the second exchange. Find the coordinates of the same reading in $(u_1,v_2,u_2)$.
+
+**Theorem.** Every independent list in a finite-dimensional space extends to a basis, and every finite spanning list contains a basis.
+
+**Proof.** For extension, append a vector outside the current span whenever that span is proper. Independence is preserved and the exchange lemma bounds the number of additions. For extraction, remove any vector that is a combination of the others until no dependence remains. Each removal preserves the span.
+
+## A rectangular measurement system: all four subspaces
+
+Consider four unknown analyte concentrations and five detector channels. The synthetic response matrix is $$A=\begin{pmatrix}1&0&1&2\\0&1&1&-1\\1&1&2&1\\2&0&2&4\\0&2&2&-2\end{pmatrix}.$$ Negative entries represent baseline-corrected differential responses rather than negative concentrations. Subtract row one and row two from row three, twice row one from row four, and twice row two from row five. The reduced form is $$R=\begin{pmatrix}1&0&1&2\\0&1&1&-1\\0&0&0&0\\0&0&0&0\\0&0&0&0\end{pmatrix}.$$ The rank is two. The column space basis must be selected from the original matrix: $$a_1=(1,0,1,2,0)^T,\quad a_2=(0,1,1,0,2)^T.$$ The row space basis is $(1,0,1,2)$ and $(0,1,1,-1)$. Setting the free coordinates $x_3=s$ and $x_4=t$ gives $x_1=-s-2t$ and $x_2=-s+t$ in the homogeneous system. Hence $$\ker A=\operatorname{span}\{(-1,-1,1,0)^T,(-2,1,0,1)^T\}.$$ The three redundant detector equations imply the left null basis $$(-1,-1,1,0,0)^T,\quad(-2,0,0,1,0)^T,\quad(0,-2,0,0,1)^T.$$ These are independent because their last three coordinates form an identity matrix. Their number agrees with $5-2=3$.
+
+**Worked example.** For $b=(6,3,9,12,6)^T$, the consistency checks all vanish. The solution family is $(6-s-2t,3-s+t,s,t)^T$. If concentrations must be nonnegative, then $s,t\ge0$, $s+2t\le6$ and $s-t\le3$. These inequalities restrict the family but do not generally identify a unique point. For instance $(6,3,0,0)^T$ and $(3,3,1,1)^T$ both fit.
+
+![Feasible nonnegative concentrations in free coordinates. Every point in the shaded polygon gives identical detector readings.](chapter03/figures/feasible.png){width="65%"}
+
+##### Guided practice.
+
+Determine whether $(6,3,9,11,6)^T$ is attainable. Which consistency check detects the discrepancy? Can one infer which detector is faulty from this check alone?
+
+## Estimable quantities and detector design
+
+A linear quantity $q^Tx$ is constant on each nonempty solution set if and only if $q$ belongs to the row space. Indeed, each row annihilates every null vector, and the row space and the orthogonal complement of the null space both have dimension $r$. Therefore they coincide. If $q=A^Tw$, then $q^Tx=w^Tb$. The weights $w$ need not be unique, but their evaluation agrees on consistent measurements.
+
+**Worked example.** In the rectangular assay, $x_1+x_3+2x_4=b_1$ is estimable. Total concentration is not: its dot product with $(-1,-1,1,0)^T$ is $-1$. A detector measuring $x_3$ removes one invisible direction, but $x_4$ remains free. Adding a detector measuring $x_4$ as well yields rank four.
+
+A useful general design rule follows. If $N$ contains a basis of the original null space as columns and $D$ contains proposed detector rows, then the new null space consists of $Nz$ with $DNz=0$. Consequently the augmented matrix has full column rank precisely when $DN$ has full column rank. This criterion evaluates new measurements in the directions that were previously invisible, rather than counting detectors.
+
+## Factorial study designs and missing cells
+
+Suppose a synthetic study compares two rehabilitation programs ($T=0,1$) and two age strata ($G=0,1$). The model for the cell mean is $\beta_0+\beta_T T+\beta_G G+\beta_I TG$. With all four cells observed the distinct design rows are $$X=\begin{pmatrix}1&0&0&0\\1&1&0&0\\1&0&1&0\\1&1&1&1\end{pmatrix}.$$ Subtract the first row from the remaining rows, then subtract the second and third reduced rows from the fourth. The result has four pivots. For cell means $(10,13,12,18)^T$, the coefficients are $(10,3,2,3)^T$. The interaction is the difference of treatment differences: $(18-12)-(13-10)=3$. If the fourth cell is absent, the interaction column vanishes. The null space is spanned by $e_4$. The interaction and the treatment difference in stratum one cannot be estimated under this model. Replicating existing cells does not restore the missing direction. An additive model would predict 15 in the missing cell, but this prediction relies on the unverified assumption of zero interaction.
+
+![Complete and incomplete factorial designs. An absent cell is not a zero outcome.](chapter03/figures/factorial.png){width="72%"}
+
+##### Guided practice.
+
+If the missing cell is instead $(T,G)=(1,0)$, find a null vector. Determine whether $\beta_T+\beta_I$ is estimable.
+
+## Near dependence in biomedical regression
+
+Consider centered predictors $u=(-1,-1,1,1)^T$ and $w=(-1,1,-1,1)^T$. They are orthogonal and each has norm two. Let $v=u+\epsilon w$. For nonzero $\epsilon$, the columns of $X=[u\ v]$ are independent, but they become nearly parallel as $\epsilon$ decreases. The response $y=3u+0.02w$ is represented exactly by coefficients $\beta_2=0.02/\epsilon$ and $\beta_1=3-\beta_2$. The fitted response is unchanged even when the individual coefficients become large. This illustrates why coefficient interpretation may be unstable even if predictions fit well. It does not establish a causal effect of either predictor.
+
+![Exact-fit coefficients become large as two synthetic predictors approach dependence.](chapter03/figures/coefficients.png){width="72%"}
+
+## Paired computational investigation
+
+The following laboratories verify the rectangular assay, missing-cell design and near-dependent predictors. Expected results: rank two for the assay, zero residual for both feasible concentration vectors, rank three for the incomplete factorial design, and coefficients $(1,2)$ when $\epsilon=0.01$. Run from the project root. The tolerance $10^{-10}$ is an illustrative numerical threshold, not a clinical detection limit.
+
+### R laboratory
+
+    A <- matrix(c(1,0,1,2,0,1,1,-1,1,1,2,1,2,0,2,4,0,2,2,-2),5,byrow=TRUE)
+    N <- cbind(c(-1,-1,1,0),c(-2,1,0,1))
+    b <- c(6,3,9,12,6)
+    stopifnot(sum(svd(A)$d > 1e-10)==2, all(A%*%N==0))
+    for(x in list(c(6,3,0,0),c(3,3,1,1))) stopifnot(all(A%*%x==b))
+    X <- rbind(c(1,0,0,0),c(1,1,0,0),c(1,0,1,0),c(1,1,1,1))
+    stopifnot(qr(X[1:3,])$rank==3)
+    u <- c(-1,-1,1,1); w <- c(-1,1,-1,1)
+    for(eps in c(.1,.01,.001)) {
+     B <- cbind(u,u+eps*w)
+     beta <- qr.solve(B,3*u+.02*w)
+     stopifnot(isTRUE(all.equal(as.vector(beta),c(3-.02/eps,.02/eps))))
+     print(beta)
+    }
+
+### Python laboratory
+
+    import numpy as np
+    A = np.array([[1,0,1,2],[0,1,1,-1],[1,1,2,1],[2,0,2,4],[0,2,2,-2]])
+    N = np.array([[-1,-2],[-1,1],[1,0],[0,1]])
+    b = np.array([6,3,9,12,6])
+    assert np.linalg.matrix_rank(A, tol=1e-10)==2
+    assert np.allclose(A@N,0)
+    for x in ([6,3,0,0],[3,3,1,1]):
+        assert np.allclose(A@x,b)
+    X = np.array([[1,0,0,0],[1,1,0,0],[1,0,1,0],[1,1,1,1]])
+    assert np.linalg.matrix_rank(X[:3])==3
+    u=np.array([-1,-1,1,1]); w=np.array([-1,1,-1,1])
+    for eps in [0.1,0.01,0.001]:
+        B=np.column_stack([u,u+eps*w])
+        beta=np.linalg.lstsq(B,3*u+.02*w,rcond=None)[0]
+        assert np.allclose(beta,[3-.02/eps,.02/eps])
+        print(eps,beta)
+
+## Integrative practice and project
+
+1.  Prove that replacing a spanning vector by a combination with nonzero coefficient on that vector preserves spanning.
+
+2.  Find the vertices of the feasible assay polygon.
+
+3.  Find the range of $x_4$ over that polygon.
+
+4.  Determine whether $x_1-x_2+3x_4$ is estimable.
+
+5.  Find a detector row that adds no rank to the rectangular assay.
+
+6.  Find the rank after appending rows $e_3^T$ and $e_4^T$.
+
+7.  Find the null space of the factorial design when the first cell is absent.
+
+8.  Explain why adding ten observations in an existing cell cannot recover a missing interaction direction.
+
+9.  Compute the exact-fit coefficients for $\epsilon=0.001$.
+
+10. Explain the distinction between numerical rank and scientific identifiability.
+
+##### Project: Designing an identifiable assay and study.
+
+Use the rectangular assay and factorial design above. Construct three candidate detector sets, compute their ranks and nullities, and compare the feasible concentration families. For each candidate report which quantities become estimable. For the study, remove each cell in turn and identify which contrasts remain estimable. Submit a mathematical derivation, reproducible code, a plot of the feasible region, and a discussion of why rank alone cannot establish clinical validity. All measurements are synthetic.
+
+## Rank inequalities and rank factorization
+
+Rank measures the dimension of attainable outputs, not the number of nonzero entries. This distinction matters when a biomedical instrument combines signals in several stages.
+
+**Theorem.** For compatible matrices $A,B$, $\operatorname{rank}(AB)\leq\min(\operatorname{rank}A,\operatorname{rank}B)$. If $A$ and $B$ have the same shape, $\operatorname{rank}(A+B)\leq\operatorname{rank}A+\operatorname{rank}B$.
+
+**Proof.** Every column of $AB$ belongs to the column space of $A$. Moreover, if the columns of $B$ are spanned by $r$ vectors, their images under $A$ span the columns of $AB$, so their dimension is at most $r$. Every column of $A+B$ lies in the sum of the two column spaces, whose dimension is at most the sum of their dimensions.
+
+**Theorem --- Rank factorization.** If $A$ has rank $r>0$, then $A=CR$ for an $m\times r$ matrix $C$ with independent columns and an $r\times n$ matrix $R$ with independent rows.
+
+**Proof.** Choose the pivot columns of the original matrix as $C$. Every column of $A$ has unique coordinates relative to these columns. Collect those coordinates in $R$. At the pivot positions the coordinate columns are the standard basis vectors, so $R$ has rank $r$. The identity $A=CR$ follows column by column.
+
+**Worked example --- Latent expression signatures.** Suppose four synthetic gene profiles across four specimens form the matrix $$A=\begin{pmatrix}1&2&3&4\\2&1&3&5\\3&3&6&9\\4&5&9&13\end{pmatrix}.$$ The first two columns are independent. The third is their sum and the fourth is twice the first plus the second. Checking the first row gives $2+2=4$, but the second row gives $4+1=5$; the remaining rows also agree. Thus $$C=\begin{pmatrix}1&2\\2&1\\3&3\\4&5\end{pmatrix},\qquad R=\begin{pmatrix}1&0&1&2\\0&1&1&1\end{pmatrix}.$$ The two factors describe a two-dimensional algebraic representation. They do not establish two biological pathways: for any invertible $2\times2$ matrix $H$, $(CH)(H^{-1}R)=A$. Additional scientific assumptions are necessary to interpret the factors.
+
+##### Guided practice.
+
+Take $H=\begin{pmatrix}1&1\\0&1\end{pmatrix}$. Calculate both transformed factors and verify their product. Explain why the new factors need not have nonnegative entries.
+
+**Theorem --- Sylvester inequality.** For $A$ of size $m\times k$ and $B$ of size $k\times n$, $\operatorname{rank}(AB)\geq\operatorname{rank}A+\operatorname{rank}B-k$.
+
+**Proof.** Restrict multiplication by $A$ to $U=\operatorname{col}(B)$. Its kernel is $U\cap\ker A$, of dimension at most $k-\operatorname{rank}A$. Extend a basis of that intersection to a basis of $U$. The images of the added vectors form a basis of $A(U)$: they span by construction and a dependence would place their combination in the intersection. Hence $\dim A(U)=\dim U-\dim(U\cap\ker A)$, giving the inequality.
+
+**Worked example.** A preprocessing stage retains three independent directions in a five-dimensional signal space. A detector has rank four on that space. The composite rank is at least two and at most three. The exact rank depends on whether the detector's invisible direction lies in the retained subspace.
+
+## Polynomial signal coordinates and sampling
+
+A quadratic approximation to a short synthetic sensor recording has the form $p(t)=a+bt+ct^2$. Sampling at $t=0,1,2$ gives the coordinate matrix $$V=\begin{pmatrix}1&0&0\\1&1&1\\1&2&4\end{pmatrix}.$$ Subtract the first row from the remaining rows and then twice the second row from the third. The diagonal entries become $1,1,2$, so the determinant is two. For readings $(4,7,12)^T$, the first equation gives $a=4$, the second gives $b+c=3$, and the third gives $2b+4c=8$. Therefore $c=1$ and $b=2$.
+
+**Worked example --- Centered time coordinates.** Let $s=t-1$. Substitution gives $p=7+4s+s^2$. The basis $1,s,s^2$ has coordinate matrix relative to $1,t,t^2$ equal to $$S=\begin{pmatrix}1&-1&1\\0&1&-2\\0&0&1\end{pmatrix}.$$ Multiplication by $S$ converts $(7,4,1)^T$ to $(4,2,1)^T$. The curve and the readings are unchanged. The coefficient of $s$ describes the slope at the center of the recording rather than at its start.
+
+**Theorem.** Evaluation at $d+1$ distinct real times is injective on $P_d$.
+
+**Proof.** If two polynomials have identical readings, their difference has $d+1$ distinct roots. A nonzero polynomial of degree at most $d$ cannot have that many roots, by repeated application of the factor theorem. Thus the difference is zero.
+
+Repeated sampling at the same time does not increase exact rank. It may nevertheless improve precision when errors are independent. Rank is not a substitute for a statistical uncertainty analysis.
+
+![The same quadratic sensor curve expressed in original and centered time coordinates.](chapter03/figures/polynomial.png){width="76%"}
+
+##### Guided practice.
+
+Find a nonzero quadratic that vanishes at times zero and two. Explain why two distinct readings cannot uniquely identify three coefficients.
+
+## Reaction networks with multiple conservation laws
+
+Consider four species and three reversible reaction directions, represented by signed fluxes. Two directions exchange material between species A and B, and one exchanges material between C and D. The stoichiometric matrix is $$S=\begin{pmatrix}-1&1&0\\1&-1&0\\0&0&-1\\0&0&1\end{pmatrix}.$$ Its rank is two because columns one and three are independent and column two is the negative of column one. Solving $Sf=0$ gives $f_1=f_2$ and $f_3=0$. The right null space has basis $(1,1,0)^T$. Solving $S^Tz=0$ gives $z_1=z_2$ and $z_3=z_4$, so the left null space has basis $(1,1,0,0)^T,(0,0,1,1)^T$. If concentrations change according to $x'(t)=Sf(t)$, each left null vector gives $\frac{d}{dt}(z^Tx)=0$. Thus the two separate totals are conserved even when fluxes vary with time.
+
+**Worked example --- Adding a bridge.** Add the column $(0,-1,1,0)^T$ to represent transfer from B to C. This column cannot belong to the old column space because its first pair of entries sums to $-1$. Rank increases to three. The left null space now consists only of multiples of $(1,1,1,1)^T$. The bridge destroys separate conservation but preserves total material.
+
+![A bridge reaction joins two previously separate conservation pools.](chapter03/figures/bridge.png){width="85%"}
+
+##### Guided practice.
+
+Starting at $(8,2,3,7)^T$, determine whether $(6,4,5,5)^T$ and $(6,3,5,6)^T$ are attainable by signed net transfers before and after the bridge. Ignore kinetic and nonnegativity constraints along the path.
+
+## Selecting measurements in an imaging inverse problem
+
+For a $2\times 3$ image, vectorize pixels in row order. The two row sums and three column sums give $$M=\begin{pmatrix}1&1&1&0&0&0\\0&0&0&1&1&1\\1&0&0&1&0&0\\0&1&0&0&1&0\\0&0&1&0&0&1\end{pmatrix}.$$ The sum of the first two rows equals the sum of the last three. The null equations force the bottom row to be the negative of the top row and the top row to sum to zero. Thus a null basis is $$N=\begin{pmatrix}1&0\\0&1\\-1&-1\\-1&0\\0&-1\\1&1\end{pmatrix}.$$ Rank is four by rank--nullity. To choose two new measurements, form a candidate matrix $D$ and test $DN$. If $DN$ has rank two, the augmented matrix has trivial null space: any invisible vector must equal $Nz$ and satisfy $DNz=0$, forcing $z=0$.
+
+**Worked example.** Measuring pixels one and two gives $DN=I_2$, so both invisible directions are resolved. Measuring pixels one and four instead gives rows $(1,0)$ and $(-1,0)$, which resolve only one direction. The number of measurements is identical, but the information content differs.
+
+![Two distinct null-space patterns preserve every row and column total.](chapter03/figures/imaging.png){width="80%"}
+
+##### Design criterion.
+
+For equally scaled candidate measurements with equal error variance, a larger smallest singular value of $DN$ for an orthonormal null basis indicates better worst-direction sensitivity. This is a local linear algebra criterion, not a complete clinical imaging design objective. Cost, noise covariance and instrument constraints also matter.
+
+## High-dimensional biomedical studies
+
+Let $X$ contain $n$ specimens and $p$ measured features. Column centering is multiplication by $H=I_n-\mathbf 1\mathbf 1^T/n$. Since $H\mathbf 1=0$ and $Hv=v$ whenever $\mathbf 1^Tv=0$, its rank is $n-1$. The rank inequality gives $\operatorname{rank}(HX)\leq\min(n-1,p)$. For 12 specimens and 200 biomarkers, the centered matrix has rank at most 11. At least 189 coefficient directions are invisible to the centered design. This is a mathematical limitation even if every biomarker is measured precisely.
+
+**Worked example.** A synthetic design with four specimens and six features has centered rank at most three. Adding 100 more features cannot increase this upper bound. Adding independent specimens may increase it. A unique penalized estimate may still be possible, but its uniqueness reflects the penalty as well as the data.
+
+## Computational investigation: R
+
+The following laboratory verifies factorization, conservation, measurement selection and the high-dimensional rank bound. Use a fixed absolute tolerance of $10^{-10}$ for these small integer examples. The printed ranks should be 2, 2, 3, 4, 6 and 5 respectively for the expression matrix, original network, bridged network, imaging matrix and two augmented designs. The final centered example has rank at most three.
+
+    rank <- function(A) sum(svd(A, nu=0, nv=0)$d > 1e-10)
+    C <- rbind(c(1,2),c(2,1),c(3,3),c(4,5))
+    R <- rbind(c(1,0,1,2),c(0,1,1,1))
+    A <- C %*% R
+    S <- rbind(c(-1,1,0),c(1,-1,0),c(0,0,-1),c(0,0,1))
+    Sb <- cbind(S,c(0,-1,1,0))
+    M <- rbind(c(1,1,1,0,0,0),c(0,0,0,1,1,1),
+     c(1,0,0,1,0,0),c(0,1,0,0,1,0),c(0,0,1,0,0,1))
+    N <- rbind(c(1,0),c(0,1),c(-1,-1),c(-1,0),c(0,-1),c(1,1))
+    D <- diag(6)
+    stopifnot(all(M %*% N == 0))
+    values <- sapply(list(A,S,Sb,M,rbind(M,D[c(1,2),]),
+     rbind(M,D[c(1,4),])),rank)
+    print(values)
+    stopifnot(all(values == c(2,2,3,4,6,5)))
+    set.seed(3)
+    X <- matrix(rnorm(24),4,6)
+    stopifnot(rank(scale(X,center=TRUE,scale=FALSE)) == 3)
+
+## Computational investigation: Python
+
+The equivalent NumPy laboratory uses identical inputs. Inspect the matrix products rather than relying on rank alone. In particular, verify $MN=0$ and compare the two candidate measurement matrices restricted to the null space.
+
+    import numpy as np
+    rank = lambda a: np.linalg.matrix_rank(a, tol=1e-10)
+    C = np.array([[1,2],[2,1],[3,3],[4,5]])
+    R = np.array([[1,0,1,2],[0,1,1,1]])
+    A = C @ R
+    S = np.array([[-1,1,0],[1,-1,0],[0,0,-1],[0,0,1]])
+    Sb = np.column_stack((S,[0,-1,1,0]))
+    M = np.array([[1,1,1,0,0,0],[0,0,0,1,1,1],
+                  [1,0,0,1,0,0],[0,1,0,0,1,0],[0,0,1,0,0,1]])
+    N = np.array([[1,0],[0,1],[-1,-1],[-1,0],[0,-1],[1,1]])
+    D = np.eye(6)
+    assert np.all(M @ N == 0)
+    values = [rank(a) for a in (A,S,Sb,M,np.vstack((M,D[[0,1]])),np.vstack((M,D[[0,3]])))]
+    print(values)
+    assert values == [2,2,3,4,6,5]
+    X = np.random.default_rng(3).normal(size=(4,6))
+    assert rank(X-X.mean(axis=0)) == 3
+
+## Integrative practice: rank and measurement design
+
+1.  Prove that multiplying by an invertible matrix on either side preserves rank.
+
+2.  Give two rank-one $2\times2$ matrices whose sum has rank two.
+
+3.  Give two nonzero rank-one matrices whose product is zero.
+
+4.  Compute the transformed expression factors for the matrix $H$ in the guided practice.
+
+5.  Find the quadratic passing through $(0,2),(1,5),(2,10)$ and express it in centered time coordinates.
+
+6.  Find a basis for the polynomials in $P_3$ vanishing at zero and one.
+
+7.  Find the right and left null spaces of the bridged reaction network.
+
+8.  Explain why total material conservation alone does not imply nonnegative concentrations.
+
+9.  For the imaging example, test the candidate pair of pixels two and six using $DN$.
+
+10. Construct two distinct nonnegative images with identical row and column totals using the first null vector.
+
+11. For 20 specimens and 500 centered features, give a lower bound on nullity.
+
+12. Explain why an algebraic rank factorization is not automatically a causal biological model.
+
+##### Modeling project 6: Designing a low-dimensional measurement system.
+
+Use the imaging matrix and all six candidate single-pixel measurements. Enumerate the 15 distinct pairs, compute the rank of each augmented system and compare smallest singular values on an orthonormal null basis. Report all full-rank pairs, justify a selection, and test reconstruction of the synthetic image $(2,4,3,5,1,6)^T$ with and without a perturbation of 0.1 in one selected measurement. Discuss why the result does not directly generalize to clinical tomography. Submit derivations, reproducible code, a table of candidate designs and a concise scientific interpretation.
+
+## Matrix spaces and structured biomedical measurements
+
+A matrix can itself be a vector in a vector space. In $M_{m,n}$ addition and scalar multiplication act entrywise. The matrices $E_{ij}$, with a single one at position $(i,j)$ and zeros elsewhere, form a basis: every matrix has the unique expansion $A=\sum_{i,j}a_{ij}E_{ij}$. Thus $\dim M_{m,n}=mn$. Vectorization is an invertible coordinate representation, provided the ordering of entries is specified.
+
+**Theorem.** The symmetric and skew-symmetric matrices form complementary subspaces of $M_{n,n}$, of dimensions $n(n+1)/2$ and $n(n-1)/2$, respectively.
+
+**Proof.** Both sets are closed under linear combinations by linearity of transposition. A symmetric basis consists of $E_{ii}$ and $E_{ij}+E_{ji}$ for $i<j$. A skew-symmetric basis consists of $E_{ij}-E_{ji}$ for $i<j$. Independence follows by inspecting individual entries. Every matrix has the decomposition $$A=\frac{A+A^T}{2}+\frac{A-A^T}{2}.$$ The first summand is symmetric and the second skew-symmetric. Their intersection is zero because $A=A^T=-A$ implies $A=0$. Hence the decomposition is unique.
+
+**Worked example --- Directional sensor interactions.** A synthetic interaction matrix is $$A=\begin{pmatrix}4&3&1\\1&5&2\\3&0&6\end{pmatrix}.$$ Its symmetric and skew-symmetric parts are $$S=\begin{pmatrix}4&2&2\\2&5&1\\2&1&6\end{pmatrix},\qquad K=\begin{pmatrix}0&1&-1\\-1&0&1\\1&-1&0\end{pmatrix}.$$ The symmetric component records pairwise averages, while the skew component records directional differences. These are algebraic summaries, not evidence of causal interactions.
+
+##### Guided practice.
+
+Construct a basis for symmetric $2\times2$ matrices and find the coordinates of $\begin{pmatrix}5&2\\2&7\end{pmatrix}$ in that basis.
+
+## Longitudinal measurements and additive structure
+
+A longitudinal study measures $m$ individuals at $n$ visits. An additive mean model has entries $Y_{ij}=a_i+b_j$. The set $U$ of all such matrices is a subspace because linear combinations preserve this form. Its dimension is $m+n-1$: the parameter map from $\mathbb R^{m+n}$ has kernel consisting of $a_i=c$, $b_j=-c$ for all indices. The kernel is one-dimensional, so rank--nullity gives the result. A convenient basis consists of all $m$ row indicator matrices and the first $n-1$ column indicator matrices. To establish independence, examine the last column of a zero combination: every row coefficient must vanish. The remaining columns then force the column coefficients to vanish. Spanning follows because the final column indicator equals the sum of all row indicators minus the other column indicators.
+
+**Worked example --- Repeated rehabilitation assessments.** Three synthetic patients have scores $$Y=\begin{pmatrix}10&12&14\\13&15&17\\8&10&12\end{pmatrix}.$$ Taking the first visit as reference gives $a=(10,13,8)^T$ and $b=(0,2,4)^T$. The same fitted matrix results from adding any constant to all patient effects and subtracting it from all visit effects. Reference coding resolves this ambiguity.
+
+A general matrix belongs to $U$ exactly when all rectangular contrasts vanish: $$Y_{ij}-Y_{i1}-Y_{1j}+Y_{11}=0.$$ Necessity follows by substitution. For sufficiency choose $a_i=Y_{i1}$ and $b_j=Y_{1j}-Y_{11}$. These reproduce every entry. The contrasts are therefore consistency checks for an additive model, not tests of statistical significance.
+
+**Worked example.** If the final score of patient three changes from 12 to 15, the contrast for patient three at visit three becomes $15-8-14+10=3$. The matrix no longer belongs to the additive subspace. A patient-specific change, noise or recording error could explain the discrepancy; the algebra alone cannot distinguish them.
+
+![Synthetic repeated measurements before and after a departure from additivity.](chapter03/figures/longitudinal.png){width="80%"}
+
+## Missing visits and connectivity
+
+Represent observed patient--visit pairs as edges of a bipartite graph. Each observation contributes a row with a one in its patient column and a one in its visit column. Include isolated vertices for patients or visits with no observations.
+
+**Theorem.** If the observation graph has $c$ connected components, the additive design matrix has rank $m+n-c$.
+
+**Proof.** A homogeneous coefficient vector satisfies $a_i+b_j=0$ on every observed edge. Along a path these equations force all patient coefficients in a component to equal a constant and all visit coefficients to equal its negative. Each component permits one independent constant, including an isolated vertex. Conversely such constants satisfy every edge equation. The kernel therefore has dimension $c$, and rank--nullity gives the result.
+
+**Worked example.** With three patients and three visits, suppose observed pairs are $(1,1),(1,2),(2,2),(2,3),(3,3)$. The graph is connected, so rank is five. Although only five of nine cells are observed, the additive model identifies all cell means if its assumptions hold. If $(2,2)$ is removed, the graph splits into two components and rank falls to four. Comparisons between components are no longer identified.
+
+![Removing a bridge observation disconnects a longitudinal study design.](chapter03/figures/connectivity.png){width="85%"}
+
+##### Guided practice.
+
+Which of the four unobserved cells in the connected design could be added without increasing rank? Explain why adding such observations can nevertheless be useful for checking additivity.
+
+## Estimable contrasts in a three-arm clinical study
+
+Suppose the mean response is modeled as $\beta_0+\beta_A I_A+\beta_B I_B+\beta_C I_C$. With all three arms represented, the design has rank three and null direction $(1,-1,-1,-1)^T$. The arm means are identifiable, but the four individual coefficients are not. A contrast $q^T\beta$ is estimable exactly when $q_0-q_A-q_B-q_C=0$.
+
+**Worked example.** Synthetic arm means are 12, 15 and 18. The coefficient family is $(t,12-t,15-t,18-t)^T$. The difference C versus A is $\beta_C-\beta_A=6$ for every $t$. The average of the three means is $\beta_0+(\beta_A+\beta_B+\beta_C)/3=15$. In contrast, $\beta_C$ alone depends on $t$.
+
+If the C arm is absent, the column for $I_C$ is zero and the rank is two. The null space is now spanned by $(1,-1,-1,0)^T$ and $(0,0,0,1)^T$. The contrast B versus A remains estimable, but C versus A does not. No number of additional observations from A and B changes that conclusion without additional modeling assumptions.
+
+## Combining measurement systems
+
+**Theorem.** For matrices $A,B$ with the same number of columns, $$\ker\begin{pmatrix}A\\B\end{pmatrix}=\ker A\cap\ker B,$$ $$\operatorname{rank}\begin{pmatrix}A\\B\end{pmatrix}=\operatorname{rank}A+\operatorname{rank}B-\dim(\operatorname{row}A\cap\operatorname{row}B).$$
+
+**Proof.** The stacked homogeneous system holds exactly when both individual systems hold. Its row space is the sum of the two row spaces, so the dimension formula for subspace sums proves the second identity.
+
+**Worked example.** Two synthetic instruments have rows $A=((1,0,1),(0,1,1))$ and $B=((1,1,2),(0,0,1))$. Both have rank two, and the common row direction is $(1,1,2)$. The combined rank is three. For readings $Ax=(5,7)^T$ and $Bx=(12,2)^T$, the unique solution is $(3,5,2)^T$. The first reading of B is redundant, but its second reading removes the null direction of A.
+
+## Computational investigation: R
+
+The following laboratory constructs the observation matrix explicitly. Rows represent observed cells and columns represent patient and visit effects. Expected ranks are five and four; the complete additive matrix has dimension five. The three-arm design has rank three, falling to two when C is absent. Compare the computed values to the proofs before interpreting the data.
+
+    pairs <- rbind(c(1,1),c(1,2),c(2,2),c(2,3),c(3,3))
+    design <- function(edges) {
+      X <- matrix(0,nrow(edges),6)
+      for(k in seq_len(nrow(edges))) {
+        X[k,edges[k,1]] <- 1
+        X[k,3+edges[k,2]] <- 1
+      }
+      X
+    }
+    X <- design(pairs); Z <- design(pairs[-3,])
+    print(c(qr(X)$rank,qr(Z)$rank))
+    stopifnot(qr(X)$rank==5,qr(Z)$rank==4)
+    Y <- outer(c(10,13,8),c(0,2,4),'+')
+    b <- Y[pairs]
+    # Fix first visit effect at zero.
+    w <- numeric(6); w[-4] <- solve(X[,-4],b)
+    fit <- outer(w[1:3],w[4:6],'+')
+    print(fit); stopifnot(max(abs(fit-Y))<1e-10)
+    G <- cbind(1,diag(3))
+    stopifnot(qr(G)$rank==3,qr(G[1:2,])$rank==2)
+    A <- rbind(c(1,0,1),c(0,1,1))
+    B <- rbind(c(1,1,2),c(0,0,1))
+    stopifnot(qr(rbind(A,B))$rank==3)
+
+## Computational investigation: Python
+
+The Python implementation uses the same ordering and checks. The least-squares solution for the connected design is one representative of the coefficient family; predictions are invariant to its arbitrary common shift. The complete matrix is reconstructed from only five observations under the additive assumption. This is not a general-purpose missing-data imputation method.
+
+    import numpy as np
+    pairs = [(0,0),(0,1),(1,1),(1,2),(2,2)]
+    def design(edges):
+        X = np.zeros((len(edges),6))
+        for k,(i,j) in enumerate(edges):
+            X[k,i] = X[k,3+j] = 1
+        return X
+    X = design(pairs)
+    Z = design([e for e in pairs if e != (1,1)])
+    print('Connected, disconnected ranks:', np.linalg.matrix_rank(X), np.linalg.matrix_rank(Z))
+    assert np.linalg.matrix_rank(X)==5 and np.linalg.matrix_rank(Z)==4
+    Y = np.array([10,13,8])[:,None]+np.array([0,2,4])
+    b = np.array([Y[i,j] for i,j in pairs])
+    w = np.linalg.lstsq(X,b,rcond=None)[0]
+    fit = w[:3,None]+w[3:]
+    print('Reconstructed scores:\n',fit)
+    assert np.allclose(fit,Y)
+    G = np.column_stack((np.ones(3),np.eye(3)))
+    assert np.linalg.matrix_rank(G)==3 and np.linalg.matrix_rank(G[:2])==2
+    A = np.array([[1,0,1],[0,1,1]])
+    B = np.array([[1,1,2],[0,0,1]])
+    assert np.linalg.matrix_rank(np.vstack((A,B)))==3
+
+## Integrative practice: structured and incomplete data
+
+1.  Find dimensions of symmetric and skew-symmetric $5\times5$ matrices.
+
+2.  Decompose $\begin{pmatrix}2&7\\1&4\end{pmatrix}$ into symmetric and skew-symmetric parts.
+
+3.  Prove that the trace-zero matrices form a subspace of dimension $n^2-1$.
+
+4.  Find the dimension of the additive space for eight patients and four visits.
+
+5.  For rows $(3,5,7)$ and $(4,6,9)$, compute the rectangular contrast at the final visit.
+
+6.  Construct a connected observation graph with four patients and three visits using six edges.
+
+7.  Determine the rank if that graph loses any edge.
+
+8.  Explain why a disconnected design cannot estimate all patient differences.
+
+9.  In the three-arm example, determine whether $2\beta_0+\beta_A+\beta_C$ is estimable and compute it.
+
+10. Determine whether $\beta_A+\beta_B$ is estimable.
+
+11. Find the common row space of the two instruments in the worked example.
+
+12. Explain why adding a redundant detector can still be scientifically useful.
+
+## Modeling project: designing a longitudinal study
+
+A synthetic rehabilitation study follows four patients at four visits. Construct a connected observation pattern with seven edges, then a disconnected pattern with seven edges. Build the two design matrices, calculate their ranks and null spaces, and identify which patient and visit contrasts are estimable. Generate additive scores with patient baselines $(10,12,15,9)$ and visit changes $(0,2,3,5)$. Recover all cell means from the connected design and demonstrate a nonunique prediction from the disconnected design. Add one observation that connects the components. Finally perturb one observed score and discuss whether the available observations permit detection of departures from additivity. Submit mathematical justification, reproducible R or Python code, a graph of the observation pattern and a short discussion of the limitations of the additive assumption.
+
+## Functional spaces and physiological signals
+
+A physiological signal can be modeled as a function rather than a finite list of readings. Let $C[0,T]$ denote the continuous real-valued functions on a fixed interval. Addition and scalar multiplication are defined pointwise. Continuity is preserved by these operations, and the zero function is continuous; hence this is a vector space. The functions $1,t,t^2,\ldots$ are linearly independent: a polynomial that vanishes throughout an interval has all coefficients zero. Thus $C[0,T]$ has no finite basis. A finite-dimensional model is a deliberate restriction, not a property of all physiological signals.
+
+For a fixed period $T>0$, define $\omega=2\pi/T$ and $$V_k=\operatorname{span}\{1,\cos(\omega t),\sin(\omega t),\ldots,\cos(k\omega t),\sin(k\omega t)\}.$$
+
+**Theorem.** The displayed functions form a basis of $V_k$, and $\dim V_k=2k+1$.
+
+**Proof.** Integrating products over one period gives zero for distinct basis functions, by the product-to-sum identities and the fact that each nonconstant integer harmonic integrates to zero. The squared integral norms are $T$ for the constant and $T/2$ for every sine and cosine. Multiply a zero linear combination by each basis function in turn and integrate. Each coefficient multiplied by its positive squared norm must be zero. The list spans by definition.
+
+**Worked example --- Synthetic periodic sensor.** Let $T=24$ hours and $f(t)=70+4\cos(\omega t)-3\sin(\omega t)$. The coordinates in the ordered basis $(1,\cos,\sin)$ are $(70,4,-3)^T$. The oscillation amplitude is $\sqrt{4^2+(-3)^2}=5$. The mean over one period is 70. These are descriptive properties of an artificial signal, not clinical thresholds.
+
+The same signal can be expressed as $70+5\cos(\omega t-\phi)$, where $\cos\phi=4/5$ and $\sin\phi=-3/5$. Changing the time origin changes the sine and cosine coefficients but preserves amplitude. If $s=t-h$, substitution and the angle addition formulas give new coefficients $a'=a\cos(\omega h)+b\sin(\omega h)$ and $b'=-a\sin(\omega h)+b\cos(\omega h)$. Squaring and adding verifies invariance of amplitude.
+
+##### Guided practice.
+
+For $h=6$ hours in the example, compute the new coordinates. Explain why the mean and amplitude do not change.
+
+![Synthetic periodic sensor and four equally spaced observations over a 24-hour period.](chapter03/figures/periodic.png){width="85%"}
+
+## Sampling, aliasing, and identifiable signal coefficients
+
+For sampling times $t_1,\ldots,t_m$, form the matrix $F$ with rows $(1,\cos(\omega t_i),\sin(\omega t_i))$. The observation vector is $y=F\theta$. A continuous basis may be independent even though its sampled columns are dependent. Identifiability requires rank three, not merely three readings.
+
+**Worked example --- Sampling schedule.** At times $0,6,12,18$ hours, the matrix and readings for the preceding sensor are $$F=\begin{pmatrix}1&1&0\\1&0&1\\1&-1&0\\1&0&-1\end{pmatrix},\qquad y=\begin{pmatrix}74\\67\\66\\73\end{pmatrix}.$$ The three columns are independent: subtracting the first and third equations in a homogeneous system forces the cosine coefficient to zero; subtracting the second and fourth forces the sine coefficient to zero; the constant is then zero. The mean is $(74+67+66+73)/4=70$, the cosine coefficient is $(74-66)/2=4$, and the sine coefficient is $(67-73)/2=-3$. The left null vector $(1,-1,1,-1)^T$ gives the consistency condition $74+66=67+73$.
+
+If sampling occurs only at 0 and 12 hours, the sine column is zero. Repeating those observations cannot reveal the sine coefficient. A reading at 6 hours adds an independent row. This distinction matters when planning measurements of a periodic process.
+
+**Theorem --- Discrete harmonic aliasing.** At $N$ equally spaced times $t_j=jT/N$, harmonics with integer frequencies $k$ and $k+N$ have identical sampled sine and cosine values.
+
+**Proof.** Their arguments differ by $2\pi j$, an integer multiple of a full period. Periodicity gives equality at every sample.
+
+**Worked example.** For $N=4$, $\cos(2\pi t/T)$ and $\cos(10\pi t/T)$ have identical samples but differ between samples. The difference is a nonzero continuous function in the null space of the sampling operation. Increasing the number of repeated readings at the same times does not remove this ambiguity.
+
+![Two different continuous signals agreeing at four equally spaced sampling times.](chapter03/figures/alias.png){width="85%"}
+
+## Functional models of patient trajectories
+
+Suppose three synthetic rehabilitation trajectories are modeled using $1,t,t^2$. Their coefficient vectors are $(10,2,0)$, $(12,1,1)$ and $(22,3,1)$. The third is the sum of the first two. Consequently the coefficient matrix has rank two, even though the functions are evaluated at many visits. This is an algebraic example, not a claim that actual patient trajectories are additive across people.
+
+At visits $0,1,2$, the evaluation matrix is $$E=\begin{pmatrix}1&0&0\\1&1&1\\1&2&4\end{pmatrix}.$$ Its determinant is 2, so evaluation is injective on $P_2$. Multiplication by $E$ preserves the rank of the coefficient matrix. If only visits 0 and 1 are observed, the polynomial $t(t-1)$ is invisible. Thus the trajectories $10+2t$ and $10+2t+ct(t-1)$ agree at both visits for any $c$. A prediction at visit 2 differs by $2c$. A missing visit can therefore affect extrapolation even when all observed values are reproduced exactly.
+
+**Worked example --- Recovering a trajectory.** A synthetic patient has scores 12, 14 and 18 at times 0, 1 and 2. The constant is 12. Subtracting it from the remaining equations gives $b+c=2$ and $2b+4c=6$. Subtract twice the first equation from the second: $2c=2$, hence $c=1$ and $b=1$. The polynomial is $12+t+t^2$. Its value at time 3 is 24, but this is a model extrapolation, not an observed outcome.
+
+## Measurement design beyond exact rank
+
+Full rank is necessary for unique recovery in an unconstrained linear model, but it does not guarantee stability. Compare the matrices $$F_1=\begin{pmatrix}1&1&0\\1&0&1\\1&-1&0\end{pmatrix},\quad F_2=\begin{pmatrix}1&1&0\\1&\cos h&\sin h\\1&\cos(2h)&\sin(2h)\end{pmatrix}.$$ Here $h$ is an angular separation in radians. For $0<h<\pi$, the three distinct points on the unit circle cannot be collinear, so $F_2$ is nonsingular. As $h$ approaches zero its rows approach the same row, and the smallest singular value approaches zero. A schedule that covers a broad portion of the period is preferable to tightly clustered readings when estimating this model with comparable measurement errors.
+
+To compare candidate schedules, first check rank using a declared tolerance, then compare the smallest singular value for consistently scaled columns. A larger smallest singular value bounds the worst-case amplification of Euclidean measurement error more favorably. This criterion is developed further in Chapter 7. Practical design must also consider feasibility, patient burden and whether the assumed periodic model is appropriate.
+
+## Computational laboratory: R
+
+The following script verifies the four-sample solution, demonstrates aliasing, compares schedules and reconstructs polynomial trajectories. Expect coefficients $(70,4,-3)$, a zero aliasing discrepancy up to rounding, and a rank-two trajectory matrix.
+
+    design <- function(t) {
+      a <- 2*pi*t/24
+      cbind(1,cos(a),sin(a))
+    }
+    F <- design(c(0,6,12,18))
+    y <- c(74,67,66,73)
+    b <- qr.solve(F,y)
+    print(b)
+    stopifnot(max(abs(b-c(70,4,-3))) < 1e-10)
+    a <- 2*pi*(0:3)/4
+    stopifnot(max(abs(cos(a)-cos(5*a))) < 1e-10)
+    for(t in list(c(0,6,12,18),c(0,12,0,12),c(0,1,2,3),c(0,8,16,20))) {
+      d <- svd(design(t))$d
+      print(list(times=t,rank=sum(d>1e-10),singular_values=d))
+    }
+    E <- rbind(c(1,0,0),c(1,1,1),c(1,2,4))
+    C <- cbind(c(10,2,0),c(12,1,1),c(22,3,1))
+    stopifnot(sum(svd(E%*%C)$d>1e-10)==2)
+    print(solve(E,c(12,14,18)))
+
+## Computational laboratory: Python
+
+The same investigation uses NumPy. The tolerance for rank is explicitly set to $10^{-10}$; it is a numerical convention for this example, not a universal measurement threshold.
+
+    import numpy as np
+
+    def design(t):
+        a = 2*np.pi*np.asarray(t)/24
+        return np.column_stack((np.ones(len(a)),np.cos(a),np.sin(a)))
+
+    F = design([0,6,12,18])
+    y = np.array([74,67,66,73])
+    b = np.linalg.lstsq(F,y,rcond=None)[0]
+    print('Coefficients:',b)
+    assert np.allclose(b,[70,4,-3])
+    a = 2*np.pi*np.arange(4)/4
+    assert np.allclose(np.cos(a),np.cos(5*a))
+    for t in ([0,6,12,18],[0,12,0,12],[0,1,2,3],[0,8,16,20]):
+        M = design(t)
+        print(t,np.linalg.matrix_rank(M,tol=1e-10),np.linalg.svd(M,compute_uv=False))
+    E = np.array([[1,0,0],[1,1,1],[1,2,4]])
+    C = np.array([[10,12,22],[2,1,3],[0,1,1]])
+    assert np.linalg.matrix_rank(E@C)==2
+    assert np.allclose(np.linalg.solve(E,[12,14,18]),[12,1,1])
+
+## Cumulative review and modeling project
+
+1.  Prove that $\{1,t,t^2,t^3\}$ is independent on $[0,1]$.
+
+2.  Find the dimension of $V_3$ and list its ordered basis.
+
+3.  Find the amplitude and mean of $8-5\cos(\omega t)+12\sin(\omega t)$.
+
+4.  For the four-sample matrix, find a basis of the left null space and test readings $(74,67,66,74)^T$ for consistency.
+
+5.  Explain why observations at 0 and 12 hours cannot distinguish $70+4\cos(\omega t)$ from the same function plus $9\sin(\omega t)$.
+
+6.  At eight equally spaced times, give two distinct positive harmonic indices with identical sampled cosine values.
+
+7.  Find a basis of the polynomials in $P_3$ vanishing at 0 and 1.
+
+8.  Recover the quadratic passing through $(0,5),(1,8),(2,13)$.
+
+9.  Explain why an invertible change of coefficient basis preserves rank.
+
+10. Compare three equally spaced observations over a period with three closely spaced observations using singular values.
+
+11. For a matrix with 20 rows and 50 columns, rank 18, give the dimensions of all four fundamental subspaces.
+
+12. Explain the difference between an unidentifiable parameter and a poorly conditioned but identifiable parameter.
+
+##### Project 8: Planning a periodic sensor study.
+
+Use the synthetic signal above. Compare schedules $(0,6,12,18)$, $(0,12,0,12)$, $(0,1,2,3)$ and $(0,8,16,20)$ in hours. Construct each matrix, calculate its rank and singular values, and identify invisible directions if present. Add a deterministic error of 0.1 to the first reading and compare the recovered coefficients using least squares (the theory is developed in Chapter 5). For a deficient schedule report a family of solutions rather than claiming unique recovery. Plot the true and fitted curves on a dense grid. Explain the distinction between observed fit and prediction between observations. Submit code, a table of results, mathematical justification and a short discussion of limitations.
+
+## Summary
+
+Subspaces contain zero and are closed under linear combinations. Bases provide unique coordinates. Rank counts independent information, nullity counts invisible directions, and left null vectors encode measurement consistency. Exact rank and numerical rank answer different questions. Biomedical constraints and study design determine whether a mathematically admissible solution is scientifically meaningful.
+
+## Review and integrative exercises
+
+1.  Test whether $x+y=0$ defines a subspace of $\mathbb R^2$.
+
+2.  Test whether $x+y=1$ defines a subspace.
+
+3.  Test whether symmetric $2\times2$ matrices form a subspace; give a basis.
+
+4.  Give a basis for polynomials of degree at most three with zero constant term.
+
+5.  Determine whether $(1,2),(2,4)$ are independent.
+
+6.  Determine whether $(1,2),(2,1)$ span $\mathbb R^2$.
+
+7.  Express $(5,4)$ in the basis $((1,1),(1,-1))$.
+
+8.  Find the null space of $[1\;2\;3]$.
+
+9.  Find rank and nullity of a $4\times6$ matrix with three pivots.
+
+10. Explain why a $3\times5$ matrix cannot have independent columns.
+
+11. Give a left null vector for the assay matrix in Section 3.6.
+
+12. Determine whether $(2,3,6)$ is an attainable assay reading.
+
+13. Find all nonnegative assay concentrations for reading $(2,3,5)$.
+
+14. Determine whether $c_1-c_2$ is identifiable in that assay.
+
+15. Find the rank of a row-column measurement matrix for a $3\times5$ image.
+
+16. Find its nullity.
+
+17. Give a nonzero $3\times3$ image with zero row and column sums.
+
+18. Explain why an intercept plus three exhaustive group indicators is dependent.
+
+19. Construct a reference-group design for three groups.
+
+20. Find the adjacent changes for readings $(7,9,8)$.
+
+21. Give a basis for the null space of the adjacent-change map.
+
+22. For the flux model, find all nonnegative fluxes producing $(-8,0,8)$.
+
+23. Explain why a repeated calibration time does not increase exact rank.
+
+24. Find the quadratic passing through $(0,1),(1,3),(2,9)$.
+
+25. With $\epsilon=0.002$ and measurement perturbation $0.001$, calculate the second coefficient error in the near-dependent model.
+
+26. Explain why numerical rank depends on scaling.
+
+## Integrated modeling projects
+
+### Project A: Redundant laboratory measurements {#project-a-redundant-laboratory-measurements .unnumbered}
+
+Use the three-signature assay. Construct a table of feasible concentration triples for $t=0,0.25,\ldots,3$. Plot each concentration against $t$. Derive the null basis and left null basis, test a contradictory reading, and propose two additional detector rows: one redundant and one informative. Verify their ranks computationally. Discuss the distinction between nonnegativity and identifiability. Submit derivations, code, plots and a one-page interpretation.
+
+### Project B: Rank-deficient biomedical study design {#project-b-rank-deficient-biomedical-study-design .unnumbered}
+
+Construct a synthetic dataset with three groups, four observations per group and group means 5, 7 and 9. Include an intercept and all three group indicators. Derive the exact null relation, compare reference-group parameterizations, and verify that fitted values are unchanged. Explain why individual redundant coefficients are not uniquely defined. Do not interpret the synthetic group differences as causal or clinically meaningful.
+
+### Project C: Imaging measurement design {#project-c-imaging-measurement-design .unnumbered}
+
+Construct the row-column measurement matrix for a $4\times4$ image. Derive its rank and nullity, construct three independent zero-sum perturbations and verify them computationally. Add a diagonal measurement and calculate the new rank. Propose additional pixel or aggregate measurements until full column rank is achieved. Discuss the tradeoff between collecting more data and collecting independent information.
+
+## Integrative investigation: Identifiability of a composite biomarker
+
+A synthetic assay reports $a+b$ and $b+c$. Its matrix is $A=\begin{pmatrix}1&1&0\\0&1&1\end{pmatrix}$.
+
+**Worked example.** The two rows are independent, so rank is 2. Solving $Ax=0$ gives the kernel spanned by $(-1,1,-1)^T$. The contrast $a-c$ is identifiable because it is the difference of the readings.
+
+##### Guided practice.
+
+Are $a+b+c$ and $a+2b+c$ identifiable?
+
+##### Solution.
+
+The first is not: its coefficient vector has nonzero dot product with the kernel vector. The second is the sum of the readings and is identifiable.
+
+##### Interpretation and verification.
+
+Explain which assumptions make the calculation valid, identify the units of the inputs and outputs, and reproduce the calculation in R and Python. Compare the analytical result with the numerical result using a tolerance rather than exact floating-point equality. These synthetic measurements are not clinical evidence.
+
+## Extended biomedical laboratory: Redundant biomarker panel
+
+Three measurement channels depend on two latent components. The third channel is the sum of the first two. All numbers are synthetic. Write the observation model as $$A=\begin{pmatrix}1&0\\0&1\\1&1\end{pmatrix},\qquad y=\begin{pmatrix}3\\4\\8\end{pmatrix},\qquad y=Ax+e.$$
+
+### Mathematical formulation
+
+The least-squares objective is $F(x)=\|y-Ax\|_2^2$. Expanding the square gives $F(x)=y^Ty-2x^TA^Ty+x^TA^TAx$. Its gradient is $2A^T(Ax-y)$. The columns here are independent, so $A^TA$ is positive definite: for every nonzero $v$, $v^TA^TAv=\|Av\|^2>0$. Consequently the stationary point is the unique global minimizer. In practice, solve with QR or SVD rather than explicitly inverting the Gram matrix.
+
+**Worked example.** The Gram matrix and right-hand side are $$A^TA=\begin{pmatrix}2.0&1.0\\1.0&2.0\end{pmatrix},\qquad A^Ty=\begin{pmatrix}11.0\\12.0\end{pmatrix}.$$ The coefficient vector is $(3.3333, 4.3333)^T$, and the residual vector is $(-0.33333, -0.33333, 0.33333)^T$ (rounded). The residual sum of squares is 0.333333. Verify $A^Te=0$ using unrounded values. A nonzero residual indicates incompatibility with the exact redundancy assumption.
+
+### Perturbation and interpretation
+
+Suppose the final observation increases by 0.1 while the response matrix stays fixed. The new coefficients are $(3.3667, 4.3667)^T$. The change has norm 0.0471405. The singular values of $A$ are 1.7321, 1; their ratio is 1.73205. Since $\Delta x=A^+\Delta y$, the bound $\|\Delta x\|\leq \|\Delta y\|/\sigma_{\min}$ equals 0.1. This is a worst-case bound, not a confidence interval. A small residual alone does not imply accurate coefficients.
+
+### R laboratory
+
+    A <- matrix(c(1, 0, 0, 1, 1, 1), nrow=3, byrow=TRUE)
+    y <- c(3, 4, 8)
+    x <- qr.solve(A,y)
+    e <- y - A %*% x
+    s <- svd(A)$d
+    yp <- y; yp[length(y)] <- yp[length(y)] + 0.1
+    z <- qr.solve(A,yp)
+    stopifnot(max(abs(crossprod(A,e))) < 1e-8)
+    print(x); print(e); print(s); print(z)
+
+### Python laboratory
+
+    import numpy as np
+    A = np.array([[1, 0], [0, 1], [1, 1]], dtype=float)
+    y = np.array([3, 4, 8], dtype=float)
+    x = np.linalg.lstsq(A, y, rcond=None)[0]
+    e = y - A @ x
+    s = np.linalg.svd(A, compute_uv=False)
+    yp = y.copy(); yp[-1] += 0.1
+    z = np.linalg.lstsq(A, yp, rcond=None)[0]
+    assert np.allclose(A.T @ e, 0)
+    print(x, e, s, z, sep="\n")
+
+##### Guided investigation.
+
+Repeat the calculation with a decrease of 0.1 in the final observation. Predict the coefficient change before running the program. Then double every observation and compare the fitted coefficients and residuals. Explain why the condition number does not change.
+
+##### Solution.
+
+Linearity gives the new coefficients $(3.3, 4.3)^T$. Doubling the observations doubles both coefficients and residuals, and quadruples the residual sum of squares. The condition number depends only on the unchanged response matrix.
+
+##### Extension.
+
+Plot the observed and fitted values, report the units and discuss whether the assumptions of linearity and fixed calibration are plausible. Describe one source of measurement error that the model does not represent. No clinical inference is justified by these synthetic data.
+
+## Interactive investigation: Rank
+
+Change the input and predict the result before checking the output. This is an illustrative mathematical model, not a clinical tool.
+
+```{=html}
+<div class="investigation"><label>Second singular value: <input type="range" min="0" max="2" step="1" value="1" oninput="let v=Number(this.value); this.parentElement.nextElementSibling.textContent=v; this.parentElement.parentElement.querySelector('output').textContent=(v===0?1:2).toFixed(4)"></label> <span>1</span><p>Rank of diag(2,v): <output></output></p><script>document.currentScript.parentElement.querySelector("input").dispatchEvent(new Event("input"));</script></div>
+```
+
+## Companion programs
+
+- [advanced.R](chapter03/code/advanced.R)
+- [advanced.py](chapter03/code/advanced.py)
+- [chapter03.R](chapter03/code/chapter03.R)
+- [chapter03.py](chapter03/code/chapter03.py)
+- [extended.R](chapter03/code/extended.R)
+- [extended.py](chapter03/code/extended.py)
+- [fifth.R](chapter03/code/fifth.R)
+- [fifth.py](chapter03/code/fifth.py)
+- [fourth.R](chapter03/code/fourth.R)
+- [fourth.py](chapter03/code/fourth.py)
+- [further.R](chapter03/code/further.R)
+- [further.py](chapter03/code/further.py)
+- [qa2_extended.R](chapter03/code/qa2_extended.R)
+- [qa2_extended.py](chapter03/code/qa2_extended.py)

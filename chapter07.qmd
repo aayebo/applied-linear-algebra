@@ -1,0 +1,1174 @@
+# Matrix Decompositions and Computational Linear Algebra
+
+## Motivation: reconstructing what cannot be measured directly
+
+A laboratory scanner records combinations of signals rather than individual tissue intensities. The mathematical model is $b=Ax+e$, where $x$ contains unknown intensities, $A$ describes the measurement process, and $e$ represents noise. Even if a solution exists, small measurement errors may cause large reconstruction errors. Matrix decompositions expose the structure of this problem and provide practical algorithms. All biomedical examples in this chapter are synthetic and are not validated clinical tools.
+
+### Learning objectives {#learning-objectives .unnumbered}
+
+By the end of this chapter, students should be able to factor matrices using LU, Cholesky, QR and SVD; explain pivoting; solve systems without forming explicit inverses; compute pseudoinverses and low-rank approximations; assess conditioning; and select regularization and iterative algorithms for biomedical problems.
+
+## LU factorization and elimination
+
+Gaussian elimination can be recorded as a product of elementary matrices. If no row exchanges are necessary, the multipliers used to eliminate entries below the diagonal form a unit lower triangular matrix $L$, while the resulting upper triangular matrix is $U$. Then $A=LU$.
+
+**Worked example --- Laboratory calibration.** Let $A=\begin{pmatrix}2&1&0\\4&3&1\\2&2&3\end{pmatrix}$ and $b=(4,13,15)^T$. Eliminate using multipliers $2,1,1$ to obtain $$L=\begin{pmatrix}1&0&0\\2&1&0\\1&1&1\end{pmatrix},\quad U=\begin{pmatrix}2&1&0\\0&1&1\\0&0&2\end{pmatrix}.$$ Forward substitution in $Ly=b$ gives $y=(4,5,6)^T$. Back substitution in $Ux=y$ gives $x=(1,2,3)^T$. Verify by multiplying $Ax$.
+
+**Theorem.** If all leading principal minors of a square matrix are nonzero, it admits a unique LU factorization with unit diagonal in $L$.
+
+**Proof.** The first pivot is nonzero. Partition $A=\begin{pmatrix}a&r^T\\c&B\end{pmatrix}$. Eliminating the first column leaves the Schur complement $S=B-cr^T/a$. Each leading principal minor of $S$ is the corresponding next leading principal minor of $A$ divided by $a$, by block elimination. Induction gives the factorization. For uniqueness, $L_2^{-1}L_1=U_2U_1^{-1}$ is both unit lower triangular and upper triangular, hence the identity.
+
+For multiple right-hand sides, factor once and solve triangular systems repeatedly. Dense factorization requires order $n^3$ operations, whereas each triangular solve requires order $n^2$ operations.
+
+## Pivoting and floating-point arithmetic
+
+A nonzero pivot can still be too small for reliable arithmetic. Partial pivoting selects the largest absolute entry in the current column among the remaining rows. The resulting factorization satisfies $PA=LU$, with $P$ a permutation matrix. Solve $Ly=Pb$ and then $Ux=y$.
+
+**Worked example.** For $A=\begin{pmatrix}0&2\\1&3\end{pmatrix}$, exchange the rows. Then $PA=\begin{pmatrix}1&3\\0&2\end{pmatrix}$ and $L=I$. If $b=(4,7)^T$, the solution is $(1,2)^T$.
+
+##### Guided practice 1.
+
+Factor $\begin{pmatrix}1&2\\4&5\end{pmatrix}$ with partial pivoting and solve for $b=(3,9)^T$.
+
+## Cholesky factorization
+
+**Theorem.** Every real symmetric positive definite matrix has a unique factorization $A=LL^T$ with $L$ lower triangular and positive diagonal.
+
+**Proof.** Write $A=\begin{pmatrix}a&r^T\\r&B\end{pmatrix}$. Positive definiteness gives $a>0$. For nonzero $z$, evaluate the quadratic form at $(-r^Tz/a,z)^T$ to show $B-rr^T/a$ is positive definite. Factor this Schur complement by induction, taking the first column of $L$ to be $(\sqrt a,r/\sqrt a)^T$. Positive diagonal fixes the signs and the recursion uniquely.
+
+**Worked example --- Correlated assay errors.** Let $C=\begin{pmatrix}4&2\\2&5\end{pmatrix}$. Then $L=\begin{pmatrix}2&0\\1&2\end{pmatrix}$. If $z$ has mean zero and covariance $I$, then $e=Lz$ has covariance $LL^T=C$. In particular the correlation is $2/\sqrt{20}$. Whitening uses the triangular solve $Lw=e$; the resulting covariance is $I$.
+
+##### Guided practice 2.
+
+Factor $\begin{pmatrix}9&3\\3&5\end{pmatrix}$ and compute the whitened vector for $e=(3,5)^T$.
+
+## QR factorization and regression
+
+For a full column rank $m\times n$ matrix with $m\ge n$, Gram--Schmidt produces $A=QR$, where $Q^TQ=I_n$ and $R$ is upper triangular. Householder reflections are preferred in many numerical implementations. A reflector $H=I-2vv^T/(v^Tv)$ is symmetric and orthogonal; it maps a selected column to a multiple of a coordinate vector. Successive reflectors triangularize the matrix.
+
+**Theorem.** If $A=QR$ has full column rank, the unique least squares solution is obtained by solving $Rx=Q^Tb$.
+
+**Proof.** Decompose $b=QQ^Tb+(I-QQ^T)b$. Orthogonality gives $\|Ax-b\|^2=\|Rx-Q^Tb\|^2+\|(I-QQ^T)b\|^2$. The second term is independent of $x$ and the first vanishes at the unique triangular solution.
+
+**Worked example --- Biomarker calibration.** At centered input levels $-1,0,1$, measured outputs are $2,4,5$. The design columns are $(1,1,1)^T$ and $(-1,0,1)^T$, already orthogonal. Thus $R=\operatorname{diag}(\sqrt3,\sqrt2)$ and $Q$ contains normalized columns. The fitted intercept is $11/3$ and slope $3/2$. Residuals are $(-1/6,1/3,-1/6)^T$ and SSE is $1/6$.
+
+## Singular value decomposition
+
+**Theorem.** Every real $m\times n$ matrix admits $A=U\Sigma V^T$ with orthogonal $U,V$ and rectangular diagonal $\Sigma$ whose nonnegative entries are ordered $\sigma_1\ge\cdots\ge0$.
+
+**Proof.** Apply the spectral theorem to $A^TA$. Its eigenvalues are nonnegative because $v^TA^TAv=\|Av\|^2$. For each positive eigenvalue $\sigma_i^2$, set $u_i=Av_i/\sigma_i$. These vectors are orthonormal by direct multiplication. Complete them to an orthonormal basis of $\mathbb R^m$. Eigenvectors with zero eigenvalues satisfy $Av_i=0$, giving the stated factorization.
+
+The positive singular values count the rank. The right singular vectors describe input directions, the left singular vectors describe output directions, and the singular values describe amplification. The spectral norm is $\|A\|_2=\sigma_1$.
+
+**Worked example.** For $A=\begin{pmatrix}3&0\\0&1\\0&0\end{pmatrix}$, take $U=I_3,V=I_2$. The unit circle maps to an ellipse in the first two output coordinates with semiaxes 3 and 1.
+
+::: center
+![image](chapter07/figures/ellipse.png){width="72%"}
+:::
+
+##### Guided practice 3.
+
+Find singular values and right singular vectors of $\begin{pmatrix}1&1\\1&1\end{pmatrix}$.
+
+## Pseudoinverse and inverse problems
+
+For rank $r$, define $A^+=\sum_{i=1}^r \sigma_i^{-1}v_i u_i^T$. This satisfies the four Moore--Penrose identities: $AA^+A=A$, $A^+AA^+=A^+$, $(AA^+)^T=AA^+$ and $(A^+A)^T=A^+A$. They follow by multiplying the orthonormal singular vectors. The vector $A^+b$ minimizes the residual norm and, among all residual minimizers, has smallest Euclidean norm: in singular coordinates each positive mode is determined by $u_i^Tb/\sigma_i$, while null-space coordinates can be set to zero without changing the residual.
+
+**Worked example --- Overlapping sensor channels.** For $A=\begin{pmatrix}1&1\\2&2\end{pmatrix}$ and $b=(3,6)^T$, all exact solutions satisfy $x_1+x_2=3$. The minimum-norm solution is $(1.5,1.5)^T$. The two components cannot be separately identified from these measurements.
+
+## Low-rank approximation and imaging
+
+Let $A_k=\sum_{i=1}^k\sigma_i u_iv_i^T$. The Eckart--Young--Mirsky theorem states that $A_k$ minimizes the Frobenius and spectral norm errors among matrices of rank at most $k$. The errors are $\sqrt{\sum_{i>k}\sigma_i^2}$ and $\sigma_{k+1}$, respectively. For the spectral norm lower bound, any rank-$k$ competitor $B$ has a nonzero null vector in the span of the first $k+1$ right singular vectors. Normalize it to unit length; then $\|(A-B)v\|=\|Av\|\ge\sigma_{k+1}$. Truncation attains the bound. The Frobenius result follows by projecting onto the row space of $B$: the squared retained energy is at most the sum of the largest $k$ squared singular values (expand the projection in the right singular basis, whose diagonal weights lie in $[0,1]$ and sum to at most $k$).
+
+::: center
+![image](chapter07/figures/compression.png){width="\\linewidth"}
+:::
+
+The figure uses a synthetic phantom rather than a patient scan. A rank-$k$ representation stores approximately $k(m+n+1)$ scalars instead of $mn$. Compression can erase small structures; numerical error alone cannot establish clinical adequacy.
+
+## Conditioning and regularization
+
+For nonsingular $A$, $\kappa_2(A)=\sigma_1/\sigma_n$. If only $b$ changes, $\|\delta x\|/\|x\|\le\kappa_2(A)\|\delta b\|/\|b\|$. This follows from $\delta x=A^{-1}\delta b$ and $\|b\|\le\|A\|\|x\|$. Conditioning describes the problem, not the quality of a particular algorithm. Forming normal equations squares the condition number for full column rank matrices.
+
+**Worked example --- Weakly measured component.** Let $A=\operatorname{diag}(1,.01)$ and $b=(2,.03)^T$. The exact solution is $(2,3)^T$. Changing the second observation by .01 changes the second component by 1. The condition number is 100.
+
+Tikhonov regularization minimizes $\|Ax-b\|^2+\lambda\|x\|^2$ for $\lambda>0$. Differentiation gives $(A^TA+\lambda I)x=A^Tb$. In singular coordinates, $$x_\lambda=\sum_i\frac{\sigma_i}{\sigma_i^2+\lambda}(u_i^Tb)v_i.$$ Small singular modes are suppressed, trading bias for stability. An augmented QR solve with matrix $[A^T,\sqrt\lambda I]^T$ avoids explicitly forming normal equations.
+
+::: center
+![image](chapter07/figures/filter.png){width="75%"}
+:::
+
+##### Guided practice 4.
+
+For $A=\operatorname{diag}(1,.1)$, $b=(2,.3)^T$, compute the unregularized and regularized solutions with $\lambda=.01$.
+
+## Sparse matrices and iterative methods
+
+A sparse matrix stores only nonzero entries and their indices. A chain of $n$ connected compartments has a tridiagonal graph Laplacian with at most $3n-2$ nonzeros. Sparse factorization may introduce additional nonzeros, called fill-in. Iterative methods can avoid explicit factorization. For symmetric positive definite $A$, conjugate gradients minimizes the quadratic $\tfrac12 x^TAx-b^Tx$ over successive Krylov spaces $x_0+\operatorname{span}(r_0,Ar_0,\ldots,A^{k-1}r_0)$. Monitor the relative residual and iteration count; a small residual need not imply a small forward error when conditioning is poor.
+
+**Worked example.** For $A=\begin{pmatrix}2&-1\\-1&2\end{pmatrix}$, $b=(1,0)^T$, start with $x_0=0$. The first conjugate-gradient step has $r_0=p_0=b$ and step size $r_0^Tr_0/(p_0^TAp_0)=1/2$. Hence $x_1=(1/2,0)^T$, $r_1=(0,1/2)^T$. The exact solution is $(2/3,1/3)^T$.
+
+## Computational laboratory: R
+
+Run the following script. Compare reconstruction residuals, factorization errors and the effect of regularization. Explain why the two languages may return singular vectors with opposite signs.
+
+    A <- matrix(c(2,1,0,4,3,1,2,2,3),3,byrow=TRUE)
+    b <- c(4,13,15)
+    print(solve(A,b))
+    C <- matrix(c(4,2,2,5),2)
+    L <- t(chol(C))
+    stopifnot(isTRUE(all.equal(L %*% t(L),C)))
+    X <- cbind(1,c(-1,0,1)); y <- c(2,4,5)
+    print(qr.coef(qr(X),y))
+    A <- diag(c(1,.1)); b <- c(2,.3)
+    s <- svd(A); lambda <- .01
+    x <- s$v %*% (s$d/(s$d^2+lambda)*crossprod(s$u,b))
+    print(x)
+    # Sparse direct solve (requires Matrix package)
+    if (requireNamespace('Matrix',quietly=TRUE)) {
+     n <- 100
+     D <- Matrix::bandSparse(n,k=c(-1,0,1),
+       diagonals=list(rep(-1,n-1),rep(3,n),rep(-1,n-1)))
+     x <- solve(D,rep(1,n))
+     print(sqrt(sum((D %*% x-1)^2)))
+    }
+
+## Computational laboratory: Python
+
+    import numpy as np
+    from scipy.linalg import lu, cholesky, solve_triangular
+    from scipy.sparse import diags
+    from scipy.sparse.linalg import cg
+    A = np.array([[2.,1,0],[4,3,1],[2,2,3]])
+    b = np.array([4.,13,15])
+    P,L,U = lu(A) # SciPy convention: A = P L U
+    x = solve_triangular(U, solve_triangular(L,P.T@b,lower=True))
+    assert np.allclose(A@x,b)
+    print('LU solution:',x)
+    C = np.array([[4.,2],[2,5]])
+    L = cholesky(C,lower=True)
+    assert np.allclose(L@L.T,C)
+    X = np.column_stack((np.ones(3),[-1,0,1]))
+    y = np.array([2.,4,5])
+    Q,R = np.linalg.qr(X)
+    print('QR coefficients:',np.linalg.solve(R,Q.T@y))
+    A = np.diag([1.,.1]); b = np.array([2.,.3])
+    U,s,Vt = np.linalg.svd(A,full_matrices=False)
+    lam = .01
+    x = Vt.T @ ((s/(s*s+lam))*(U.T@b))
+    assert np.allclose(x,[2/1.01,1.5])
+    print('Ridge:',x)
+    n=100
+    D=diags([-np.ones(n-1),3*np.ones(n),-np.ones(n-1)],[-1,0,1])
+    b=np.ones(n)
+    x,info=cg(D,b,rtol=1e-10)
+    assert info==0 and np.linalg.norm(D@x-b)<1e-8
+
+## Block elimination and Schur complements
+
+Partition a system into directly measured and latent components: $$\begin{pmatrix}B&E\\F&D\end{pmatrix}\begin{pmatrix}x\\y\end{pmatrix}=\begin{pmatrix}b\\d\end{pmatrix}.$$ Assume $B$ is nonsingular. Solving the first block equation gives $x=B^{-1}(b-Ey)$. Substitution yields $Sy=d-FB^{-1}b$, where $S=D-FB^{-1}E$. In software, each expression involving $B^{-1}$ should be implemented by a solve. The reduced system can be substantially smaller than the original one.
+
+**Theorem --- Block LU.** Under the preceding assumption, $$A=\begin{pmatrix}I&0\\FB^{-1}&I\end{pmatrix}\begin{pmatrix}B&E\\0&S\end{pmatrix}.$$ Consequently $\det A=\det B\det S$.
+
+**Proof.** Multiply the factors: the lower right block is $FB^{-1}E+S=D$. Both factors are block triangular, so their determinants are products of diagonal block determinants.
+
+**Worked example --- Coupled laboratory channels.** Suppose $B=\operatorname{diag}(2,4)$, $E=(1,2)^T$, $F=E^T$, $D=5$, $b=(3,6)^T$, and $d=8$. Solving $Bz=E$ gives $z=(1/2,1/2)^T$. Thus $S=5-3/2=7/2$. Solving $Bw=b$ gives $w=(3/2,3/2)^T$. The reduced right side is $8-9/2=7/2$, so $y=1$ and $x=w-zy=(1,1)^T$. This separates the latent channel from the two calibrated channels without forming a full inverse.
+
+**Theorem.** For symmetric $A$ and positive definite $B$, $A$ is positive definite exactly when $S=D-E^TB^{-1}E$ is positive definite.
+
+**Proof.** Completing the square gives $$\begin{pmatrix}x\\y\end{pmatrix}^TA\begin{pmatrix}x\\y\end{pmatrix}=(x+B^{-1}Ey)^TB(x+B^{-1}Ey)+y^TSy.$$ If $S$ is positive definite, the expression is positive for every nonzero pair. Conversely choose $x=-B^{-1}Ey$ for any nonzero $y$.
+
+##### Guided practice 5.
+
+Repeat the laboratory example with $d=15$. Compute $S$, $y$, and $x$.
+
+### Pivoting in a larger system
+
+For a four-channel measurement system consider $$A=\begin{pmatrix}0&2&1&0\\2&4&0&0\\1&2&3&1\\0&0&1&2\end{pmatrix}.$$ The first pivot is zero, so interchange rows one and two. The multiplier for row three is $1/2$. The resulting third row is $(0,0,3,1)$; eliminating the fourth row uses multiplier $1/3$. The second pivot is 2, and the last is $5/3$. Thus $$L=\begin{pmatrix}1&0&0&0\\0&1&0&0\\1/2&0&1&0\\0&0&1/3&1\end{pmatrix},\quad U=\begin{pmatrix}2&4&0&0\\0&2&1&0\\0&0&3&1\\0&0&0&5/3\end{pmatrix}.$$ The determinant is $-20$ because the permutation has one interchange. If a later pivot requires swapping rows, previously stored multipliers in those rows must also be exchanged. Partial pivoting bounds the magnitude of each elimination multiplier by one, but does not guarantee small growth in every matrix.
+
+## Covariance factorization and conditional measurements
+
+A multivariate Gaussian vector can be simulated by $z=\mu+Lw$, with independent standard normal components in $w$. The covariance is $LL^T$. For a block covariance matrix, the Schur complement describes residual covariance after linear prediction from the first block. Under joint normality it is also the conditional covariance.
+
+**Worked example --- Three correlated assays.** Let $$C=\begin{pmatrix}4&2&0\\2&5&2\\0&2&2\end{pmatrix},\quad L=\begin{pmatrix}2&0&0\\1&2&0\\0&1&1\end{pmatrix}.$$ Multiplying verifies $LL^T=C$. Given the first two centered assays $z_1=2,z_2=3$, the conditional mean of the third is $(0,2)B^{-1}(2,3)^T=1$, and its conditional variance is $2-(0,2)B^{-1}(0,2)^T=1$. In latent coordinates the first two innovations are both 1; the third assay is the second innovation plus an independent standard normal variable.
+
+::: center
+![image](chapter07/figures/assays.png){width="76%"}
+
+Figure: Simulated correlated assay errors before and after whitening.
+:::
+
+Whitening is not the same as marginal standardization. Dividing each assay by its standard deviation leaves correlations intact. Solving $Lw=z-\mu$ removes covariance under the assumed model; estimated covariance introduces uncertainty, and zero eigenvalues require a reduced-rank approach.
+
+##### Guided practice 6.
+
+For the preceding factor, whiten $z=(4,4,2)^T$ assuming zero mean.
+
+## Orthogonal transformations for reliable QR
+
+### Householder construction
+
+For nonzero $x$, set $\alpha=-\operatorname{sign}(x_1)\|x\|$ (choose sign 1 at zero), $v=x-\alpha e_1$. Then $v^Tx=\|x\|^2-\alpha x_1$ and $v^Tv=2(\|x\|^2-\alpha x_1)$. Consequently $Hx=x-v=\alpha e_1$. Choosing the opposite sign avoids cancellation in the first component of $v$. In an implementation apply the reflector as a rank-one update, not as a dense matrix multiplication.
+
+**Worked example.** For $x=(3,4,0)^T$, take $v=(8,4,0)^T$. The reflector is $$H=\begin{pmatrix}-.6&-.8&0\\-.8&.6&0\\0&0&1\end{pmatrix}.$$ It maps $x$ to $(-5,0,0)^T$. Applied to a second column $(0,5,2)^T$, it gives $(-4,3,2)^T$. A second reflector acting only on the last two rows reduces this to $(-4,-\sqrt{13},0)^T$. The resulting thin triangular factor has diagonal $-5,-\sqrt{13}$.
+
+### Givens rotations and incremental observations
+
+A rotation with block $\begin{pmatrix}c&s\\-s&c\end{pmatrix}$, where $c=a/r,s=b/r,r=\sqrt{a^2+b^2}$, maps $(a,b)^T$ to $(r,0)^T$. Givens rotations affect only two rows, making them useful when adding a single observation to a previously factored design. Apply the same rotations to the response vector. For numerical reliability compute $r$ using a scaled hypotenuse routine.
+
+**Worked example --- Updating a calibration fit.** Suppose the existing triangular system has $R=\operatorname{diag}(2,1)$ and transformed response $(4,1)^T$. A new row $(0,2)$ has response 4. Rotating the second and third rows with $c=1/\sqrt5,s=2/\sqrt5$ gives a new diagonal entry $\sqrt5$ and transformed response $9/\sqrt5$. The updated estimates are $(2,9/5)^T$. The new residual contribution is $(2/\sqrt5)^2=4/5$.
+
+### Column pivoting and numerical rank
+
+Column-pivoted QR satisfies $A\Pi=QR$. At each step choose a remaining column with largest residual norm after projection onto the already selected columns. This exposes nearly redundant measurements. A small diagonal of $R$ is a diagnostic, not an exact singular value. Rank decisions depend on scale, noise and tolerance; ordinary column pivoting does not guarantee a strong rank-revealing factorization in every case.
+
+##### Guided practice 7.
+
+Rotate $(5,12)^T$ onto the first axis and apply the same rotation to $(12,-5)^T$.
+
+## Singular directions and denoising
+
+**Worked example --- Two overlapping detector responses.** For $A=\begin{pmatrix}2&1\\1&2\\0&0\end{pmatrix}$, $A^TA=\begin{pmatrix}5&4\\4&5\end{pmatrix}$. Its eigenvalues are 9 and 1, so singular values are 3 and 1. Right singular vectors are $v_1=(1,1)^T/\sqrt2$, $v_2=(1,-1)^T/\sqrt2$. The left vectors are $(1,1,0)^T/\sqrt2$ and $(1,-1,0)^T/\sqrt2$. The common signal is amplified threefold while the contrast is not amplified. A third output direction is orthogonal to the measurement range.
+
+For a noisy data matrix $Y=S+E$, truncation to rank $k$ estimates a low-rank signal $S$. Hard thresholding retains singular values exceeding a threshold $\tau$; soft thresholding replaces each $\sigma$ by $(\sigma-\tau)_+=\max(0,\sigma-\tau)$. Soft thresholding introduces shrinkage even in strong modes. Threshold selection should use independent validation, a noise model, or replicated measurements rather than visual appearance alone.
+
+**Worked example.** If singular values are 12, 5, 1 and .2, hard thresholding at 2 retains 12 and 5, whereas soft thresholding retains 10 and 3. The squared distance from the observed matrix is $1.04$ for hard thresholding and $9.04$ for soft thresholding. Neither quantity alone measures error relative to the unknown signal.
+
+::: center
+![image](chapter07/figures/denoise.png){width="94%"}
+
+Figure: Low-rank reconstruction of synthetic longitudinal signals.
+:::
+
+### Local contrast versus global error
+
+A small inclusion occupying only four pixels can contribute little to the Frobenius norm of a large image. If its intensity differs by 2 from its surroundings, erasing it changes the Frobenius norm by only 4. For a background with norm 100, the relative error is about four percent. Report both global error and a local contrast measure, such as the difference between the mean intensity inside a prespecified region and a nearby background region. The region must be defined independently of the reconstruction being evaluated. This is an educational phantom experiment, not a diagnostic validation study.
+
+## Computational extension: R
+
+The following laboratory compares covariance whitening, block solves, and singular-value denoising. The random samples are synthetic. Compare empirical covariance with the theoretical identity and report reconstruction errors relative to the known simulated signal.
+
+    set.seed(72)
+    B <- diag(c(2,4)); E <- c(1,2)
+    w <- solve(B,c(3,6)); z <- solve(B,E)
+    y <- (8-sum(E*w))/(5-sum(E*z))
+    stopifnot(isTRUE(all.equal(c(w-z*y,y),rep(1,3))))
+    L <- rbind(c(2,0,0),c(1,2,0),c(0,1,1))
+    W <- matrix(rnorm(6000),3); Z <- L %*% W
+    print(cov(t(forwardsolve(L,Z))))
+    t <- seq(0,2*pi,length.out=60)
+    S <- matrix(rnorm(80),40) %*% rbind(sin(t),cos(2*t))
+    Y <- S + matrix(rnorm(length(S),sd=.5),nrow(S))
+    a <- svd(Y)
+    for(k in c(1,2,5,10)) {
+      X <- a$u[,1:k,drop=FALSE] %*% diag(a$d[1:k],k,k) %*%
+        t(a$v[,1:k,drop=FALSE])
+      print(c(k,norm(X-S,'F')/norm(S,'F')))
+    }
+
+## Computational extension: Python
+
+    import numpy as np
+    from scipy.linalg import solve_triangular
+    rng = np.random.default_rng(72)
+    B = np.diag([2., 4.]); E = np.array([1., 2.])
+    w = np.linalg.solve(B, [3., 6.])
+    z = np.linalg.solve(B, E)
+    y = (8-E@w)/(5-E@z)
+    assert np.allclose(np.r_[w-z*y,y], 1)
+    L = np.array([[2.,0,0],[1,2,0],[0,1,1]])
+    W = rng.normal(size=(3,2000)); Z = L@W
+    print('Whitened covariance:', np.cov(solve_triangular(L,Z,lower=True)))
+    t = np.linspace(0, 2*np.pi,60)
+    S = rng.normal(size=(40,2))@np.vstack([np.sin(t),np.cos(2*t)])
+    Y = S + .5*rng.normal(size=S.shape)
+    U,s,Vt = np.linalg.svd(Y,full_matrices=False)
+    for k in [1,2,5,10]:
+        X = (U[:,:k]*s[:k])@Vt[:k]
+        print(k,np.linalg.norm(X-S)/np.linalg.norm(S))
+
+## Additional review exercises
+
+1.  Derive the block elimination formula for $y$.
+
+2.  In the block example compute $\det A$.
+
+3.  Prove that a positive definite matrix has positive definite principal submatrices.
+
+4.  Verify the four-channel pivoted factorization by multiplication.
+
+5.  Explain why row exchanges affect the determinant sign.
+
+6.  Compute $LL^T$ for $L=\begin{pmatrix}2&0\\3&1\end{pmatrix}$.
+
+7.  For that factor, whiten $(4,7)^T$.
+
+8.  Prove that a Householder reflector has eigenvalue $-1$ in direction $v$ and eigenvalue 1 on its orthogonal complement.
+
+9.  Construct a Givens rotation for $(8,15)^T$.
+
+10. Explain why a column permutation changes the order of regression coefficients.
+
+11. Compute singular values of $\begin{pmatrix}4&2\\2&4\end{pmatrix}$.
+
+12. For singular values 9, 4, 1, compute hard and soft thresholded spectra at threshold 2.
+
+13. Compute the Frobenius distance between the original spectrum and each thresholded spectrum.
+
+14. Explain why a rank selected using the true signal in simulation may not be available in practice.
+
+15. Design a local contrast metric for a synthetic image containing a small inclusion.
+
+### Project 4: Correlated assays and low-rank longitudinal signals {#project-4-correlated-assays-and-low-rank-longitudinal-signals .unnumbered}
+
+Generate 200 synthetic three-assay observations with the covariance in the worked example. Compare marginal standardization and whitening. Next generate a rank-two matrix of 40 subjects and 60 time points from two smooth temporal patterns and independent subject coefficients. Add Gaussian noise at three levels; compare hard truncation and soft thresholding using at least five candidate ranks or thresholds. Report relative reconstruction error, preservation of a prespecified short-duration feature, and sensitivity to noise. Use independent simulation replicates to select and evaluate the method. Submit both R and Python implementations, mathematical derivations, figures, and limitations. Do not interpret simulated performance as evidence of clinical validity.
+
+## Floating-point arithmetic and error analysis
+
+Computers store a finite subset of the real numbers. In binary floating-point arithmetic, a normal number has a sign, a significand and an exponent. For rounding to nearest, the standard model is $\operatorname{fl}(a\circ b)=(a\circ b)(1+\delta)$ with $|\delta|\le u$, provided the exact result is in the normal range and no overflow occurs. In IEEE binary64, $u=2^{-53}$; the spacing immediately above one is $2^{-52}$. Subnormal values require a different absolute error analysis.
+
+**Worked example --- Cancellation in a laboratory correction.** Suppose a baseline is $10^8$ units and the increment is $10^{-9}$ units. In binary64 the increment is smaller than half the spacing at the baseline, so storing their sum and subtracting the baseline returns zero. The original increment is not recoverable from the rounded sum. Store centered measurements directly when the instrument permits it.
+
+Cancellation is not itself a rounding operation: subtraction of nearby stored values may be exact, yet reveal earlier errors. For example, evaluating $\sqrt{1+h}-1$ for small positive $h$ is less reliable than evaluating $h/(\sqrt{1+h}+1)$. The two expressions agree algebraically but have different numerical behavior.
+
+::: center
+![image](chapter07/figures/cancellation.png){width="78%"}
+
+Figure: Relative error in two algebraically equivalent formulas.
+:::
+
+### Forward and backward error
+
+Let $Ax=b$ and let $\widehat x$ be a computed solution. The forward error measures $\|\widehat x-x\|/\|x\|$. The residual $r=b-A\widehat x$ measures the equation discrepancy. A normwise relative backward error allowing perturbations to both $A$ and $b$ is $$\eta=\frac{\|r\|_2}{\|A\|_2\|\widehat x\|_2+\|b\|_2}.$$ Indeed, if $(A+E)\widehat x=b+f$, then $r=E\widehat x-f$. The triangle inequality gives a lower bound on the maximum relative perturbation. Equality is attainable by choosing a rank-one $E$ aligned with $r$ and $\widehat x$, and $f$ in the opposite direction, allocating the residual in proportion to the two denominator terms. Zero denominator cases must be handled separately. A backward-stable algorithm produces the exact answer to a nearby problem; this does not guarantee small forward error for an ill-conditioned problem.
+
+**Worked example --- Weak detector channel.** Let $A=\operatorname{diag}(1,10^{-6})$, $b=(1,10^{-6})^T$, and $\widehat x=(1,0)^T$. The residual norm is $10^{-6}$, while the relative forward error is $1/\sqrt2$. The backward error is approximately $5\times10^{-7}$. A residual-only acceptance criterion would conceal a completely missed second component.
+
+##### Guided practice 8.
+
+Repeat the example with second diagonal entry $10^{-4}$ and $\widehat x=(1,2)^T$. Compute the residual and relative forward error.
+
+## Matrix norms and perturbation bounds
+
+The induced norm $\|A\|_p=\max_{x\ne0}\|Ax\|_p/\|x\|_p$ satisfies $\|AB\|_p\le\|A\|_p\|B\|_p$ by applying its definition twice. The induced 1-norm is the largest absolute column sum; the infinity norm is the largest absolute row sum. The Frobenius norm is the square root of the sum of squared entries, and $\|A\|_2\le\|A\|_F\le\sqrt{r}\|A\|_2$ for rank $r$, by the singular value representation.
+
+**Theorem --- Perturbed linear systems.** Let $A$ be nonsingular and $\|A^{-1}E\|<1$ in an induced norm. Then $A+E$ is nonsingular, and for $(A+E)(x+\delta x)=b+f$, $$\frac{\|\delta x\|}{\|x\|}\le\frac{\kappa(A)}{1-\kappa(A)\epsilon_A}(\epsilon_A+\epsilon_b)$$ provided $\kappa(A)\epsilon_A<1$, where $\epsilon_A=\|E\|/\|A\|$ and $\epsilon_b=\|f\|/\|b\|$, with $b\ne0$.
+
+**Proof.** The Neumann series for $(I+A^{-1}E)^{-1}$ converges in norm and has norm at most $1/(1-\|A^{-1}E\|)$. Subtract the original system to obtain $(A+E)\delta x=f-Ex$. Apply the inverse bound and $\|b\|\le\|A\|\|x\|$.
+
+**Worked example --- Calibration uncertainty.** For $A=\operatorname{diag}(2,.02)$, $\kappa_2=100$. Relative coefficient uncertainty .001 and relative observation uncertainty .002 give a worst-case relative solution error bound $100(.003)/(.9)=1/3$. This is a deterministic upper bound, not a confidence interval.
+
+### Scaling and iterative refinement
+
+Changing units can alter a condition number. For $A=\operatorname{diag}(1000,.001)$, choosing $x=Dz$ with $D=\operatorname{diag}(.001,1000)$ makes $AD=I$. This improves the scaled problem but does not remove uncertainty in physical units. Always report the transformation and map results back to the original units. Iterative refinement computes $r_k=b-Ax_k$, solves $Ad_k=r_k$ using an existing factorization, and updates $x_{k+1}=x_k+d_k$. In exact arithmetic one step suffices. In finite precision, more accurate residual evaluation and a sufficiently accurate correction solve can improve the result. Stop when the backward error is small or progress stalls; refinement cannot recover information absent from the input.
+
+**Worked example.** For $A=\begin{pmatrix}3&1\\1&2\end{pmatrix}$, $b=(5,5)^T$ and $x_0=(.9,2.1)^T$, the residual is $(.2,-.1)^T$. Solving gives $d=(.1,-.1)^T$, so $x_1=(1,2)^T$.
+
+##### Guided practice 9.
+
+For the same system start at $(1.2,1.8)^T$. Find the correction.
+
+## Regularization parameter selection
+
+For a noisy measurement $b=Ax_*+e$, the truncated SVD estimate is $x_k=\sum_{i=1}^k(u_i^Tb)v_i/\sigma_i$. If noise has mean zero and covariance $s^2I$, orthogonality yields $$E\|x_k-x_*\|^2=\sum_{i>k}(v_i^Tx_*)^2+s^2\sum_{i\le k}\sigma_i^{-2},$$ where the omitted sum includes null-space directions. The first term is squared bias; the second is variance. The true signal is unknown in practice, so this identity is explanatory rather than a direct tuning rule.
+
+**Worked example.** With $A=\operatorname{diag}(1,.1,.01)$, $x_*=(2,1,1)^T$ and $s=.02$, expected squared errors for ranks 1, 2 and 3 are $2.0004$, $1.0404$ and $4.0404$. Rank two is optimal among these choices for this synthetic truth.
+
+The discrepancy principle selects a residual consistent with a known noise magnitude. The L-curve compares residual norm and penalty norm on logarithmic axes. Generalized cross-validation for ridge uses $H_\lambda=A(A^TA+\lambda I)^{-1}A^T$ and minimizes $$\operatorname{GCV}(\lambda)=\frac{m\|(I-H_\lambda)b\|^2}{(m-\operatorname{tr}H_\lambda)^2}.$$ This approximates prediction error under suitable assumptions, not necessarily reconstruction error. Correlated noise requires a suitable whitening model; validation must respect subject grouping.
+
+## Generalized Tikhonov regularization
+
+A smoothness penalty can encode prior structural knowledge without forcing every signal component toward zero: $$\min_x\|Ax-b\|^2+\lambda\|Dx\|^2.$$
+
+**Theorem.** For $\lambda>0$, the minimizer is unique exactly when $\ker A\cap\ker D=\{0\}$.
+
+**Proof.** The Hessian divided by two is $A^TA+\lambda D^TD$. Its quadratic form is $\|Av\|^2+\lambda\|Dv\|^2$, which vanishes exactly on the intersection. If the intersection contains a nonzero vector, adding it to any minimizer leaves the objective unchanged.
+
+Use the augmented least squares system with coefficient matrix $\begin{pmatrix}A\\\sqrt\lambda D\end{pmatrix}$ and right side $(b^T,0)^T$. First differences penalize adjacent changes; second differences penalize curvature. Neither penalty guarantees preservation of a localized feature.
+
+**Worked example --- Three time points.** Let $A=I_3$, $b=(2,5,2)^T$, $D=\begin{pmatrix}-1&1&0\\0&-1&1\end{pmatrix}$ and $\lambda=1$. The normal equations have diagonal $(2,3,2)$ and adjacent entries $-1$. Symmetry gives $x_1=x_3=a$, $x_2=c$, with $2a-c=2$ and $3c-2a=5$. Hence $a=2.75$, $c=3.5$. The total is preserved, but the peak is attenuated.
+
+##### Guided practice 10.
+
+Repeat with $\lambda=2$. Explain why a constant signal is not penalized.
+
+## Discrete biomedical deblurring
+
+A detector may average nearby spatial locations. For a one-dimensional periodic grid, define $(Ax)_i=.25x_{i-1}+.5x_i+.25x_{i+1}$ with indices interpreted cyclically. This is a circulant convolution matrix. Its Fourier eigenvalues are $.5+.5\cos(2\pi j/n)$, as follows by substituting the complex exponential basis. For even $n$ the alternating mode is invisible. No algorithm can uniquely recover that mode from the data alone.
+
+**Worked example.** On four pixels, the vectors $(2,0,2,0)^T$ and $(1,1,1,1)^T$ produce identical blurred measurements $(1,1,1,1)^T$. Their difference lies in the null space. A smoothness penalty prefers the constant vector, but this is an assumption, not evidence that the original image was constant.
+
+::: center
+![image](chapter07/figures/deblur.png){width="90%"}
+
+Figure: Synthetic spatial signal, blurred noisy measurements, and regularized reconstructions.
+:::
+
+The laboratory uses a nonperiodic-looking synthetic signal on a periodic grid for computational convenience. Real imaging systems may require nonperiodic boundaries, spatially varying blur, Poisson noise, and positivity constraints. Compare global error and local peak contrast separately. No synthetic result establishes clinical performance.
+
+## Computational laboratory: R --- numerical reliability
+
+    h <- 10^seq(-16,-2,length.out=100)
+    ref <- h/(sqrt(1+h)+1)
+    plot(h,pmax(abs(sqrt(1+h)-1-ref)/ref,1e-17),log='xy',type='l')
+    A <- matrix(c(3,1,1,2),2); b <- c(5,5); x <- c(.9,2.1)
+    x <- x+solve(A,b-A%*%x)
+    stopifnot(max(abs(x-c(1,2)))<1e-12)
+    n <- 64; I <- diag(n); t <- 0:(n-1)
+    A <- .5*I+.25*(I[c(n,1:(n-1)),]+I[c(2:n,1),])
+    D <- I[2:n,]-I[1:(n-1),]
+    truth <- exp(-((t-24)/9)^2)+.5*exp(-((t-44)/1.5)^2)
+    set.seed(7); b <- drop(A%*%truth)+rnorm(n,0,.02)
+    stopifnot(max(abs(A%*%((-1)^t)))<1e-12)
+    plot(t,truth,type='l'); points(t,b,pch=20)
+    for (lam in c(.001,.1)) {
+      x <- qr.solve(rbind(A,sqrt(lam)*D),c(b,rep(0,n-1)))
+      lines(t,x,col=ifelse(lam<.01,'orange','darkcyan'))
+      print(sqrt(sum((x-truth)^2)/sum(truth^2)))
+    }
+
+## Computational laboratory: Python --- numerical reliability
+
+    import numpy as np
+    import matplotlib.pyplot as plt
+    from pathlib import Path
+    out = Path(__file__).resolve().parents[1]/'figures'
+    h = np.logspace(-16,-2,100)
+    ref = h/(np.sqrt(1+h)+1)
+    err = abs((np.sqrt(1+h)-1)-ref)/ref
+    plt.figure(figsize=(6,2.7))
+    plt.loglog(h,np.maximum(err,1e-17),color='#176B70')
+    plt.xlabel('Increment h'); plt.ylabel('Relative difference')
+    plt.tight_layout(); plt.savefig(out/'cancellation.pdf'); plt.close()
+    A = np.array([[3.,1],[1,2]])
+    b = np.array([5.,5]); x = np.array([.9,2.1])
+    x += np.linalg.solve(A,b-A@x)
+    assert np.allclose(x,[1,2])
+    n=64; I=np.eye(n)
+    A=.5*I+.25*(np.roll(I,1,axis=0)+np.roll(I,-1,axis=0))
+    D=np.diff(I,axis=0); t=np.arange(n)
+    truth=np.exp(-((t-24)/9)**2)+.5*np.exp(-((t-44)/1.5)**2)
+    b=A@truth+np.random.default_rng(7).normal(0,.02,n)
+    assert np.allclose(A@((-1.)**t),0)
+    plt.figure(figsize=(7,3))
+    plt.plot(t,truth,label='Truth',color='#123447')
+    plt.plot(t,b,'.',label='Measured',color='gray',ms=3)
+    for lam,c in [(.001,'#B67C25'),(.1,'#176B70')]:
+        x=np.linalg.lstsq(np.vstack([A,np.sqrt(lam)*D]),np.r_[b,np.zeros(n-1)],rcond=None)[0]
+        plt.plot(t,x,label=f'lambda={lam}',color=c)
+        print(lam,np.linalg.norm(x-truth)/np.linalg.norm(truth))
+    plt.legend(ncol=2); plt.xlabel('Spatial index'); plt.ylabel('Signal')
+    plt.tight_layout(); plt.savefig(out/'deblur.pdf'); plt.close()
+
+### Additional review exercises {#additional-review-exercises-1 .unnumbered}
+
+1.  Explain the difference between unit roundoff and spacing at one.
+
+2.  Rationalize $\sqrt{1+h}-1$ and explain the numerical benefit.
+
+3.  Compute the induced 1- and infinity norms of $\begin{pmatrix}1&-3\\2&1\end{pmatrix}$.
+
+4.  Prove submultiplicativity of induced norms.
+
+5.  For $A=\operatorname{diag}(1,.001)$, compute $\kappa_2(A)$.
+
+6.  For the preceding matrix, bound relative solution error when only $b$ changes by relative norm $10^{-5}$.
+
+7.  For $\kappa=20$, $\epsilon_A=.01$, $\epsilon_b=.02$, compute the perturbation bound.
+
+8.  Explain why the bound fails when $\kappa\epsilon_A\ge1$.
+
+9.  Derive the residual correction equation for iterative refinement.
+
+10. Compute expected rank-one and rank-two squared errors for singular values 2 and .2, true coordinates 1 and 1, and noise SD .1.
+
+11. Derive the ridge filter factors from the SVD.
+
+12. Find the null space of the first-difference matrix on four points.
+
+13. Prove that the generalized Tikhonov solution preserves the sum when $A=I$ and $D\mathbf1=0$.
+
+14. Verify the four-pixel blur ambiguity by multiplication.
+
+15. Explain why tuning on a known synthetic truth differs from tuning on real patient measurements.
+
+### Project 5: Reconstruction under measurement uncertainty {#project-5-reconstruction-under-measurement-uncertainty .unnumbered}
+
+Generate a 64-point synthetic spatial signal containing a broad peak and a narrow feature. Apply the periodic blur operator, add independent Gaussian noise, and compare pseudoinverse, truncated SVD, ridge and first-difference regularization. Use 30 independent noise replicates, reporting mean and standard deviation of relative reconstruction error and local feature contrast. Select parameters using a known-noise discrepancy rule and compare with oracle tuning only as a simulation benchmark. Repeat with a different boundary assumption and explain the resulting model mismatch. Submit reproducible R and Python scripts, mathematical derivations, figures and a limitations statement.
+
+## Sparse storage and biomedical networks
+
+A dense matrix with $n$ rows and columns stores $n^2$ numbers, even if most entries vanish. Compressed sparse row (CSR) storage uses a value array, a column-index array and a row-pointer array. For $s$ nonzeros the storage is proportional to $2s+n+1$ scalar slots (indices and values may have different byte sizes). Matrix-vector multiplication costs $O(s)$ arithmetic operations. Compressed sparse column storage instead groups entries by column, which is convenient for column-oriented operations.
+
+**Worked example --- Transport along a chain.** A network of four connected chambers has the regularized transport matrix $$A=I+L=\begin{pmatrix}2&-1&0&0\\-1&3&-1&0\\0&-1&3&-1\\0&0&-1&2\end{pmatrix}.$$ Using zero-based indexing, the CSR row pointers are $(0,2,5,8,10)$ and column indices are $(0,1,0,1,2,1,2,3,2,3)$. For $b=(1,0,0,0)^T$, the solution is $(13,5,2,1)^T/21$. Its entries sum to one because $\mathbf1^TA=\mathbf1^T$. This is a synthetic steady-state transport model, not a clinical prediction.
+
+##### Guided practice 11.
+
+Count the nonzeros and CSR scalar slots for a chain of 1000 chambers. Compare with dense storage.
+
+### Fill-in and elimination ordering
+
+Eliminating a variable connects its remaining neighbors in the elimination graph. For a star network with $n-1$ leaves, eliminating the center first creates a dense block among the leaves. Eliminating leaves first preserves the star structure until the last step. Permutations preserve the spectrum of a symmetric matrix under $PAP^T$ but can drastically change factorization cost. Sparse direct solvers use ordering heuristics to reduce fill-in; they do not simply store a dense factor in sparse format.
+
+**Worked example.** In a star with five leaves, eliminating the center introduces ten previously absent off-diagonal pairs. Eliminating a leaf introduces no new pair. The same mathematical solution is obtained after undoing the permutation.
+
+## Stationary iterative methods
+
+Write $A=D+L+U$, where $D$ is diagonal and $L,U$ are strictly lower and upper triangular. Jacobi iteration is $x_{k+1}=D^{-1}(b-(L+U)x_k)$. Gauss--Seidel uses $(D+L)x_{k+1}=b-Ux_k$. Both require nonzero diagonal entries.
+
+**Theorem.** For a stationary iteration $x_{k+1}=Tx_k+c$ with a fixed point $x_*$, convergence to $x_*$ for every starting vector holds exactly when $\rho(T)<1$.
+
+**Proof.** Subtraction gives $e_k=T^ke_0$. If every eigenvalue has modulus less than one, the Jordan form shows that each entry of every Jordan-block power tends to zero, since exponential decay dominates polynomial growth. Conversely, an eigenvector with eigenvalue of modulus at least one gives a nondecaying error (for complex eigenvectors, at least one real or imaginary part fails to decay).
+
+Strict row diagonal dominance guarantees Jacobi convergence because $\|D^{-1}(L+U)\|_\infty<1$.
+
+**Worked example --- Two coupled assays.** For $A=\begin{pmatrix}4&1\\1&3\end{pmatrix}$ and $b=(5,4)^T$, the exact solution is $(1,1)^T$. From zero, Jacobi gives $(5/4,4/3)^T$ and then $(11/12,11/12)^T$. The iteration eigenvalues are $\pm1/\sqrt{12}$. Gauss--Seidel gives $(5/4,11/12)^T$ after one sweep.
+
+##### Guided practice 12.
+
+Compute the second Gauss--Seidel sweep for this system and compare its residual with the first sweep.
+
+## Krylov methods and preconditioning
+
+For symmetric positive definite $A$, conjugate gradients (CG) constructs mutually $A$-orthogonal search directions. Starting with $r_0=b-Ax_0$ and $p_0=r_0$, compute $$\alpha_k=\frac{r_k^Tr_k}{p_k^TAp_k},\quad x_{k+1}=x_k+\alpha_kp_k,\quad r_{k+1}=r_k-\alpha_kAp_k,$$ $$\beta_k=\frac{r_{k+1}^Tr_{k+1}}{r_k^Tr_k},\qquad p_{k+1}=r_{k+1}+\beta_kp_k.$$ Stop before dividing by zero when the residual vanishes. The step length minimizes the quadratic along the current direction. Orthogonality of residuals and conjugacy of directions follow inductively from these recurrences; in exact arithmetic CG terminates in at most $n$ steps.
+
+**Theorem --- CG convergence bound.** With $\kappa=\kappa_2(A)$, the energy norm error satisfies $$\|e_k\|_A\le 2\left(\frac{\sqrt\kappa-1}{\sqrt\kappa+1}\right)^k\|e_0\|_A\quad(k\ge1).$$
+
+**Proof.** The CG minimization property bounds the error by $\max_{\lambda\in[a,b]}|p(\lambda)|\|e_0\|_A$ for any polynomial of degree at most $k$ with $p(0)=1$, where $a,b$ are the extreme eigenvalues. For $a<b$, use the scaled Chebyshev polynomial $T_k((b+a-2\lambda)/(b-a))/T_k((b+a)/(b-a))$. Its numerator is bounded by one on the interval. The identity $T_k(z)=((z+\sqrt{z^2-1})^k+(z-\sqrt{z^2-1})^k)/2$ gives the stated bound. If $a=b$, CG solves in one step.
+
+A symmetric positive definite preconditioner $M$ replaces the system by $M^{-1/2}AM^{-1/2}z=M^{-1/2}b$, with $x=M^{-1/2}z$. In practice one solves systems with $M$ rather than forming its square root. Preconditioned CG uses $z_k=M^{-1}r_k$ and replaces residual inner products in the step and direction formulas by $r_k^Tz_k$. The cost of applying $M^{-1}$ must be balanced against iteration savings.
+
+**Worked example --- Different assay scales.** For $A=\operatorname{diag}(1,100,10000)$, diagonal preconditioning with $M=A$ yields the identity and exact convergence in one step. In a coupled system the diagonal is only an approximation; it may help but does not guarantee rapid convergence.
+
+::: center
+![image](chapter07/figures/pcg.png){width="85%"}
+
+Figure: Relative residual histories for a scaled synthetic transport problem.
+:::
+
+## Nonsymmetric systems and GMRES
+
+For nonsymmetric transport operators, CG is not generally applicable. Arnoldi iteration constructs an orthonormal basis $V_k$ of the Krylov space and an upper Hessenberg matrix satisfying $AV_k=V_{k+1}\overline H_k$. With $v_1=r_0/\|r_0\|$, GMRES minimizes the residual over $x_0+\operatorname{col}(V_k)$ by solving $$\min_y\|\|r_0\|e_1-\overline H_k y\|_2.$$ This follows by substituting $x=x_0+V_ky$ and using orthonormality. Full GMRES stores an increasing number of basis vectors; restarting limits memory but can slow convergence. Residual histories need not predict forward error in ill-conditioned systems.
+
+**Worked example.** For $A=\begin{pmatrix}2&1\\0&1\end{pmatrix}$, $b=(0,1)^T$, $x_0=0$, the first Krylov space is spanned by $b$. The best $x_1=\alpha b$ minimizes $\alpha^2+(1-\alpha)^2$, giving $\alpha=1/2$. The exact solution is $(-1/2,1)^T$, reached in the second step in exact arithmetic.
+
+## Randomized low-rank approximation
+
+For a large patient-by-feature matrix $A$, computing a full SVD may be unnecessary. Choose a random Gaussian test matrix $\Omega$ with $k+p$ columns, where $p$ is an oversampling parameter. Compute $Y=A\Omega$, a thin QR factorization $Y=QR$, and the small matrix $B=Q^TA$. Compute its SVD and lift its left singular vectors by multiplying by $Q$. The result is an approximate rank-$k$ factorization. Power iterations replace $Y$ by $(AA^T)^qA\Omega$ to improve separation of dominant singular directions; reorthogonalize between multiplications to avoid numerical loss of rank.
+
+**Theorem.** For orthonormal $Q$ and any compatible $C$, $\|A-QC\|_F^2=\|(I-QQ^T)A\|_F^2+\|Q^TA-C\|_F^2$.
+
+**Proof.** Decompose the difference into $(I-QQ^T)A+Q(Q^TA-C)$. The two terms are orthogonal in the Frobenius inner product because $(I-QQ^T)Q=0$. Multiplication by $Q$ preserves the Frobenius norm.
+
+Consequently truncating the SVD of $B$ gives the best rank-$k$ approximation whose columns lie in the sampled subspace. Randomized algorithms do not guarantee the exact optimal subspace for every draw. Use reproducible seeds, residual checks, and comparisons across independent draws. A low-rank representation can obscure rare patient subgroups; assess subgroup errors separately.
+
+::: center
+![image](chapter07/figures/randomized.png){width="85%"}
+
+Figure: Singular spectrum of a synthetic patient-by-feature matrix.
+:::
+
+##### Guided practice 13.
+
+If $A=\operatorname{diag}(5,3,1)$ and $Q=(e_1,e_3)$, compute the best rank-one approximation within the sampled subspace and its Frobenius error.
+
+## Computational laboratory: sparse and randomized methods in R
+
+Compare residual histories, approximation errors and storage requirements. The small dense R example illustrates the algorithm; use the Matrix package for genuinely large sparse systems. The Python example uses sparse storage for the transport operator. Random draws in the two languages need not match.
+
+    n <- 100
+    L <- diag(c(1,rep(2,n-2),1))
+    for(i in 1:(n-1)) L[i,i+1] <- L[i+1,i] <- -1
+    D <- diag(exp(seq(0,log(20),length.out=n)))
+    A <- D %*% (diag(n)+L) %*% D
+    b <- c(1,rep(0,n-1))
+    pcg <- function(pre) {
+     x <- rep(0,n); r <- b; z <- r/pre; p <- z
+     hist <- sqrt(sum(r*r))
+     for(k in 1:2000) {
+      Ap <- drop(A%*%p); rz <- sum(r*z)
+      a <- rz/sum(p*Ap); x <- x+a*p; r <- r-a*Ap
+      hist <- c(hist,sqrt(sum(r*r)))
+      if(tail(hist,1)<1e-9) break
+      z <- r/pre; p <- z+sum(r*z)/rz*p
+     }
+     stopifnot(sqrt(sum((x-solve(A,b))^2))<1e-7)
+     hist
+    }
+    print(c(length(pcg(rep(1,n)))-1,length(pcg(diag(A)))-1))
+    set.seed(7)
+    X <- matrix(rnorm(480),120,4)%*%matrix(rnorm(240),4,60)+matrix(rnorm(7200,sd=.2),120,60)
+    Q <- qr.Q(qr(X%*%matrix(rnorm(600),60,10)))
+    Q <- qr.Q(qr(X%*%crossprod(X,Q)))
+    s <- svd(crossprod(Q,X))
+    X4 <- Q%*%s$u[,1:4]%*%diag(s$d[1:4])%*%t(s$v[,1:4])
+    print(norm(X-X4,'F')/norm(X,'F'))
+
+## Computational laboratory: Python
+
+    import numpy as np
+    from scipy.sparse import diags
+    from scipy.sparse.linalg import cg, spsolve
+    n = 100
+    L = diags([-np.ones(n-1), np.r_[1, np.full(n-2,2),1], -np.ones(n-1)], [-1,0,1], format='csr')
+    D = diags(np.geomspace(1,20,n))
+    A = D @ (L + diags(np.ones(n))) @ D
+    b = np.zeros(n); b[0] = 1
+    ref = spsolve(A,b)
+    M = diags(1/A.diagonal())
+    histories = []
+    for pre in (None,M):
+        history = [1.0]
+        x, info = cg(A,b,M=pre,rtol=1e-9, maxiter=2000,
+                     callback=lambda x: history.append(np.linalg.norm(b-A@x)))
+        assert info == 0 and np.linalg.norm(x-ref) < 1e-7
+        histories.append(history)
+    rng = np.random.default_rng(7)
+    X = rng.normal(size=(120,4)) @ rng.normal(size=(4,60)) + .2*rng.normal(size=(120,60))
+    Q,_ = np.linalg.qr(X @ rng.normal(size=(60,10)))
+    Q,_ = np.linalg.qr(X @ (X.T @ Q))
+    U,s,Vt = np.linalg.svd(Q.T@X,full_matrices=False)
+    X4 = (Q@U[:,:4]*s[:4])@Vt[:4]
+    exact = np.linalg.svd(X,compute_uv=False)
+    assert np.linalg.norm(X-X4) >= np.linalg.norm(exact[4:])-1e-8
+    print('Iterations:', [len(h)-1 for h in histories])
+    print('Randomized relative error:',np.linalg.norm(X-X4)/np.linalg.norm(X))
+
+## Additional review exercises
+
+1.  Construct CSR arrays for the three-node chain matrix $I+L$.
+
+2.  Count the new off-diagonal pairs when eliminating the center of a star with 20 leaves.
+
+3.  Prove that $I+L$ is positive definite for an undirected graph with nonnegative weights.
+
+4.  Derive the Jacobi iteration matrix for the two-assay example.
+
+5.  Find the Jacobi spectral radius for $A=\begin{pmatrix}2&1\\1&2\end{pmatrix}$.
+
+6.  Explain why a small residual is not necessarily a small forward error.
+
+7.  Compute the first CG iterate for $A=\operatorname{diag}(1,3)$, $b=(1,1)^T$, $x_0=0$.
+
+8.  Evaluate the CG energy-error bound after five steps when $\kappa=9$.
+
+9.  Show that $M^{-1/2}AM^{-1/2}$ is positive definite for SPD $A,M$.
+
+10. Explain why ordinary CG is inappropriate for a nonsymmetric directed transport matrix.
+
+11. Derive the first GMRES iterate for $A=\operatorname{diag}(2,3)$ and $b=(1,1)^T$ from zero.
+
+12. For $A=\operatorname{diag}(6,2,1)$, find the optimal rank-two Frobenius error.
+
+13. Explain why power iteration magnifies singular-value ratios.
+
+14. State two checks for a randomized low-rank approximation.
+
+15. Explain why reconstruction error should be reported separately for rare patient groups.
+
+### Project 6: Scalable biomedical transport and feature compression {#project-6-scalable-biomedical-transport-and-feature-compression .unnumbered}
+
+Construct a chain of 500 synthetic tissue compartments, with positive heterogeneous measurement scales $D$. Solve $D(I+L)Dx=b$ using sparse direct factorization, CG and diagonally preconditioned CG. Use a localized source and report residuals, relative errors against the direct solution, iteration counts and measured runtimes. Map back to physical coordinates $Dx$ before interpreting conservation. Separately generate a 300-by-100 patient-feature matrix with rank-five signal and independent noise. Compare exact and randomized rank-five SVD across five seeds, two oversampling choices and two power-iteration counts. Insert a small subgroup-specific feature and compare its reconstruction error with the rest of the sample. Submit R and Python scripts, figures, mathematical justification and a limitations discussion. Do not interpret the synthetic results as clinical evidence.
+
+## Lanczos iteration and spectral approximation
+
+Large symmetric matrices often arise from discretized tissue transport or network models. Computing every eigenvector is unnecessary when only a few dominant modes are of interest. Starting with a unit vector $q_1$, set $q_0=0$, $\beta_0=0$ and repeat $$w=Aq_j-\beta_{j-1}q_{j-1},\quad \alpha_j=q_j^Tw,\quad w\leftarrow w-\alpha_jq_j,$$ $$\beta_j=\|w\|_2,\qquad q_{j+1}=w/\beta_j.$$ Stop if $\beta_j=0$. In exact arithmetic the vectors are orthonormal: symmetry implies $q_i^TAq_j=(Aq_i)^Tq_j=0$ for $i<j-1$, using the earlier three-term recurrences. Subtraction removes the remaining two components. Induction establishes the result. Writing $Q_k=[q_1,\ldots,q_k]$ gives $$AQ_k=Q_kT_k+\beta_kq_{k+1}e_k^T,\qquad T_k=Q_k^TAQ_k,$$ where $T_k$ is symmetric tridiagonal. If $T_ky=\theta y$ and $\|y\|=1$, the Ritz vector $v=Q_ky$ has residual norm $\beta_k|e_k^Ty|$. This provides an inexpensive convergence diagnostic. In finite precision, reorthogonalization may be necessary to avoid duplicate approximations.
+
+**Worked example --- Three connected tissue regions.** Take $A=\begin{pmatrix}2&-1&0\\-1&3&-1\\0&-1&2\end{pmatrix}$ and $q_1=e_1$. Then $\alpha_1=2$, $\beta_1=1$, $q_2=-e_2$, $\alpha_2=3$, $\beta_2=1$, $q_3=e_3$. The two-step Ritz values are $(5\pm\sqrt5)/2$, whereas the full spectrum is $1,2,4$. The third step recovers the full spectrum.
+
+##### Guided practice 14.
+
+Repeat the first step with $q_1=e_2$. Find $\alpha_1$, $\beta_1$ and $q_2$.
+
+## Matrix-free least squares and LSQR
+
+A matrix-free operator supplies the actions $v\mapsto Av$ and $u\mapsto A^Tu$ without storing all entries. This is especially useful for imaging, where a forward model may represent millions of possible voxel-to-detector interactions. Verify the adjoint numerically by comparing $u^TAv$ and $(A^Tu)^Tv$ for several test vectors. Golub--Kahan bidiagonalization starts with $u_1=b/\|b\|$, $\alpha_1v_1=A^Tu_1$, where $v_1$ is normalized. Subsequent steps are $$\beta_{j+1}u_{j+1}=Av_j-\alpha_ju_j,\qquad
+\alpha_{j+1}v_{j+1}=A^Tu_{j+1}-\beta_{j+1}v_j.$$ The coefficients are norms; zero coefficients require termination or a breakdown treatment. In exact arithmetic $AV_k=U_{k+1}B_k$ with lower bidiagonal $B_k$ and orthonormal columns in both bases. Thus the least squares problem restricted to $\operatorname{span}(V_k)$ becomes $$\min_y\|B_ky-\|b\|e_1\|_2,\qquad x_k=V_ky.$$ LSQR updates this small problem using orthogonal rotations. Unlike explicitly forming $A^TA$, it requires only operator products. Early stopping can suppress weak singular modes, but a stopping rule should be justified using noise or independent validation.
+
+**Worked example.** For $A=\operatorname{diag}(2,1)$ and $b=(2,1)^T$, the first search direction is proportional to $A^Tb=(4,1)^T$. Minimizing along this direction gives $x_1=(68,17)^T/65$, since $\|A(4,1)^T\|^2=65$. The exact solution is $(1,1)^T$.
+
+## Kronecker structure in medical imaging
+
+For matrices $B$ and $C$, the Kronecker product $B\otimes C$ replaces entry $b_{ij}$ by the block $b_{ij}C$. With column-major vectorization, $$\operatorname{vec}(CXB^T)=(B\otimes C)\operatorname{vec}(X).$$ The identity follows by expanding each output column as a weighted sum of columns of $CX$. Separable blur can therefore be applied with two small matrix multiplications instead of one enormous matrix. Its adjoint is $Y\mapsto C^TYB$.
+
+**Theorem.** The singular values of $B\otimes C$ are all pairwise products of singular values of $B$ and $C$, including zeros as required by dimensions.
+
+**Proof.** Substitute the two SVDs and use $(E\otimes F)(G\otimes H)=EG\otimes FH$, which follows by block multiplication. The Kronecker products of orthogonal factors are orthogonal. The middle factor maps pairs of singular directions with the stated products.
+
+**Worked example.** If both square blur factors have singular values $1,.2$, their two-dimensional operator has singular values $1,.2,.2,.04$. Its condition number is 25 rather than 5. Weak spatial frequencies in both directions are particularly difficult to recover.
+
+##### Guided practice 15.
+
+For $B=\operatorname{diag}(1,.5)$ and $C=\operatorname{diag}(2,.1)$, list the singular values of $B\otimes C$ and its condition number.
+
+::: center
+![image](chapter07/figures/structured.png){width="90%"}
+:::
+
+## Nonnegative matrix factorization
+
+Gene-expression abundance and many spectral intensities are nonnegative. A model $X\approx WH$ with $W,H\ge0$ can describe additive patterns without cancellation. Here $W$ contains feature profiles and $H$ contains sample-specific weights. Minimize $\frac12\|X-WH\|_F^2$ under entrywise nonnegativity. Holding one factor fixed gives a convex nonnegative least squares problem, but the joint problem is nonconvex. The gradients are $(WH-X)H^T$ and $W^T(WH-X)$. A stationary constrained solution satisfies nonnegative gradients at zero entries and zero gradients at positive entries. Alternating exact minimization cannot increase the objective; this does not guarantee a global optimum. Scaling $W$ by a positive diagonal matrix and $H$ by its inverse preserves the product, as does a simultaneous permutation of components.
+
+**Worked example --- Synthetic gene profiles.** Let $W=\begin{pmatrix}2&0\\1&1\\0&3\end{pmatrix}$ and $H=\begin{pmatrix}1&2&0\\0&1&2\end{pmatrix}$. Then $X=\begin{pmatrix}2&4&0\\1&3&2\\0&3&6\end{pmatrix}$. The second sample combines both profiles. These factors are illustrative mathematical patterns, not verified biological pathways.
+
+## Nuclear norm and robust low-rank recovery
+
+The nuclear norm $\|X\|_*=\sum_i\sigma_i(X)$ encourages low rank through convex optimization. For $\tau\ge0$, the minimizer of $$\tfrac12\|X-Y\|_F^2+\tau\|X\|_*$$ is obtained by soft thresholding the singular values of $Y$. Indeed, von Neumann's trace inequality bounds $\operatorname{tr}(X^TY)$ by the sum of products of ordered singular values. Aligning singular vectors attains this bound, reducing the problem to independent scalar minimizations over nonnegative singular values. Each solution is $(\sigma_i(Y)-\tau)_+$. Robust PCA models $Y=L+S$ with low-rank $L$ and sparse $S$. One convex formulation minimizes $\|L\|_*+\lambda\|S\|_1$ subject to $L+S=Y$, where the latter norm sums absolute entries. Recovery requires structural assumptions: a matrix supported on a single entry is both sparse and rank one, so the decomposition is not always identifiable. In biomedical signals, an unusual sparse feature may be genuine rather than an artifact. Independent domain validation is essential.
+
+**Worked example.** For $Y=\operatorname{diag}(8,3,1)$ and $\tau=2$, the nuclear-norm proximal solution is $\operatorname{diag}(6,1,0)$. Its rank is two and its nuclear norm is seven.
+
+## Matrix completion and missing measurements
+
+Let $\Omega$ denote observed entries and $P_\Omega$ retain those entries while setting all others to zero. A regularized completion problem is $$\min_X \tfrac12\|P_\Omega(X-Y)\|_F^2+\tau\|X\|_* .$$ The gradient of the first term is $P_\Omega(X-Y)$, with Lipschitz constant one. A proximal gradient iteration with unit step is $$X_{k+1}=\operatorname{SVT}_\tau(X_k+P_\Omega(Y-X_k)).$$ This replaces observed entries by their measured values before singular value shrinkage. The objective is nonincreasing by the quadratic upper bound for a function with unit Lipschitz gradient and the minimizing property of the proximal step. Missing entries are not treated as measured zeros. Entire missing rows or columns cannot generally be identified without additional information. Validation should mimic the actual missingness mechanism and avoid leakage between repeated measurements of the same patient.
+
+**Worked example.** In a rank-one matrix $\begin{pmatrix}2&4\\3&?\end{pmatrix}$, the zero determinant condition implies the missing entry is 6. If the first row were zero, the same argument would not identify the missing entry.
+
+##### Guided practice 16.
+
+Complete $\begin{pmatrix}3&6\\4&?\end{pmatrix}$ under a rank-one assumption. Explain why an entirely missing row cannot be recovered uniquely.
+
+::: center
+![image](chapter07/figures/completion.png){width="90%"}
+:::
+
+## Computational laboratory: R
+
+The following laboratory checks structured operator products, spectral approximations, and low-rank completion. All data are synthetic. Compare held-out errors rather than selecting a model using the final test set.
+
+    set.seed(7)
+    A <- matrix(c(2,-1,0,-1,3,-1,0,-1,2),3)
+    stopifnot(isTRUE(all.equal(sort(eigen(A,symmetric=TRUE)$values),c(1,2,4))))
+    n <- 40
+    B <- diag(.6,n)
+    B[cbind(1:(n-1),2:n)] <- .2
+    B[cbind(2:n,1:(n-1))] <- .2
+    forward <- function(x) as.vector(B %*% matrix(x,n) %*% t(B))
+    adjoint <- function(y) as.vector(t(B) %*% matrix(y,n) %*% B)
+    u <- rnorm(n*n); v <- rnorm(n*n)
+    stopifnot(abs(sum(u*forward(v))-sum(adjoint(u)*v))<1e-8)
+    M <- matrix(rnorm(80*3),80,3) %*% matrix(rnorm(3*20),3,20)
+    mask <- matrix(runif(length(M))<.75,nrow(M))
+    Z <- matrix(0,nrow(M),ncol(M))
+    for (i in 1:150) {
+      Y <- Z; Y[mask] <- M[mask]
+      s <- svd(Y)
+      Z <- s$u %*% diag(pmax(s$d-.4,0)) %*% t(s$v)
+    }
+    print(sqrt(mean((Z[!mask]-M[!mask])^2)))
+
+## Computational laboratory: Python
+
+    import numpy as np
+    from scipy.sparse.linalg import LinearOperator, lsqr
+    from pathlib import Path
+    import matplotlib.pyplot as plt
+    A=np.array([[2,-1,0],[-1,3,-1],[0,-1,2.]])
+    assert np.allclose(np.linalg.eigvalsh(A),[1,2,4])
+    n=40
+    B=np.eye(n)*.6+np.eye(n,k=1)*.2+np.eye(n,k=-1)*.2
+    z=np.linspace(-1,1,n); X,Y=np.meshgrid(z,z)
+    truth=((X/.7)**2+(Y/.85)**2<1).astype(float)
+    truth[(X-.25)**2+(Y-.2)**2<.07**2]+=1
+    f=lambda x:(B@x.reshape(n,n)@B.T).ravel()
+    g=lambda y:(B.T@y.reshape(n,n)@B).ravel()
+    op=LinearOperator((n*n,n*n),matvec=f,rmatvec=g)
+    rng=np.random.default_rng(7)
+    u,v=rng.normal(size=(2,n*n))
+    assert np.allclose(u@f(v),g(u)@v)
+    y=f(truth.ravel())+.02*rng.normal(size=n*n)
+    rec=lsqr(op,y,iter_lim=12)[0].reshape(n,n)
+    M=rng.normal(size=(80,3))@rng.normal(size=(3,20))
+    mask=rng.random(M.shape)<.75
+    Z=np.zeros_like(M)
+    for _ in range(150):
+        U,s,V=np.linalg.svd(np.where(mask,M,Z),full_matrices=False)
+        Z=(U*np.maximum(s-.4,0))@V
+    print('Held-out RMSE',np.sqrt(np.mean((Z[~mask]-M[~mask])**2)))
+    if __name__=='__main__':
+        out=Path(__file__).resolve().parents[1]/'figures'
+        for name,arrays,titles in [('structured',[truth,y.reshape(n,n),rec],['Synthetic phantom','Blurred and noisy','LSQR, 12 steps']),('completion',[M,np.where(mask,M,np.nan),Z],['Complete truth','Observed entries','Completed matrix'])]:
+            fig,ax=plt.subplots(1,3,figsize=(9,3))
+            for a,d,t in zip(ax,arrays,titles):
+                a.imshow(d,cmap='gray' if name=='structured' else 'viridis',aspect='auto');a.set_title(t,fontsize=10);a.axis('off')
+            fig.tight_layout();fig.savefig(out/(name+'.pdf'));plt.close(fig)
+
+## Additional review exercises
+
+1.  Derive the Lanczos three-term recurrence from orthogonal projection.
+
+2.  Show that a Ritz residual vanishes when the Krylov space is invariant.
+
+3.  Find the eigenvalues of the three-region matrix in the example.
+
+4.  Explain why reorthogonalization may be necessary.
+
+5.  Derive the first LSQR search direction.
+
+6.  Prove the vectorization identity for a $2\times2$ image by expansion.
+
+7.  Find the adjoint of $X\mapsto CXB^T$ using the Frobenius inner product.
+
+8.  Compute the condition number of a Kronecker product of two nonsingular matrices with condition numbers 4 and 7.
+
+9.  Explain the scaling ambiguity in nonnegative matrix factorization.
+
+10. Compute the gradients of the squared NMF loss.
+
+11. Apply soft thresholding at 3 to singular values 9,4,2.
+
+12. Give a matrix that is both sparse and rank one.
+
+13. Complete a rank-one matrix with rows $(2,5)$ and $(6,?)$.
+
+14. Explain why random entry holdout may be inappropriate for longitudinal prediction.
+
+15. Compare reconstruction error and preservation of rare biomedical features.
+
+## Project 7: Structured imaging and incomplete biomedical data {#project-7-structured-imaging-and-incomplete-biomedical-data .unnumbered}
+
+Construct a synthetic $40\times40$ image with a small bright inclusion. Apply separable blur and compare matrix-free LSQR at several iteration limits. Report residual, reconstruction error and inclusion contrast. Separately generate a rank-three matrix of 80 synthetic patients and 20 features, mask 25 percent of entries and compare mean imputation with nuclear-norm completion. Use distinct validation and test masks. Repeat with a missing entire feature column and discuss identifiability. Submit derivations, R and Python code, figures, and limitations. No clinical conclusions should be drawn from the simulated data.
+
+## Tensors and multidimensional biomedical measurements
+
+A longitudinal imaging study may record a measurement for every patient, anatomical region and visit. Flattening these measurements into a matrix is possible, but the distinction between the three modes can be scientifically useful. A tensor $\mathcal X\in\mathbb R^{I\times J\times K}$ is an array with entries $x_{ijk}$. Its mode-1 unfolding has $I$ rows and $JK$ columns; its mode-2 unfolding has $J$ rows and $IK$ columns. Throughout this section the remaining indices are ordered consistently in column-major order.
+
+The mode-1 product by $U\in\mathbb R^{r\times I}$ is defined by $$(\mathcal X\times_1 U)_{ajk}=\sum_{i=1}^I U_{ai}x_{ijk}.$$ Products along distinct modes commute because finite sums can be interchanged. A product by a square orthogonal matrix preserves the Frobenius norm: apply the ordinary vector norm identity to every fiber and sum the squared norms.
+
+**Worked example --- A separable longitudinal signal.** Let $a=(1,2)^T$, $b=(2,1)^T$ and $c=(1,3)^T$. Define $x_{ijk}=a_i b_j c_k$. The two visit slices are $$X_1=\begin{pmatrix}2&1\\4&2\end{pmatrix},\qquad X_2=\begin{pmatrix}6&3\\12&6\end{pmatrix}.$$ Every unfolding has rank one. The squared Frobenius norm is $(a^Ta)(b^Tb)(c^Tc)=250$. This model represents a common temporal profile with patient- and region-specific amplitudes; it does not imply that real patients share such a profile.
+
+##### Guided practice 17.
+
+Replace $c$ by $(1,2,2)^T$. Find the tensor dimensions, third slice and squared Frobenius norm.
+
+### Higher-order SVD and Tucker compression
+
+Let $U,V,W$ contain leading left singular vectors of the three unfoldings. The Tucker core is $$\mathcal G=\mathcal X\times_1 U^T\times_2 V^T\times_3 W^T,$$ and the reconstruction is $\widehat{\mathcal X}=\mathcal G\times_1 U\times_2 V\times_3 W$. The multilinear rank is the tuple of unfolding ranks, not a single matrix rank. A core is generally not diagonal. With fixed orthonormal factors the reconstruction is an orthogonal projection, so its core minimizes squared reconstruction error.
+
+**Theorem.** For truncated higher-order SVD, the squared reconstruction error is at most the sum of squared discarded singular values over the three unfoldings.
+
+**Proof.** Write $P_i$ for the orthogonal projection along mode $i$. These projections commute. Decompose the residual into $(I-P_1)\mathcal X$, $P_1(I-P_2)\mathcal X$ and $P_1P_2(I-P_3)\mathcal X$. The terms are mutually orthogonal because each earlier term lies in the kernel of a projection whose range contains every later term. Projections are contractions, so the sum of squared norms is bounded by $\sum_i\|(I-P_i)\mathcal X\|_F^2$. Each summand is the discarded singular energy of the corresponding unfolding.
+
+Unlike matrix truncated SVD, truncated higher-order SVD need not give the best approximation of specified multilinear rank. Alternating optimization can improve the fit but need not find a global optimum.
+
+**Worked example --- Storage for a longitudinal image array.** A $100\times80\times30$ array has 240,000 entries. Tucker ranks $(10,8,5)$ require $1000+640+150+400=2190$ scalars, excluding metadata. The reduction is approximately 99.09 percent. Storage reduction is not evidence of diagnostic accuracy; a rare local feature may be discarded.
+
+![Synthetic longitudinal signal: approximation error versus equal Tucker ranks. Error is measured against both the noisy observation and the simulated latent signal.](chapter07/figures/tucker5.png){width="85%"}
+
+## Total least squares and uncertain calibration
+
+Ordinary least squares treats the design matrix as fixed. When both a reference assay and a candidate assay are noisy, a different model may be appropriate. For a centered paired dataset with columns $x,y$, total least squares (TLS) fits a line through the origin by minimizing squared perpendicular distances. For a unit normal $n$, this criterion is $\|[x\ y]n\|^2$. The Rayleigh quotient shows that the minimizing normal is the right singular vector associated with the smallest singular value.
+
+**Worked example --- Paired assay measurements.** Suppose the centered scatter matrix is $\begin{pmatrix}4&3\\3&4\end{pmatrix}$. The ordinary least squares slope is $3/4$. The eigenvalues are 7 and 1; the TLS normal is proportional to $(1,-1)^T$, giving slope 1. Neither slope is universally preferable: the choice depends on the measurement-error model.
+
+For general $A\in\mathbb R^{m\times n}$ and $b\in\mathbb R^m$, TLS seeks a perturbation $[E\ f]$ of smallest Frobenius norm satisfying $(A+E)x=b+f$. Put $z=(x^T,-1)^T$. For fixed $z$, the smallest perturbation satisfying $[E\ f]z=-[A\ b]z$ is $-[A\ b]zz^T/(z^Tz)$, by Cauchy--Schwarz applied row by row. Its squared norm is the Rayleigh quotient of $[A\ b]^T[A\ b]$. If a smallest right singular vector $v$ has nonzero last coordinate, a TLS solution is $x=-v_{1:n}/v_{n+1}$. A zero last coordinate can prevent a finite solution. Repeated smallest singular values can lead to nonuniqueness.
+
+The Euclidean criterion assumes comparable error scales. If one assay has much larger error variance, rescale by known error standard deviations before fitting, then transform the slope back. Unknown error variances require additional assumptions or replicate measurements; the paired observations alone generally do not identify the error variance ratio.
+
+##### Guided practice 18.
+
+For scatter matrix $\begin{pmatrix}9&4\\4&6\end{pmatrix}$, calculate the ordinary least squares slope and TLS slope. Explain why changing the units of one assay can change an unweighted TLS fit.
+
+![Synthetic paired assay measurements with error in both coordinates. Orthogonal regression and ordinary least squares optimize different distances.](chapter07/figures/tls5.png){width="78%"}
+
+## Updating decompositions as measurements arrive
+
+Suppose a design matrix has thin QR factorization $A=QR$ with full column rank. Appending a new row $a^T$ gives the reduced stacked matrix $[R^T\ a]^T$. Orthogonal Givens rotations eliminate its last row, producing an updated triangular factor without refactoring the entire original dataset. For least squares, apply the same rotations to the transformed response and the incoming response. The residual components discarded in the original QR must still be included when calculating the updated residual sum of squares.
+
+**Worked example --- Sequential calibration.** Start with $A=I_2$ and $b=(2,4)^T$. Append row $(1,1)$ and response 9. The updated normal matrix is $\begin{pmatrix}2&1\\1&2\end{pmatrix}$ and right-hand side is $(11,13)^T$. The solution is $(3,5)^T$. A QR update gives the same result without explicitly forming the normal matrix.
+
+### Incremental singular value decomposition
+
+Let $A=U\Sigma V^T$ be a thin rank-$r$ SVD and append a column $a$. Set $p=U^Ta$, $h=a-Up$, and $\eta=\|h\|$. If $\eta>0$, then $$[A\ a]=[U\ h/\eta]\begin{pmatrix}\Sigma&p\\0&\eta\end{pmatrix}\begin{pmatrix}V&0\\0&1\end{pmatrix}^T.$$ Both outer factors have orthonormal columns. Taking an SVD of the small middle matrix therefore gives an SVD of the augmented matrix. If $\eta=0$, omit the new left direction and use a rectangular middle matrix. When the old SVD was truncated, this procedure updates the approximation, not the exact original matrix. Repeated truncation can accumulate error; periodically compare with a batch calculation or monitor independent residuals.
+
+**Worked example.** Let $A=(3,0)^T$ and append $a=(0,2)^T$. The residual norm is 2 and the small matrix is diagonal with entries 3 and 2. If instead $a=(4,0)^T$, the residual is zero and the sole nonzero singular value is 5.
+
+##### Guided practice 19.
+
+Append $(1,2)^T$ to $A=(3,0)^T$. Construct the small update matrix and calculate its singular values.
+
+## Perturbation and uncertainty in extracted features
+
+For two matrices of equal dimensions, the singular values satisfy $$|\sigma_j(A+E)-\sigma_j(A)|\leq\|E\|_2.$$ This follows from the min--max characterization of singular values: on every subspace the norm of $(A+E)x$ differs from that of $Ax$ by at most $\|E\|_2$ for unit $x$. Apply the characterization in both directions. Stable singular values do not guarantee stable individual singular vectors. For example, $A=I_2$ has no unique leading direction. Arbitrarily small diagonal perturbations can select either coordinate axis.
+
+For a symmetric matrix $S$ with simple leading eigenvalue $\lambda_1$ and gap $g=\lambda_1-\lambda_2>0$, let $\widehat u$ be a unit leading eigenvector of $S+E$. If $\|E\|_2<g$, then $$\sin\angle(u,\widehat u)\leq\frac{\|E\|_2}{g-\|E\|_2}.$$ Indeed, project $(S+E)\widehat u=\widehat\lambda\widehat u$ onto the orthogonal complement of $u$. The restricted inverse of $\widehat\lambda I-S$ has norm at most $1/(g-\|E\|_2)$, by the Rayleigh quotient bound $\widehat\lambda\geq\lambda_1-\|E\|_2$. The projected vector has norm equal to the sine of the angle. For a cluster of nearly equal eigenvalues, compare subspaces rather than individual directions.
+
+**Worked example --- Stability of a biomarker direction.** For covariance eigenvalues 5 and 4.8, a perturbation of norm .1 gives a bound of 1, which is uninformative. For eigenvalues 5 and 2, the same perturbation gives a bound of $.1/2.9\approx .0345$. The spectral gap is essential to interpretation.
+
+### Patient-level bootstrap
+
+For repeated measurements, resample independent patients rather than individual visits. Refit preprocessing and decomposition within each replicate. Align signs of simple singular vectors to a reference, or compare projection matrices for clustered singular values. A percentile interval summarizes empirical uncertainty under the assumed sampling design; it is not a guarantee of clinical validity. If the sample is clustered by hospital, the resampling unit may need to be the hospital instead.
+
+## Computational laboratory: R followed by Python
+
+The following scripts use synthetic data and illustrate tensor unfolding, Tucker reconstruction, TLS, incremental SVD and patient-level bootstrap. The two random-number generators need not produce identical samples. Compare deterministic identities and qualitative results rather than expecting identical random outputs.
+
+### R implementation {#r-implementation .unnumbered}
+
+    set.seed(71)
+    modeprod <- function(X,M,i) {
+      p <- c(i,setdiff(seq_along(dim(X)),i))
+      Z <- aperm(X,p); d <- dim(Z)
+      Y <- array(M %*% matrix(Z,nrow=d[1]),c(nrow(M),d[-1]))
+      aperm(Y,order(p))
+    }
+    tucker <- function(X,r) {
+      U <- lapply(1:3,function(i) {
+        Z <- aperm(X,c(i,setdiff(1:3,i)))
+        svd(matrix(Z,nrow=dim(X)[i]),nu=r[i],nv=0)$u
+      })
+      G <- X
+      for(i in 1:3) G <- modeprod(G,t(U[[i]]),i)
+      for(i in 1:3) G <- modeprod(G,U[[i]],i)
+      G
+    }
+    S <- array(0,c(30,12,20))
+    for(j in 1:2) S <- S+outer(outer(rnorm(30),rnorm(12)),rnorm(20))
+    X <- S+array(rnorm(length(S),sd=.2),dim(S))
+    stopifnot(max(abs(tucker(S,rep(2,3))-S))<1e-8)
+    print(sqrt(sum((tucker(X,rep(2,3))-S)^2)/sum(S^2)))
+    z <- rnorm(100)
+    D <- cbind(z+rnorm(100,sd=.3),2*z+rnorm(100,sd=.3))
+    slopes <- function(D) {
+      D <- scale(D,center=TRUE,scale=FALSE)
+      v <- svd(D)$v[,2]
+      c(sum(D[,1]*D[,2])/sum(D[,1]^2),-v[1]/v[2])
+    }
+    print(slopes(D))
+    A <- matrix(rnorm(24),8,3); a <- rnorm(8)
+    f <- svd(A); p <- crossprod(f$u,a); h <- a-f$u%*%p
+    K <- rbind(cbind(diag(f$d),p),c(0,0,0,sqrt(sum(h^2))))
+    stopifnot(max(abs(svd(K)$d-svd(cbind(A,a))$d))<1e-8)
+    boot <- replicate(500,slopes(D[sample(100,replace=TRUE),])[2])
+    print(quantile(boot,c(.025,.975)))
+
+### Python implementation {#python-implementation .unnumbered}
+
+    import numpy as np
+    from numpy.linalg import svd, norm
+    rng = np.random.default_rng(71)
+    def mode(X, M, axis):
+        return np.moveaxis(np.tensordot(M, X, axes=(1, axis)), 0, axis)
+    def tucker(X, ranks):
+        U = [svd(np.moveaxis(X,i,0).reshape(X.shape[i],-1),
+                 full_matrices=False)[0][:,:r] for i,r in enumerate(ranks)]
+        G = X.copy()
+        for i,u in enumerate(U): G = mode(G,u.T,i)
+        for i,u in enumerate(U): G = mode(G,u,i)
+        return G
+    S = np.einsum('ia,ja,ka->ijk',rng.normal(size=(30,2)),
+                  rng.normal(size=(12,2)),rng.normal(size=(20,2)))
+    X = S + .2*rng.normal(size=S.shape)
+    assert np.allclose(tucker(S,[2]*3),S)
+    print('Tucker relative error',norm(tucker(X,[2]*3)-S)/norm(S))
+    z = rng.normal(size=100)
+    D = np.column_stack((z+.3*rng.normal(size=100),
+                         2*z+.3*rng.normal(size=100)))
+    D -= D.mean(axis=0)
+    def slopes(D):
+        D = D-D.mean(axis=0)
+        v = svd(D,full_matrices=False)[2][-1]
+        return D[:,0]@D[:,1]/(D[:,0]@D[:,0]), -v[0]/v[1]
+    print('OLS and TLS',slopes(D))
+    A = rng.normal(size=(8,3)); a = rng.normal(size=8)
+    U,s,Vt = svd(A,full_matrices=False)
+    p = U.T@a; h = a-U@p; eta = norm(h)
+    K = np.block([[np.diag(s),p[:,None]],
+                  [np.zeros((1,len(s))),np.array([[eta]])]])
+    assert np.allclose(svd(K,compute_uv=False),
+                       svd(np.column_stack((A,a)),compute_uv=False))
+    boot = [slopes(D[rng.integers(0,len(D),len(D))])[1]
+            for _ in range(500)]
+    print('TLS bootstrap percentiles',np.quantile(boot,[.025,.975]))
+
+## Benchmarking and reproducibility
+
+Record matrix dimensions, sparsity, data type, software versions, hardware, thread count and random seed. Separate setup costs from repeated solves. Use identical inputs and accuracy tolerances, warm up each method, and report median runtime over repeated trials. Compare residuals as well as runtime: a fast inaccurate solution is not equivalent to a slower accurate one. For low-rank biomedical models, evaluate global error, subgroup error and preservation of predefined local features on independent data. Fit all preprocessing on training data only.
+
+### Additional review exercises {#additional-review-exercises-4 .unnumbered}
+
+1.  List the dimensions of all unfoldings of a $12\times8\times5$ tensor.
+
+2.  Prove that orthogonal mode products preserve Frobenius norm.
+
+3.  Compute storage for Tucker ranks $(3,4,2)$ on that tensor.
+
+4.  If discarded squared singular energies are 2, 3 and 4, bound the reconstruction error.
+
+5.  Find the TLS slope for scatter matrix $\begin{pmatrix}5&2\\2&5\end{pmatrix}$.
+
+6.  Find the ordinary least squares slope for the same matrix.
+
+7.  Explain why unequal measurement-error variances affect TLS.
+
+8.  Derive the fixed-$z$ minimum Frobenius perturbation in TLS.
+
+9.  Append row $(1,0)$ with response 6 to the sequential calibration example before its first update. Find the new fit.
+
+10. Append $(0,4)^T$ to $(3,0)^T$ and find the singular values.
+
+11. Explain why repeated incremental truncation can lose a rare feature.
+
+12. Bound the change of a singular value when $\|E\|_2=.03$.
+
+13. Compute the eigenvector angle bound for gap 2 and perturbation .1.
+
+14. Explain why resampling visits independently may underestimate uncertainty.
+
+15. Design a fair comparison of batch and incremental SVD.
+
+### Project 8: Multidimensional biomedical signals and streaming calibration {#project-8-multidimensional-biomedical-signals-and-streaming-calibration .unnumbered}
+
+Generate a synthetic patient-by-region-by-visit tensor of dimensions $60\times12\times20$ with low multilinear rank, independent noise and a localized transient in six patients. Compare Tucker ranks, storage, global error and transient recovery. Hold out patients for validation; estimate region and visit factors on training patients and project held-out observations onto those factors. Separately generate paired noisy assays and compare OLS and TLS under equal and unequal error variances. Update a calibration matrix one column at a time and compare its singular spectrum with batch SVD. Bootstrap independent patients and report uncertainty in a prespecified feature. Submit derivations, R and Python scripts, figures, runtime protocol, and a discussion of assumptions and limitations.
+
+## Summary
+
+LU supports repeated general solves; Cholesky exploits positive definiteness; QR provides stable least squares; SVD reveals rank, conditioning and weak measurement directions. Sparse methods exploit structure. Regularization changes the estimation problem rather than simply improving arithmetic.
+
+## Review exercises
+
+1.  Factor $\begin{pmatrix}2&4\\1&3\end{pmatrix}$ into LU.
+
+2.  Solve the preceding system for $b=(6,4)^T$.
+
+3.  Give a nonsingular matrix requiring a row exchange in elimination.
+
+4.  Prove that a permutation matrix is orthogonal.
+
+5.  Find the Cholesky factor of $\begin{pmatrix}4&2\\2&2\end{pmatrix}$.
+
+6.  Explain why a singular covariance matrix has no Cholesky factor with strictly positive diagonal.
+
+7.  Find a thin QR factorization of columns $(1,1,0)^T,(1,-1,0)^T$.
+
+8.  Fit a line to $(-1,1),(0,2),(1,4)$ using orthogonal design columns.
+
+9.  Prove that $I-2vv^T/(v^Tv)$ is orthogonal.
+
+10. Find singular values of $\operatorname{diag}(-4,2,0)$.
+
+11. Find the pseudoinverse of $\operatorname{diag}(3,0)$.
+
+12. Find the minimum-norm solution of $x_1+2x_2=5$.
+
+13. Compute the rank-one approximation error for singular values 8, 3, 1.
+
+14. Compare storage for a $100\times100$ image at rank 10.
+
+15. Compute the condition number of $\operatorname{diag}(2,.002)$.
+
+16. Explain why normal equations can worsen conditioning.
+
+17. Compute ridge estimates for $A=I_2$, $b=(4,6)^T$, $\lambda=1$.
+
+18. Derive the first conjugate-gradient step for $A=\operatorname{diag}(2,4)$ and $b=(1,1)^T$.
+
+19. Count nonzeros in the Laplacian of a chain of 100 nodes.
+
+20. Explain why a small image reconstruction error does not guarantee preservation of a small lesion.
+
+## Integrated modeling projects
+
+### Project 1: Synthetic medical image compression {#project-1-synthetic-medical-image-compression .unnumbered}
+
+Generate a $100\times100$ phantom with two ellipses and a small bright inclusion. Compare ranks 2, 5, 10 and 20 using relative Frobenius error, storage and inclusion contrast. Add reproducible Gaussian noise and compare results. Submit derivations, figures, R and Python scripts, and a discussion of limitations.
+
+### Project 2: Biomedical inverse reconstruction {#project-2-biomedical-inverse-reconstruction .unnumbered}
+
+Construct a $30\times30$ matrix with singular values decreasing geometrically from 1 to .001. Generate a known smooth signal and noisy measurements. Compare direct solution, truncated SVD and ridge across at least six regularization choices. Use independent noise replicates to assess error. Explain why tuning against known truth is only possible in simulation.
+
+### Project 3: Sparse biological transport {#project-3-sparse-biological-transport .unnumbered}
+
+Build the graph Laplacian of a chain of 500 nodes and solve $(I+L)x=b$ for a localized source. Compare sparse direct and conjugate-gradient solutions, residuals and runtime. Explain the role of positive definiteness and report software versions and stopping tolerances.
+
+## Integrative investigation: Noise amplification and truncated SVD
+
+A synthetic measurement operator is $A=\operatorname{diag}(4,2,.1)$ and the observation is $b=(4,2,.2)^T$.
+
+**Worked example.** The direct solution is $(1,1,2)^T$. A rank-two truncated inverse gives $(1,1,0)^T$ and residual norm .2. The condition number of the full operator is 40.
+
+##### Guided practice.
+
+If the last observation changes by .1, compare the two solution changes.
+
+##### Solution.
+
+The direct solution changes by $(0,0,1)^T$; the truncated solution does not change. Truncation trades bias for reduced noise sensitivity.
+
+##### Interpretation and verification.
+
+Explain which assumptions make the calculation valid, identify the units of the inputs and outputs, and reproduce the calculation in R and Python. Compare the analytical result with the numerical result using a tolerance rather than exact floating-point equality. These synthetic measurements are not clinical evidence.
+
+## Extended biomedical laboratory: Overlapping imaging channels
+
+Three detector readings depend on two synthetic pixel intensities. The response columns are nearly parallel. All numbers are synthetic. Write the observation model as $$A=\begin{pmatrix}1&1\\1&1.01\\1&0.99\end{pmatrix},\qquad y=\begin{pmatrix}2\\2.01\\1.99\end{pmatrix},\qquad y=Ax+e.$$
+
+### Mathematical formulation
+
+The least-squares objective is $F(x)=\|y-Ax\|_2^2$. Expanding the square gives $F(x)=y^Ty-2x^TA^Ty+x^TA^TAx$. Its gradient is $2A^T(Ax-y)$. The columns here are independent, so $A^TA$ is positive definite: for every nonzero $v$, $v^TA^TAv=\|Av\|^2>0$. Consequently the stationary point is the unique global minimizer. In practice, solve with QR or SVD rather than explicitly inverting the Gram matrix.
+
+**Worked example.** The Gram matrix and right-hand side are $$A^TA=\begin{pmatrix}3.0&3.0\\3.0&3.0002\end{pmatrix},\qquad A^Ty=\begin{pmatrix}6.0\\6.0002\end{pmatrix}.$$ The coefficient vector is $(1, 1)^T$, and the residual vector is $(-8.8818e-16, -8.8818e-16, -1.1102e-15)^T$ (rounded). The residual sum of squares is 2.81032e-30. Verify $A^Te=0$ using unrounded values. Small singular values identify poorly resolved combinations of pixel intensities.
+
+### Perturbation and interpretation
+
+Suppose the final observation increases by 0.1 while the response matrix stays fixed. The new coefficients are $(6.0333, -4)^T$. The change has norm 7.09468. The singular values of $A$ are 2.4495, 0.0099999; their ratio is 244.953. Since $\Delta x=A^+\Delta y$, the bound $\|\Delta x\|\leq \|\Delta y\|/\sigma_{\min}$ equals 10.0001. This is a worst-case bound, not a confidence interval. A small residual alone does not imply accurate coefficients.
+
+### R laboratory
+
+    A <- matrix(c(1, 1, 1, 1.01, 1, 0.99), nrow=3, byrow=TRUE)
+    y <- c(2, 2.01, 1.99)
+    x <- qr.solve(A,y)
+    e <- y - A %*% x
+    s <- svd(A)$d
+    yp <- y; yp[length(y)] <- yp[length(y)] + 0.1
+    z <- qr.solve(A,yp)
+    stopifnot(max(abs(crossprod(A,e))) < 1e-8)
+    print(x); print(e); print(s); print(z)
+
+### Python laboratory
+
+    import numpy as np
+    A = np.array([[1, 1], [1, 1.01], [1, 0.99]], dtype=float)
+    y = np.array([2, 2.01, 1.99], dtype=float)
+    x = np.linalg.lstsq(A, y, rcond=None)[0]
+    e = y - A @ x
+    s = np.linalg.svd(A, compute_uv=False)
+    yp = y.copy(); yp[-1] += 0.1
+    z = np.linalg.lstsq(A, yp, rcond=None)[0]
+    assert np.allclose(A.T @ e, 0)
+    print(x, e, s, z, sep="\n")
+
+##### Guided investigation.
+
+Repeat the calculation with a decrease of 0.1 in the final observation. Predict the coefficient change before running the program. Then double every observation and compare the fitted coefficients and residuals. Explain why the condition number does not change.
+
+##### Solution.
+
+Linearity gives the new coefficients $(-4.0333, 6)^T$. Doubling the observations doubles both coefficients and residuals, and quadruples the residual sum of squares. The condition number depends only on the unchanged response matrix.
+
+##### Extension.
+
+Plot the observed and fitted values, report the units and discuss whether the assumptions of linearity and fixed calibration are plausible. Describe one source of measurement error that the model does not represent. No clinical inference is justified by these synthetic data.
+
+## Interactive investigation: SVD
+
+Change the input and predict the result before checking the output. This is an illustrative mathematical model, not a clinical tool.
+
+```{=html}
+<div class="investigation"><label>Retained rank: <input type="range" min="1" max="3" step="1" value="2" oninput="let v=Number(this.value); this.parentElement.nextElementSibling.textContent=v; this.parentElement.parentElement.querySelector('output').textContent=(Math.sqrt([4,2,1].slice(v).reduce((a,b)=>a+b*b,0))).toFixed(4)"></label> <span>2</span><p>Frobenius reconstruction error: <output></output></p><script>document.currentScript.parentElement.querySelector("input").dispatchEvent(new Event("input"));</script></div>
+```
+
+## Companion programs
+
+- [extension.R](chapter07/code/extension.R)
+- [extension.py](chapter07/code/extension.py)
+- [fifth.R](chapter07/code/fifth.R)
+- [fifth.py](chapter07/code/fifth.py)
+- [fourth.R](chapter07/code/fourth.R)
+- [fourth.py](chapter07/code/fourth.py)
+- [lab.R](chapter07/code/lab.R)
+- [lab.py](chapter07/code/lab.py)
+- [qa2_extended.R](chapter07/code/qa2_extended.R)
+- [qa2_extended.py](chapter07/code/qa2_extended.py)
+- [second.R](chapter07/code/second.R)
+- [second.py](chapter07/code/second.py)
+- [third.R](chapter07/code/third.R)
+- [third.py](chapter07/code/third.py)

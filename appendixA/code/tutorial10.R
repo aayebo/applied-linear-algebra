@@ -1,0 +1,7 @@
+d <- read.csv("data/biomarkers.csv")
+str(d)
+print(colSums(is.na(d)))
+stopifnot(!anyDuplicated(d$id))
+X <- as.matrix(d[c("pressure","marker","duplicate")])
+print(colMeans(X))
+print(qr(scale(X,scale=FALSE))$rank)

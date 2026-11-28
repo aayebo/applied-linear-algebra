@@ -1,0 +1,1128 @@
+# Eigenvalues, Eigenvectors, and Dynamical Systems
+
+## Motivation: predicting change
+
+A hospital follows a hypothetical cohort of patients classified as stable or requiring additional care. A transition matrix describes how the proportions change between visits. Repeated multiplication predicts future proportions, but eigenvectors reveal patterns that persist and eigenvalues describe how rapidly deviations decay. Throughout this chapter all medical data and models are synthetic; they illustrate mathematics rather than clinical recommendations.
+
+### Learning objectives {#learning-objectives .unnumbered}
+
+By the end of this chapter, students should be able to calculate eigenpairs, distinguish algebraic and geometric multiplicity, determine diagonalizability, apply the spectral theorem, classify quadratic forms, compute matrix powers and exponentials, and analyze stability in discrete and continuous biomedical models.
+
+## Eigenvalues and eigenvectors
+
+**Definition.** For a square matrix $A\in\mathbb R^{n\times n}$, a scalar $\lambda$ is an eigenvalue if there exists a nonzero vector $v$ such that $Av=\lambda v$. Such a vector is an eigenvector. The eigenspace is $\ker(A-\lambda I)$.
+
+The equation says that the transformation preserves the line through $v$. A negative eigenvalue reverses direction; a zero eigenvalue collapses the line. Complex eigenvalues are permitted when working over $\mathbb C$.
+
+**Worked example --- Two coupled physiological deviations.** Let $A=\begin{pmatrix}3&1\\1&3\end{pmatrix}$. Direct multiplication shows that $(1,1)^T$ has eigenvalue 4 and $(1,-1)^T$ has eigenvalue 2. The first mode represents coordinated changes; the second represents opposing changes. For $x=(5,1)^T=3(1,1)^T+2(1,-1)^T$, we obtain $Ax=(16,8)^T$. The two modes are scaled independently.
+
+## Characteristic polynomials and multiplicity
+
+The eigenvector equation is equivalent to $(A-\lambda I)v=0$. A nonzero solution exists precisely when the coefficient matrix is singular. Thus eigenvalues are the roots of $p_A(\lambda)=\det(\lambda I-A)$. For a two-dimensional matrix, $$p_A(\lambda)=\lambda^2-\operatorname{tr}(A)\lambda+\det A.$$
+
+**Worked example.** For $A=\begin{pmatrix}4&2\\1&3\end{pmatrix}$, the polynomial is $\lambda^2-7\lambda+10=(\lambda-5)(\lambda-2)$. Solving the two homogeneous systems gives eigenvectors $(2,1)^T$ and $(1,-1)^T$, respectively.
+
+**Definition.** The algebraic multiplicity is the multiplicity of a root of $p_A$. The geometric multiplicity is the dimension of its eigenspace.
+
+**Theorem.** For each eigenvalue, geometric multiplicity is at least one and no greater than algebraic multiplicity.
+
+**Proof.** Extend a basis of the eigenspace of dimension $g$ to a basis of the entire space. In that basis the matrix has block form $\begin{pmatrix}\lambda I_g&C\\0&D\end{pmatrix}$. Its characteristic polynomial contains $(t-\lambda)^g$ as a factor.
+
+**Worked example --- Repeated eigenvalue.** The matrix $J=\begin{pmatrix}2&1\\0&2\end{pmatrix}$ has characteristic polynomial $(\lambda-2)^2$, but $(J-2I)v=0$ requires $v_2=0$. Its geometric multiplicity is one. In contrast, $2I$ has geometric multiplicity two.
+
+##### Guided practice 1.
+
+Find the eigenvalues and eigenspaces of $\begin{pmatrix}5&0\\2&3\end{pmatrix}$. Explain why neither eigenvalue is repeated.
+
+## Diagonalization
+
+**Theorem.** A matrix is diagonalizable over a field if and only if it has a basis of eigenvectors over that field.
+
+**Proof.** If the columns of $P$ form an eigenbasis, $AP=PD$, where $D$ contains their eigenvalues. Multiplying by $P^{-1}$ yields $A=PDP^{-1}$. Conversely, this identity implies $AP=PD$ and each column of the invertible $P$ is an eigenvector.
+
+Eigenvectors belonging to distinct eigenvalues are linearly independent: if a shortest nontrivial dependence existed, applying $A-\lambda I$ for one eigenvalue would yield a shorter nontrivial dependence. Hence $n$ distinct eigenvalues suffice for diagonalizability.
+
+**Worked example.** For the matrix in Example 6.2, take $P=\begin{pmatrix}2&1\\1&-1\end{pmatrix}$ and $D=\operatorname{diag}(5,2)$. Then $P^{-1}=\frac13\begin{pmatrix}1&1\\1&-2\end{pmatrix}$. The representation $A^k=PD^kP^{-1}$ follows by cancellation of adjacent factors.
+
+## The spectral theorem and quadratic forms
+
+**Theorem --- Real spectral theorem.** Every real symmetric matrix admits an orthonormal eigenbasis, so $A=Q\Lambda Q^T$ with $Q^TQ=I$ and real diagonal $\Lambda$.
+
+**Proof.** Maximize $x^TAx$ on the compact unit sphere. The Lagrange multiplier condition gives $Ax=\lambda x$. Symmetry implies that the orthogonal complement of $x$ is invariant, since $x^TAy=(Ax)^Ty=0$ for $y\perp x$. Induction on dimension completes the proof.
+
+**Worked example --- Biomarker covariance.** Suppose standardized measurement errors have covariance $C=\begin{pmatrix}2&1\\1&2\end{pmatrix}$. The unit eigenvectors are $(1,1)^T/\sqrt2$ and $(1,-1)^T/\sqrt2$, with variances 3 and 1. The covariance ellipse is elongated along the common-change direction.
+
+::: center
+![image](chapter06/figures/covariance.png){width="65%"}
+:::
+
+**Definition.** A symmetric matrix is positive definite if $x^TAx>0$ for every nonzero $x$; positive semidefinite if $x^TAx\geq0$ for all $x$.
+
+Writing $z=Q^Tx$ gives $x^TAx=\sum_i\lambda_i z_i^2$. Thus positive definiteness is equivalent to strictly positive eigenvalues. The minimum and maximum Rayleigh quotients $x^TAx/(x^Tx)$ equal the extreme eigenvalues, since the quotient is a weighted average of the eigenvalues.
+
+##### Guided practice 2.
+
+Classify $\begin{pmatrix}1&2\\2&1\end{pmatrix}$ and give a vector along which its quadratic form is negative.
+
+## Discrete dynamical systems
+
+For $x_{k+1}=Ax_k$, induction gives $x_k=A^kx_0$. If $A=PDP^{-1}$, each eigenmode evolves as $\lambda_i^k$. The spectral radius $\rho(A)=\max_i|\lambda_i|$ determines asymptotic stability: $A^k\to0$ if and only if $\rho(A)<1$. This remains true for defective matrices because Jordan block powers contain polynomial factors times decaying geometric factors (nilpotent blocks vanish after finitely many steps).
+
+**Worked example --- Feedback between visits.** Let $A=\begin{pmatrix}.6&.2\\.2&.6\end{pmatrix}$ and $x_0=(4,0)^T$. Then $x_k=2(.8)^k(1,1)^T+2(.4)^k(1,-1)^T$. Both deviations decay, but the common mode decays more slowly.
+
+::: center
+![image](chapter06/figures/dynamics.png){width="80%"}
+:::
+
+## Markov chains and disease progression
+
+Use column probability vectors throughout. A transition matrix has nonnegative entries and each column sums to one; entry $P_{ij}$ is the probability of moving from state $j$ to state $i$. The stationary distribution satisfies $P\pi=\pi$, $\mathbf1^T\pi=1$, and $\pi\geq0$.
+
+**Worked example --- Two-state chronic disease model.** Let $P=\begin{pmatrix}.9&.2\\.1&.8\end{pmatrix}$. Its eigenvalues are 1 and .7. The stationary distribution is $(2/3,1/3)^T$. Starting with all patients stable, $x_k=\pi+.7^k(1/3,-1/3)^T$. At visit 3 the stable proportion is approximately .781. This is a hypothetical closed cohort with constant transition probabilities, not a clinical forecast.
+
+::: center
+![image](chapter06/figures/markov.png){width="80%"}
+:::
+
+A stationary distribution need not attract every initial distribution. For example, the matrix that swaps two states has eigenvalues 1 and $-1$ and produces oscillation. A strictly positive stochastic matrix has a unique stationary distribution and converges to it; more generally irreducibility and aperiodicity suffice for finite chains.
+
+##### Guided practice 3.
+
+Replace the stable-to-care probability by .2 and the care-to-stable probability by .3. Find the stationary distribution and the nonunit eigenvalue.
+
+## Matrix exponentials and continuous systems
+
+Define $e^{tA}=\sum_{k=0}^\infty t^kA^k/k!$. The series converges absolutely in any matrix norm. Termwise differentiation on bounded time intervals yields $\frac{d}{dt}e^{tA}=Ae^{tA}$. Consequently $x(t)=e^{tA}x_0$ solves $x'=Ax$ with initial condition $x_0$. If $A=PDP^{-1}$, then $e^{tA}=P\operatorname{diag}(e^{t\lambda_i})P^{-1}$.
+
+**Worked example --- Two-compartment tracer model.** Consider $x_1'=-2x_1$, $x_2'=x_1-x_2$, with initial amounts $(8,0)^T$. The eigenvalues are $-2,-1$. Integrating the second equation with factor $e^t$ gives $x_1=8e^{-2t}$ and $x_2=8(e^{-t}-e^{-2t})$. The total decreases because $(x_1+x_2)'=-x_1-x_2$. Both amounts remain nonnegative.
+
+::: center
+![image](chapter06/figures/tracer.png){width="80%"}
+:::
+
+**Worked example --- Defective dynamics.** For $A=-I+N$ with $N=\begin{pmatrix}0&1\\0&0\end{pmatrix}$, $N^2=0$, hence $e^{tA}=e^{-t}(I+tN)$. Even without an eigenbasis, the system is asymptotically stable.
+
+## Stability and infectious transmission
+
+For continuous linear systems, asymptotic stability holds precisely when every eigenvalue has negative real part. A positive real part implies instability. Zero real parts require further analysis: a nontrivial Jordan block can cause unbounded polynomial growth.
+
+**Worked example --- Damped feedback.** The matrix $\begin{pmatrix}-1&-2\\2&-1\end{pmatrix}$ has eigenvalues $-1\pm2i$. Its exponential is $e^{-t}\begin{pmatrix}\cos2t&-\sin2t\\\sin2t&\cos2t\end{pmatrix}$, a decaying rotation. This idealized model illustrates oscillatory return to equilibrium.
+
+**Worked example --- Next-generation matrix.** Let $K=\begin{pmatrix}.8&.4\\.3&.7\end{pmatrix}$ represent expected new infections by group in a simplified early-generation model. Its eigenvalues are $1.1$ and $.4$, so $\rho(K)=1.1$. In this linear approximation the dominant mode grows. Multiplying all entries by .8 gives spectral radius .88. This is an illustrative threshold calculation, not a calibrated epidemic prediction.
+
+##### Guided practice 4.
+
+For $A=\begin{pmatrix}-2&-3\\3&-2\end{pmatrix}$, find the eigenvalues and explain the behavior of the norm of a solution.
+
+## Computational laboratory: R
+
+The following script uses base R. Eigenvectors may differ in sign or order across software; verify residuals rather than comparing their entries literally. For the tracer model we use the analytic solution, avoiding a dependency on a matrix exponential package.
+
+    A <- matrix(c(3,1,1,3),2,2)
+    e <- eigen(A,symmetric=TRUE)
+    stopifnot(max(abs(A %*% e$vectors - e$vectors %*% diag(e$values))) < 1e-10)
+    P <- matrix(c(.9,.1,.2,.8),2,2)
+    pi <- c(2/3,1/3)
+    stopifnot(max(abs(P %*% pi-pi)) < 1e-10)
+    x <- c(1,0)
+    for(k in 0:30){
+      stopifnot(max(abs(x-(pi+.7^k*(c(1,0)-pi)))) < 1e-10)
+      if(k %in% c(0,3,5,30)) print(x)
+      x <- as.vector(P %*% x)
+    }
+    t <- seq(0,2,length.out=101)
+    x1 <- 8*exp(-2*t)
+    x2 <- 8*(exp(-t)-exp(-2*t))
+    stopifnot(all(x1>=0),all(x2>=0))
+    K <- matrix(c(.8,.3,.4,.7),2,2)
+    stopifnot(abs(max(Mod(eigen(K)$values))-1.1)<1e-10)
+
+## Computational laboratory: Python
+
+Use NumPy for eigenpairs and SciPy for the matrix exponential. For symmetric matrices use `eigh`; for general matrices use `eig`. Do not assume a general eigenvector matrix is well conditioned.
+
+    import numpy as np
+    from scipy.linalg import expm
+    A = np.array([[3.,1.],[1.,3.]])
+    w,Q = np.linalg.eigh(A)
+    assert np.allclose(A@Q,Q*w)
+    assert np.allclose(Q.T@Q,np.eye(2))
+    P = np.array([[.9,.2],[.1,.8]])
+    pi = np.array([2/3,1/3])
+    assert np.allclose(P@pi,pi)
+    for k in [0,3,5,30]:
+        x = np.linalg.matrix_power(P,k)@np.array([1.,0.])
+        assert np.allclose(x,pi+.7**k*(np.array([1.,0.])-pi))
+        print(k,x)
+    T = np.array([[-2.,0.],[1.,-1.]])
+    for t in [0,.5,1,2]:
+        x = expm(t*T)@np.array([8.,0.])
+        assert np.allclose(x,[8*np.exp(-2*t),8*(np.exp(-t)-np.exp(-2*t))])
+    K = np.array([[.8,.4],[.3,.7]])
+    assert np.isclose(max(abs(np.linalg.eigvals(K))),1.1)
+    print('Checks passed')
+
+## Review exercises
+
+1.  Find eigenpairs of $\operatorname{diag}(2,-3,0)$.
+
+2.  Find the characteristic polynomial of $\begin{pmatrix}2&1\\1&2\end{pmatrix}$.
+
+3.  Find the eigenspaces of $\begin{pmatrix}1&1\\0&1\end{pmatrix}$ and determine diagonalizability.
+
+4.  Prove that similar matrices have identical characteristic polynomials.
+
+5.  Prove that eigenvectors of a symmetric matrix belonging to distinct eigenvalues are orthogonal.
+
+6.  Classify $\begin{pmatrix}4&2\\2&1\end{pmatrix}$ as positive definite, semidefinite or indefinite.
+
+7.  Find the maximum Rayleigh quotient of $\begin{pmatrix}3&1\\1&3\end{pmatrix}$.
+
+8.  Compute the tenth power of $\operatorname{diag}(.5,.9)$.
+
+9.  Determine stability of a discrete system with eigenvalues $-.8,.6$.
+
+10. Give a discrete system whose solutions oscillate without decay.
+
+11. For the chronic disease example, compute the stable proportion at visit 5.
+
+12. Prove that column-stochastic matrices preserve total probability.
+
+13. Explain why an absorbing state can prevent a unique stationary distribution.
+
+14. Compute $e^{tA}$ for $A=\operatorname{diag}(-2,-3)$.
+
+15. Compute $e^{tN}$ for $N=\begin{pmatrix}0&2\\0&0\end{pmatrix}$.
+
+16. For the tracer example, find the time of peak second-compartment amount.
+
+17. Classify continuous stability for eigenvalues $-1\pm3i$.
+
+18. Explain why a zero eigenvalue alone does not establish asymptotic stability.
+
+19. Find the smallest uniform fractional reduction of the example transmission matrix needed to bring its spectral radius strictly below one (state the threshold).
+
+20. Compare numerical eigenpair residuals for a symmetric matrix and a nearly defective matrix. Explain why a small residual need not imply an accurate eigenvector.
+
+## Integrated modeling projects
+
+### Project 1: chronic disease state transitions
+
+Construct a three-state column-stochastic matrix for stable, monitored and intensive-care states. Specify synthetic transition probabilities and justify their mathematical consistency. Compute stationary distributions, simulate 30 visits from two initial distributions, and compare convergence rates with the nonunit eigenvalues. Perturb one transition probability while preserving column sums. Submit a transition diagram, reproducible code in both languages, a table of results and a discussion of time-homogeneity and cohort assumptions.
+
+### Project 2: tracer compartment dynamics
+
+Extend the two-compartment model by introducing a return rate from compartment 2 to compartment 1. Derive the system matrix, verify nonnegative off-diagonal entries and identify elimination terms. Compare the matrix exponential with a numerical time-stepping solution. Plot both compartments and total amount; quantify the maximum discrepancy as the step size decreases. Discuss identifiability if only total amount is observed.
+
+### Project 3: transmission thresholds
+
+Construct a nonnegative two-group next-generation matrix. Compute its spectral radius and dominant eigenvector, then compare uniform scaling with a change to one column. Plot the spectral radius across a range of hypothetical reductions. Explain why the dominant eigenvector is a composition of early-generation cases rather than a prediction of final epidemic size.
+
+## Characteristic polynomials in higher dimensions
+
+The determinant definition $p_A(s)=\det(sI-A)$ produces a monic polynomial of degree $n$. For triangular matrices it is the product of the diagonal factors. For block triangular matrices the determinant factors into determinants of the diagonal blocks. These shortcuts matter when a biomedical system contains subsystems that interact in only one direction.
+
+**Worked example --- Three-stage recovery model.** Consider the synthetic deviation dynamics $$A=\begin{pmatrix}-.2&0&0\\.1&-.5&0\\0&.3&-.8\end{pmatrix}.$$ The characteristic polynomial is $(s+.2)(s+.5)(s+.8)$. The slowest mode has rate $-.2$. Solving $(A+.2I)v=0$ gives $v=(1,1/3,1/6)^T$. Thus even a mode associated with the first stage contributes to downstream stages. For initial condition $v$, the entire trajectory is $e^{-.2t}v$. For other initial conditions, all three modes may be present.
+
+**Worked example --- Four-channel measurement covariance.** Suppose $C$ has diagonal blocks $\begin{pmatrix}4&2\\2&4\end{pmatrix}$ and $\begin{pmatrix}3&1\\1&3\end{pmatrix}$, with zero cross-block entries. Then $$p_C(s)=[(s-4)^2-4][(s-3)^2-1]=(s-6)(s-2)^2(s-4).$$ The repeated eigenvalue 2 has two independent eigenvectors, one supported in each block. Repetition alone does not imply defectiveness. The total variance is the trace, 14, and the largest principal direction accounts for $6/14$ of that variance.
+
+##### Guided practice 5.
+
+Replace the second block by $\begin{pmatrix}5&1\\1&5\end{pmatrix}$. Find the characteristic polynomial and the dimension of the eigenspace for eigenvalue 6.
+
+## The Cayley--Hamilton theorem
+
+**Theorem.** Every square matrix satisfies its characteristic polynomial: $p_A(A)=0$.
+
+**Proof.** Write $p_A(s)=\sum_{j=0}^n c_js^j$ and $\operatorname{adj}(sI-A)=\sum_{j=0}^{n-1}B_js^j$. The adjugate identity gives $(sI-A)\sum_j B_js^j=p_A(s)I$. Equating coefficients gives $B_{j-1}-AB_j=c_jI$, with $B_{-1}=B_n=0$. Multiply each equation on the left by $A^j$ and sum from 0 to $n$. The left side telescopes to zero, proving the claim.
+
+**Worked example --- Recurrence for follow-up visits.** For the two-state transition matrix in the earlier example, $p_P(s)=s^2-1.7s+.7$. Hence $P^2=1.7P-.7I$. Every state vector obeys $x_{k+2}=1.7x_{k+1}-.7x_k$. Starting with $x_0=(1,0)^T$ and $x_1=(.9,.1)^T$, this gives $x_2=(.83,.17)^T$ and $x_3=(.781,.219)^T$. The recurrence is a consequence of the transition model, not a new statistical assumption.
+
+If $c_0\ne0$, Cayley--Hamilton also gives $A^{-1}=-(A^{n-1}+c_{n-1}A^{n-2}+\cdots+c_1I)/c_0$. This is a theoretical identity; solving linear systems is usually preferable in computation.
+
+## Generalized eigenvectors and Jordan chains
+
+A generalized eigenvector of order $r$ satisfies $(A-\lambda I)^rv=0$ but $(A-\lambda I)^{r-1}v\ne0$. A Jordan chain satisfies $(A-\lambda I)v_1=0$ and $(A-\lambda I)v_{j+1}=v_j$. In this basis the matrix has a Jordan block $J=\lambda I+N$, where $N$ has ones immediately above the diagonal and $N^r=0$.
+
+**Worked example --- Sequential tracer stages with equal rates.** Let $A=\begin{pmatrix}-1&0&0\\1&-1&0\\0&1&-1\end{pmatrix}$. Its only eigenvalue is $-1$ with algebraic multiplicity 3 and geometric multiplicity 1. The chain $e_3,e_2,e_1$ gives a Jordan basis. Since $N=A+I$ satisfies $N^3=0$, $$e^{tA}=e^{-t}(I+tN+t^2N^2/2).$$ Starting with one unit in stage 1 yields $x(t)=e^{-t}(1,t,t^2/2)^T$. The last stage peaks at $t=2$, although every eigenvalue is negative. Transient accumulation and asymptotic decay are compatible.
+
+::: center
+![image](chapter06/figures/jordan.png){width="80%"}
+:::
+
+For a block of size $r$, $J^k=\sum_{j=0}^{\min(k,r-1)}\binom{k}{j}\lambda^{k-j}N^j$. The exponential is $e^{t\lambda}\sum_{j=0}^{r-1}t^jN^j/j!$. These identities follow from the binomial theorem and the commuting exponential identity. Jordan form is valuable for proofs but numerically sensitive; practical computations use stable factorizations instead.
+
+##### Guided practice 6.
+
+For the preceding tracer model, find the peak time and peak amount of stage 2. Verify that total amount decreases at rate $-x_3$.
+
+## Complex modes and real representations
+
+For real $A$, if $Av=(a+ib)v$ with $v=u+iw$, then $Au=au-bw$ and $Aw=bu+aw$. When $b\ne0$, $u,w$ are independent: otherwise the complex eigenvector would be a complex multiple of a real eigenvector with nonreal eigenvalue. In the basis $(u,w)$ the real block is $\begin{pmatrix}a&b\\-b&a\end{pmatrix}$. Its exponential is a scaled rotation. The sign of rotation depends on the basis convention.
+
+**Worked example --- Coupled physiological deviations.** Let $A=\begin{pmatrix}-1&-4\\1&-1\end{pmatrix}$. Its eigenvalues are $-1\pm2i$. Put $S=\operatorname{diag}(2,1)$. Then $S^{-1}AS=\begin{pmatrix}-1&-2\\2&-1\end{pmatrix}$. For $x(0)=(2,0)^T$, $$x(t)=e^{-t}(2\cos2t,\sin2t)^T.$$ The trajectory is an elliptical spiral in the original coordinates. Its weighted norm $\|S^{-1}x(t)\|$ decays exactly as $e^{-t}$, but the ordinary Euclidean norm is not simply a constant times $e^{-t}$.
+
+## Rayleigh quotients and constrained variance
+
+For symmetric $C$, write $x=Qz$ in an orthonormal eigenbasis. On the unit sphere, $x^TCx=\sum_i\lambda_i z_i^2$ with $\sum_i z_i^2=1$. The maximum is the largest eigenvalue, attained in its eigenspace. If the first $j$ eigenvectors are excluded by orthogonality constraints, the maximum is the next ordered eigenvalue. This gives the successive variance-maximization principle used in PCA.
+
+**Worked example --- Correlated assays.** For $C=\begin{pmatrix}4&2\\2&4\end{pmatrix}$, a unit-weight composite $w=(\cos\theta,\sin\theta)^T$ has variance $4+2\sin(2\theta)$. The maximum is 6 at $\theta=\pi/4$ and the minimum is 2 at $\theta=-\pi/4$. A unit-norm constraint is essential: without it, rescaling weights makes variance unbounded. Maximizing variance does not establish clinical usefulness.
+
+::: center
+![image](chapter06/figures/rayleigh.png){width="75%"}
+:::
+
+For positive definite $C$, the ellipsoid $x^TC^{-1}x=1$ has semiaxes $\sqrt{\lambda_i}$ in eigenvector directions. If $C$ is singular, the inverse does not exist; variability is restricted to its range. For instance, exact duplicate assays have covariance $\begin{pmatrix}1&1\\1&1\end{pmatrix}$ and zero variance in the difference direction.
+
+## Absorbing Markov chains and clinical pathways
+
+Consider a hypothetical four-state pathway: stable, monitored, recovered, and transferred. The last two states are absorbing for the duration of the study. With transient states first and column probabilities, write $$P=\begin{pmatrix}Q&0\\R&I\end{pmatrix},\quad Q=\begin{pmatrix}.6&.2\\.2&.5\end{pmatrix},\quad R=\begin{pmatrix}.15&.2\\.05&.1\end{pmatrix}.$$ Each column sums to one. The maximum column sum of $Q$ is .8, so $\rho(Q)\leq .8<1$. The fundamental matrix is $$F=\sum_{k=0}^{\infty}Q^k=(I-Q)^{-1}=\frac1{.16}\begin{pmatrix}.5&.2\\.2&.4\end{pmatrix}.$$ Entry $F_{ij}$ is the expected number of visits to transient state $i$ starting in transient state $j$, counting the initial visit. This follows by summing the probabilities of being in state $i$ at each time. Expected time to absorption is $\mathbf1^TF$, namely $(4.375,3.75)$. The absorption probability matrix is $$RF=\begin{pmatrix}.71875&.6875\\.28125&.3125\end{pmatrix}.$$ For a patient initially stable, the probability of recovery before transfer is .71875 under the specified model. Absorption here is a study definition, not a claim that recovery is permanent in reality.
+
+::: center
+![image](chapter06/figures/absorption.png){width="80%"}
+:::
+
+##### Guided practice 7.
+
+For an initial cohort split equally between the two transient states, calculate expected time to absorption and probability of recovery. Explain why the stationary distribution depends on the initial cohort.
+
+## Extended computational laboratory: R
+
+The following base R script checks the characteristic identity, Jordan-chain solution, covariance optimization and absorption calculations. Use linear solves rather than forming inverses for individual right-hand sides.
+
+    P <- matrix(c(.9,.1,.2,.8),2)
+    stopifnot(max(abs(P%*%P-1.7*P+.7*diag(2))) < 1e-10)
+    A <- matrix(c(-1,1,0,0,-1,1,0,0,-1),3)
+    N <- A+diag(3); t <- 2
+    E <- exp(-t)*(diag(3)+t*N+t^2*N%*%N/2)
+    stopifnot(max(abs(E[,1]-exp(-t)*c(1,t,t^2/2))) < 1e-10)
+    C <- matrix(c(4,2,2,4),2)
+    stopifnot(all.equal(eigen(C,symmetric=TRUE)$values,c(6,2)))
+    Q <- matrix(c(.6,.2,.2,.5),2)
+    R <- matrix(c(.15,.05,.2,.1),2)
+    F <- solve(diag(2)-Q)
+    stopifnot(all.equal(colSums(F),c(4.375,3.75)))
+    stopifnot(all.equal(colSums(R%*%F),c(1,1)))
+    print(F); print(R%*%F)
+
+## Extended computational laboratory: Python
+
+The corresponding Python script uses NumPy and SciPy. Compare the analytic Jordan solution with the matrix exponential, and verify probability conservation independently of eigenvalue calculations.
+
+    import numpy as np
+    from scipy.linalg import expm
+    P = np.array([[.9,.2],[.1,.8]])
+    assert np.allclose(P@P-1.7*P+.7*np.eye(2),0)
+    A = np.array([[-1,0,0],[1,-1,0],[0,1,-1]])
+    t = 2.
+    assert np.allclose(expm(t*A)[:,0],np.exp(-t)*np.array([1,t,t*t/2]))
+    C = np.array([[4,2],[2,4]])
+    assert np.allclose(np.linalg.eigvalsh(C),[2,6])
+    Q = np.array([[.6,.2],[.2,.5]])
+    R = np.array([[.15,.2],[.05,.1]])
+    F = np.linalg.solve(np.eye(2)-Q,np.eye(2))
+    assert np.allclose(F.sum(axis=0),[4.375,3.75])
+    assert np.allclose((R@F).sum(axis=0),1)
+    print(F, R@F, sep='\n')
+
+## Additional review exercises
+
+1.  Expand the characteristic polynomial of the three-stage recovery matrix.
+
+2.  Find an eigenvector for eigenvalue $-.8$ in that matrix.
+
+3.  For the four-channel covariance example, find an orthonormal basis for the eigenvalue 2 eigenspace.
+
+4.  Use Cayley--Hamilton to compute $P^3$ for the two-state transition matrix.
+
+5.  Prove that a nilpotent matrix with $N^3=0$ has exponential $I+tN+t^2N^2/2$.
+
+6.  Find the geometric multiplicity of the eigenvalue of a single Jordan block of size 4.
+
+7.  For the equal-rate tracer model, find the time at which stage 3 peaks.
+
+8.  Compute the eigenvalues of $\begin{pmatrix}-2&-9\\1&-2\end{pmatrix}$ and find a diagonal similarity to a scaled rotation generator.
+
+9.  Find the minimum Rayleigh quotient of $\begin{pmatrix}5&-2\\-2&5\end{pmatrix}$.
+
+10. Explain why the covariance matrix of duplicate assays is singular.
+
+11. For the absorbing pathway, compute the probability of remaining transient after two visits starting stable.
+
+12. Verify that columns of $RF$ sum to one using $\mathbf1^TR=\mathbf1^T(I-Q)$.
+
+13. Explain why an absorbing chain can have multiple stationary distributions even if all transient states communicate.
+
+14. Change the stable-to-recovered probability by +.05 and stable-to-stable by -.05. Recompute expected absorption times and interpret the change.
+
+### Project 4: competing outcomes in a clinical pathway
+
+Design a synthetic four-state pathway with two transient and two absorbing states. Document the transition convention, construct $Q$ and $R$, verify $\rho(Q)<1$, and derive the fundamental matrix and absorption probabilities. Simulate 10,000 independent trajectories with a fixed random seed in each language. Compare empirical mean absorption times and proportions with analytic predictions, reporting Monte Carlo standard errors. Perturb two transition probabilities while preserving nonnegativity and column sums. Discuss why constant transition probabilities and absorbing outcome definitions may be inadequate for actual clinical data. Submit a reproducible report with a state diagram, convergence plots, code and a limitations section.
+
+## Nonnegative matrices and Perron--Frobenius theory
+
+A matrix is nonnegative if every entry is nonnegative. This is an entrywise property, distinct from positive semidefiniteness. For example, a transmission matrix can be nonnegative without being symmetric. A nonnegative matrix is irreducible when its directed graph is strongly connected; an edge from $j$ to $i$ exists when $a_{ij}>0$. It is primitive when some positive integer power has strictly positive entries.
+
+**Theorem --- Perron--Frobenius, primitive case.** If $A$ is primitive, its spectral radius $r>0$ is a simple eigenvalue with strictly positive right and left eigenvectors. Every other eigenvalue has modulus strictly smaller than $r$.
+
+We state the general theorem without proof. Its convergence consequence follows from the Jordan representation: if $Av=rv$, $w^TA=rw^T$ and $w^Tv=1$, then $r^{-k}A^k\to vw^T$. Each remaining Jordan block contributes a polynomial in $k$ multiplied by an exponentially decaying factor. Thus for a nonzero nonnegative initial vector the normalized composition approaches $v/\mathbf1^Tv$.
+
+**Worked example --- Alternating patient states.** The matrix $P=\begin{pmatrix}0&1\\1&0\end{pmatrix}$ is irreducible but not primitive. Its eigenvalues are $1,-1$. The stationary distribution is $(1/2,1/2)^T$, yet an initially concentrated cohort alternates between states indefinitely. Existence of a stationary distribution does not guarantee convergence to it.
+
+**Worked example --- Three clinical states.** Consider the synthetic transition matrix $$P=\begin{pmatrix}.7&.2&.1\\.2&.6&.2\\.1&.2&.7\end{pmatrix}.$$ It is positive and column-stochastic. The vectors $(1,1,1)^T$, $(1,0,-1)^T$ and $(1,-2,1)^T$ have eigenvalues $1,.6,.4$. An initially stable cohort has the decomposition $$e_1=\tfrac13(1,1,1)^T+\tfrac12(1,0,-1)^T+\tfrac16(1,-2,1)^T.$$ After $k$ visits multiply the second and third terms by $.6^k$ and $.4^k$. The limiting proportions are equal, but the approach depends on initial composition.
+
+##### Guided practice 8.
+
+Starting in the middle state, derive the state probabilities after $k$ visits. Which mode disappears?
+
+## Power iteration and spectral gaps
+
+Power iteration repeatedly computes $z_{k+1}=Ax_k$ and $x_{k+1}=z_{k+1}/\|z_{k+1}\|_2$. For a symmetric matrix with $|\lambda_1|>|\lambda_2|\ge\cdots$, expand the initial vector in an orthonormal eigenbasis. If its first coefficient is nonzero, the ratio of the $j$th to first coefficient after $k$ steps is $(c_j/c_1)(\lambda_j/\lambda_1)^k$. The direction converges up to sign. A negative dominant eigenvalue can cause sign alternation. For general matrices, defective blocks and poorly conditioned eigenvectors can slow convergence.
+
+**Worked example --- Estimating a dominant covariance direction.** For $C=\begin{pmatrix}4&2\\2&4\end{pmatrix}$, start with $x_0=e_1$. The unnormalized first two iterates are $(4,2)^T$ and $(20,16)^T$. Their Rayleigh quotients are $5.6$ and $244/41\approx5.9512$, respectively. The limiting quotient is 6. The relative eigenvalue magnitude is $1/3$, so the unwanted component decays rapidly.
+
+A practical stopping rule checks $\|Ax-\widehat\lambda x\|_2$ relative to $\|A\|_2\|x\|_2$. A small residual is a backward accuracy indicator, not a guarantee of a small forward error for a nonnormal matrix. The spectral gap for a primitive stochastic matrix is $1-\max_{j\ne1}|\lambda_j|$. For symmetric stochastic matrices the Euclidean distance to stationarity is bounded by $(1-\text{gap})^k$ times the initial distance. This follows immediately by expanding the centered vector in the orthonormal eigenbasis.
+
+::: center
+![image](chapter06/figures/gap.png){width="76%"}
+:::
+
+##### Guided practice 9.
+
+Compare the number of iterations needed to reduce an unwanted mode below .01 when its relative magnitude is .6 versus .9.
+
+## Eigenvalue localization and perturbation
+
+**Theorem --- Gershgorin.** Every eigenvalue of $A$ lies in at least one disk $|z-a_{ii}|\le\sum_{j\ne i}|a_{ij}|$.
+
+**Proof.** Choose an eigenvector $v$ and an index $i$ maximizing $|v_i|>0$. The eigenvector equation gives $(\lambda-a_{ii})v_i=\sum_{j\ne i}a_{ij}v_j$. Divide by $|v_i|$ and apply the triangle inequality.
+
+**Worked example --- Feedback stability without eigenvalue computation.** For $A=\begin{pmatrix}-4&1&.5\\2&-5&1\\0&1&-3\end{pmatrix}$, the disk centers are $-4,-5,-3$ and radii $1.5,3,1$. Every disk lies strictly in the left half-plane. Therefore the linear deviation model is asymptotically stable. This is a sufficient test, not a necessary one.
+
+**Theorem --- Simple eigenvalue sensitivity.** Suppose $A(s)$ is differentiable and $\lambda(s)$ is a simple eigenvalue with differentiable eigenvector $v(s)$. For a left eigenvector $w^TA=\lambda w^T$, $$\lambda'(s)=\frac{w^TA'(s)v}{w^Tv}.$$ Here the formula uses real eigenpairs; for complex eigenpairs use a conjugate-transposed left eigenvector satisfying $w^*A=\lambda w^*$.
+
+**Proof.** Differentiate $Av=\lambda v$ and multiply by $w^T$. The terms containing $v'$ cancel. A simple eigenvalue has nonzero left-right pairing, permitting division.
+
+**Worked example --- Transmission sensitivity.** For $K=\begin{pmatrix}.8&.4\\.3&.7\end{pmatrix}$ the dominant eigenvalue is 1.1. Right and left eigenvectors can be chosen as $v=(4,3)^T$ and $w=(1,1)^T$. Increasing $K_{12}$ by $s$ gives derivative $3/7$. Reducing this entry by .1 therefore predicts a first-order reduction of about .04286. The exact new eigenvalue is $(1.5+\sqrt{.37})/2\approx1.05414$. The difference illustrates the local nature of the derivative.
+
+For a symmetric matrix and unit eigenvector, the derivative is $v^TA'v$. More generally the first-order sensitivity to a perturbation $E$ is bounded by $\|w\|\|v\|\|E\|/|w^Tv|$. Nearly orthogonal left and right eigenvectors can amplify small perturbations. For symmetric matrices the Rayleigh quotient also gives the exact bound $|\lambda_{\max}(A+E)-\lambda_{\max}(A)|\le\|E\|_2$ for symmetric $E$, by maximizing over unit vectors in both directions.
+
+##### Guided practice 10.
+
+Find the derivative of the dominant eigenvalue of $K$ with respect to each of its four entries. Explain why reducing one entry need not have the same effect as reducing another.
+
+## Continuous-time Markov chains
+
+Unlike a discrete transition probability, a transition rate has units of inverse time. We retain the column-vector convention. A generator $G$ has nonnegative off-diagonal entries and zero column sums. For a time-homogeneous finite-state chain, $p'(t)=Gp(t)$ and $p(t)=e^{tG}p(0)$. The entry $(i,j)$ of $e^{tG}$ is the probability of occupying state $i$ at time $t$ given state $j$ initially.
+
+**Theorem --- Uniformization.** If $q\ge\max_j(-g_{jj})$ and $q>0$, then $B=I+G/q$ is column-stochastic and $$e^{tG}=e^{-qt}\sum_{k=0}^{\infty}\frac{(qt)^k}{k!}B^k.$$
+
+**Proof.** The choice of $q$ ensures nonnegative diagonal entries and all column sums equal one. Since $G=q(B-I)$ and $B$ commutes with $I$, factor the exponential and expand its power series. The coefficients are Poisson probabilities, so the result is nonnegative with unit column sums.
+
+This representation also supplies a numerical method: truncate at $m$ and bound the missing probability mass by the Poisson upper tail $\Pr\{N>m\}$ for $N\sim\operatorname{Poisson}(qt)$. The truncated matrix is substochastic, not exactly stochastic.
+
+**Worked example --- Hospital monitoring and discharge.** Use states admitted, monitored and discharged, with synthetic daily rates $$G=\begin{pmatrix}-.5&.1&0\\.3&-.4&0\\.2&.3&0\end{pmatrix}.$$ The first two states are transient. Their subgenerator $T$ has eigenvalues $(-.9\pm\sqrt{.13})/2$, both negative. The discharge probability at time $t$ is one minus the sum of the first two components. The matrix of expected occupation times is $$\int_0^\infty e^{tT}\,dt=-T^{-1}=\frac1{.17}\begin{pmatrix}.4&.1\\.3&.5\end{pmatrix}.$$ An initially admitted patient therefore has expected time to discharge $.7/.17\approx4.118$ days under the model. An initially monitored patient has expected time $.6/.17\approx3.529$ days. These are synthetic model expectations, not actual hospital estimates.
+
+::: center
+![image](chapter06/figures/hospital.png){width="76%"}
+:::
+
+##### Guided practice 11.
+
+Construct $B$ using $q=.5$. Verify the column sums and explain why a one-day transition matrix is not generally $I+G$.
+
+## Multi-group transmission and intervention allocation
+
+A next-generation matrix $K$ maps expected infections in one generation to the next under an early-generation linear approximation. The entry $K_{ij}$ describes expected infections in group $i$ generated by one infected individual in group $j$. For a primitive matrix, the dominant eigenvalue determines asymptotic growth per generation. The model assumes fixed conditions and does not account for susceptible depletion.
+
+**Worked example --- Comparing hypothetical reductions.** For the earlier two-group matrix, a 20% reduction in the first column gives $K_a=\begin{pmatrix}.64&.4\\.24&.7\end{pmatrix}$, while reducing the second column gives $K_b=\begin{pmatrix}.8&.32\\.3&.56\end{pmatrix}$. The respective spectral radii are $(1.34+\sqrt{.3876})/2\approx .9813$ and $(1.36+\sqrt{.4416})/2\approx1.0123$. The first reduction crosses the threshold in this synthetic example. This is not an intervention recommendation: costs, feasibility, uncertainty and group sizes are absent.
+
+The derivative for a fractional reduction in column $j$ is $-r w_jv_j/(w^Tv)$ at zero reduction, because $w^TK=r w^T$. For the example the derivatives are $-4.4/7$ and $-3.3/7$. The first-order prediction is useful for small changes, but finite changes require recomputing the spectral radius.
+
+## Computational laboratory: R
+
+Use base R for power iteration, eigenvalue sensitivity and uniformization. Compare the Poisson truncation with the exact occupation-time formula.
+
+    C <- matrix(c(4,2,2,4),2)
+    x <- c(1,0)
+    for (k in 1:15) {
+      z <- C %*% x
+      x <- z / sqrt(sum(z^2))
+    }
+    lam <- drop(t(x) %*% C %*% x)
+    stopifnot(abs(lam-6)<1e-10)
+    K <- matrix(c(.8,.3,.4,.7),2)
+    rho <- function(A) max(Mod(eigen(A)$values))
+    E <- matrix(c(0,0,1,0),2)
+    h <- 1e-5
+    stopifnot(abs((rho(K+h*E)-rho(K-h*E))/(2*h)-3/7)<1e-8)
+    G <- matrix(c(-.5,.3,.2,.1,-.4,.3,0,0,0),3)
+    q <- .5; t <- 7
+    B <- diag(3)+G/q
+    power <- diag(3); U <- matrix(0,3,3)
+    for (k in 0:30) {
+      U <- U + dpois(k,q*t)*power
+      power <- B %*% power
+    }
+    stopifnot(max(abs(colSums(U)-1))<1e-10)
+    F <- solve(-G[1:2,1:2])
+    print(lam); print(colSums(F)); print(U[,1])
+    print(rho(K %*% diag(c(.8,1))))
+    print(rho(K %*% diag(c(1,.8))))
+
+## Computational laboratory: Python
+
+Use NumPy and SciPy to compare uniformization with a matrix exponential. The assertions check mathematical invariants rather than relying on printed output alone.
+
+    import numpy as np
+    from scipy.linalg import expm
+    from scipy.stats import poisson
+    C = np.array([[4., 2.], [2., 4.]])
+    x = np.array([1., 0.])
+    for k in range(15):
+        z = C @ x
+        x = z / np.linalg.norm(z)
+    lam = x @ C @ x
+    assert abs(lam - 6) < 1e-10
+    K = np.array([[.8, .4], [.3, .7]])
+    rho = lambda A: max(abs(np.linalg.eigvals(A)))
+    E = np.array([[0., 1.], [0., 0.]])
+    h = 1e-5
+    assert abs((rho(K+h*E)-rho(K-h*E))/(2*h)-3/7)<1e-8
+    G = np.array([[-.5,.1,0],[.3,-.4,0],[.2,.3,0]])
+    q, t = .5, 7
+    B = np.eye(3)+G/q
+    power = np.eye(3)
+    U = np.zeros((3,3))
+    for k in range(31):
+        U += poisson.pmf(k,q*t)*power
+        power = B @ power
+    assert np.allclose(U,expm(t*G))
+    assert np.allclose(U.sum(axis=0),1)
+    F = np.linalg.solve(-G[:2,:2],np.eye(2))
+    print(lam, F.sum(axis=0), U[:,0])
+    print(rho(K@np.diag([.8,1])),rho(K@np.diag([1,.8])))
+
+## Additional review exercises
+
+1.  Give a nonnegative matrix that is not positive semidefinite.
+
+2.  Show that the alternating two-state chain has period two.
+
+3.  Find the stationary distribution of the three-state example and its spectral gap.
+
+4.  Calculate the first two iterates from $e_2$ for the covariance example.
+
+5.  Explain why power iteration starting in the smaller eigenspace cannot recover the dominant eigenvector in exact arithmetic.
+
+6.  Find Gershgorin disks for $\begin{pmatrix}-3&1\\2&-4\end{pmatrix}$ and infer stability.
+
+7.  For $A(s)=\operatorname{diag}(2+s,1)$ find the derivative of its dominant eigenvalue near zero.
+
+8.  Compute the first-order change in $\rho(K)$ if $K_{21}$ decreases by .05.
+
+9.  Verify the generator conditions for the hospital example.
+
+10. Calculate the initial discharge probability derivative for an admitted patient.
+
+11. Find the mean holding time in the monitored state.
+
+12. Derive the expected occupation-time matrix for $T=\operatorname{diag}(-.2,-.4)$.
+
+13. Explain why a rate of 2 per day is valid although a probability of 2 is not.
+
+14. Compare uniform scaling of $K$ by .9 with reducing only its first column by .1.
+
+15. Explain why the dominant eigenvector of a next-generation matrix does not predict final epidemic size.
+
+### Project 5: Hospital pathways and sensitivity
+
+Design a synthetic four-state generator with two transient and two absorbing states. Document rates and units. Derive expected occupation times and absorption probabilities using the transient block. Compute transition probabilities at days 1, 3, 7 and 14 using uniformization in R and a matrix exponential in Python. Compare methods with a stated truncation tolerance. Perturb one rate while adjusting its diagonal entry to preserve column sums. Report changes in expected length of stay and competing outcome probabilities. Include a transition diagram, code, a table of numerical checks and a discussion of the constant-rate and Markov assumptions.
+
+## Generalized eigenvalue problems
+
+In mechanical models the acceleration of a system is often weighted by a mass matrix. Consider $M q''+Kq=0$, where $M$ and $K$ are symmetric positive definite. Substituting $q(t)=v\cos(\omega t)$ yields $Kv=\omega^2 Mv$. The eigenvalue is a squared angular frequency, not a growth rate. Units of $K$ and $M$ must be consistent.
+
+**Theorem.** If $M$ is symmetric positive definite and $K$ is symmetric, the generalized eigenproblem $Kv=\lambda Mv$ admits a basis of real eigenvectors orthonormal in the $M$ inner product.
+
+**Proof.** Write $M=LL^T$ by Cholesky factorization. With $z=L^Tv$, the equation becomes $L^{-1}KL^{-T}z=\lambda z$. This matrix is symmetric and therefore has an orthonormal eigenbasis. Transforming back gives $v_i^TMv_j=z_i^Tz_j=\delta_{ij}$.
+
+**Worked example --- Idealized two-segment biomechanics.** Let $M=\operatorname{diag}(2,1)$ and $K=\begin{pmatrix}4&-2\\-2&3\end{pmatrix}$. The determinant of $K-\lambda M$ is $2(\lambda-1)(\lambda-4)$. The modes $(1,1)^T$ and $(1,-2)^T$ have squared frequencies 1 and 4. Their $M$ inner product is $2-2=0$. Normalizing gives $v_1=(1,1)^T/\sqrt3$ and $v_2=(1,-2)^T/\sqrt6$. For initial displacement $q_0=(1,0)^T$ and zero velocity, the modal coefficients are $v_i^TMq_0$, so $$q(t)=\tfrac23(1,1)^T\cos t+\tfrac13(1,-2)^T\cos2t.$$ The model illustrates coupled motion; it is not a patient-specific biomechanical prediction.
+
+##### Guided practice 12.
+
+For $M=\operatorname{diag}(2,3)$ and $K=\operatorname{diag}(8,3)$, find the frequencies and an $M$-orthonormal basis.
+
+## Matrix functions and reliable exponentials
+
+For a convergent power series $f(z)=\sum a_jz^j$, define $f(A)=\sum a_jA^j$. Similarity transformations commute with this construction. On a Jordan block $J=\lambda I+N$ with $N^m=0$, Taylor expansion gives $f(J)=\sum_{j=0}^{m-1}f^{(j)}(\lambda)N^j/j!$. This explains why evaluating a function at eigenvalues alone is insufficient for defective matrices.
+
+**Worked example --- A repeated clearance rate.** For $A=\begin{pmatrix}-2&1\\0&-2\end{pmatrix}$, the exponential is $e^{-2t}\begin{pmatrix}1&t\\0&1\end{pmatrix}$. In contrast, applying the scalar exponential to each entry gives nonzero off-diagonal entries even at $t=0$, violating $e^{0A}=I$.
+
+For a numerical approximation, let $B=tA/2^s$ and compute $S_m=\sum_{j=0}^m B^j/j!$. Repeated squaring approximates $e^{tA}$ by $S_m^{2^s}$. For a submultiplicative norm the initial truncation error is at most $e^{\|B\|}\|B\|^{m+1}/(m+1)!$, by bounding the scalar exponential tail. Squaring can amplify errors, so the bound applies to the initial series, not automatically to the final result. Production algorithms typically use scaling and squaring with rational approximants rather than this elementary Taylor implementation.
+
+## Nonnormal dynamics and transient amplification
+
+A real matrix is normal if $AA^T=A^TA$. Normal matrices have an orthonormal eigenbasis over the complex numbers. A nonnormal matrix can have strongly nonorthogonal eigenvectors; its eigenvalues describe asymptotic rates but may conceal substantial short-term amplification.
+
+**Worked example --- Coupled physiological deviations.** Let $A=\begin{pmatrix}-1&6\\0&-2\end{pmatrix}$ and $x_0=e_2$. Both eigenvalues are negative, yet $$x(t)=\begin{pmatrix}6(e^{-t}-e^{-2t})\\e^{-2t}\end{pmatrix}.$$ At $t=\log2$, the first deviation is 1.5 and the second is .25, so the norm is $\sqrt{37}/4>1$. The system is asymptotically stable but does not contract every initial disturbance monotonically.
+
+::: center
+![image](chapter06/figures/transient.png){width="78%"}
+:::
+
+The instantaneous energy derivative is $(\|x\|^2)'=x^T(A+A^T)x$. Thus a positive eigenvalue of the symmetric part $(A+A^T)/2$ implies that some initial condition grows initially. The maximum amplification at a fixed time is $\|e^{tA}\|_2$, the largest singular value of the exponential, a concept developed further in Chapter 7.
+
+##### Guided practice 13.
+
+Replace 6 by 2 in the preceding example. Compute the symmetric part and determine whether the Euclidean norm can increase initially.
+
+## Lyapunov stability and weighted energy
+
+**Theorem.** If all eigenvalues of $A$ have negative real parts and $Q$ is symmetric positive definite, there exists a unique symmetric positive definite $H$ satisfying $A^TH+HA=-Q$.
+
+**Proof.** Set $H=\int_0^\infty e^{tA^T}Qe^{tA}\,dt$. The exponential decay of stable Jordan blocks guarantees convergence. For nonzero $x$, the integrand in $x^THx$ is positive at zero and continuous, proving positivity. Integrating the derivative of the integrand yields the equation. If $D$ is the difference of two solutions, $e^{tA^T}De^{tA}$ is constant and tends to zero, hence $D=0$.
+
+Along a solution, $V(x)=x^THx$ satisfies $V'=-x^TQx$. In particular, $$V'\leq-\lambda_{\min}(Q)V/\lambda_{\max}(H).$$, so $V$ decays exponentially. This weighted measure may decrease even when the Euclidean norm temporarily grows.
+
+**Worked example --- A weighted homeostasis measure.** For the preceding nonnormal matrix and $Q=I$, write $H=\begin{pmatrix}a&b\\b&c\end{pmatrix}$. Matching entries gives $-2a=-1$, $6a-3b=0$, $12b-4c=-1$. Hence $a=1/2$, $b=1$, $c=13/4$. Its determinant is $5/8>0$, so it is positive definite. The weighted energy decreases strictly for every nonzero state.
+
+##### Guided practice 14.
+
+Solve the Lyapunov equation with $A=\operatorname{diag}(-1,-3)$ and $Q=I$. Find a bound on the decay rate of $V$.
+
+## Forced systems and sustained inputs
+
+For $x'=Ax+Bu(t)$, multiplying by $e^{-tA}$ and integrating yields the variation-of-constants formula $$x(t)=e^{tA}x_0+\int_0^t e^{(t-s)A}Bu(s)\,ds.$$ For constant $u$ and invertible $A$, the equilibrium is $x_*=-A^{-1}Bu$; equivalently solve $Ax_*=-Bu$. Then $x(t)=x_*+e^{tA}(x_0-x_*)$. Stability describes deviations from equilibrium, not necessarily decay to zero.
+
+**Worked example --- Synthetic tracer infusion.** Let $A=\begin{pmatrix}-2&1\\1&-2\end{pmatrix}$, $B=e_1$, $u=3$, and $x_0=0$. Solving gives $x_*=(2,1)^T$. The common and difference modes have rates $-1$ and $-3$. Therefore $$x(t)=\begin{pmatrix}2\\1\end{pmatrix}-\tfrac32e^{-t}\begin{pmatrix}1\\1\end{pmatrix}-\tfrac12e^{-3t}\begin{pmatrix}1\\-1\end{pmatrix}.$$ If input stops at time $T$, use $x(T)$ as the initial condition for the homogeneous system. This is a dimensionless teaching example, not a dosing recommendation.
+
+::: center
+![image](chapter06/figures/forced.png){width="78%"}
+:::
+
+## Linearization of nonlinear biological systems
+
+For $x'=f(x)$ with continuously differentiable $f$, an equilibrium satisfies $f(x_*)=0$. Writing $z=x-x_*$ gives $z'=Jz+o(\|z\|)$, where $J=Df(x_*)$. If all eigenvalues of $J$ have negative real parts, the equilibrium is locally asymptotically stable. A positive real part implies instability. Eigenvalues on the imaginary axis may make linearization inconclusive. These are local conclusions, not guarantees for arbitrary initial conditions.
+
+**Worked example --- Resource-limited cell growth.** Consider $n'=rn(1-n/K)$ for $r,K>0$. The equilibria are 0 and $K$. The derivative is $r(1-2n/K)$, giving eigenvalues $r$ and $-r$. Zero is unstable and $K$ is locally asymptotically stable. The parameter $K$ is an assumed carrying capacity, not a measured clinical limit.
+
+**Worked example --- Two-variable feedback.** Consider $x'= -2x+y$, $y'= -x-y-y^3$. The only equilibrium is zero: $y=2x$ implies $-3x-8x^3=0$. The Jacobian at zero is $\begin{pmatrix}-2&1\\-1&-1\end{pmatrix}$ with eigenvalues $(-3\pm i\sqrt3)/2$. Moreover $V=x^2+y^2$ satisfies $V'=-4x^2-2y^2-2y^4\leq-2V$, proving global exponential decay in this particular model.
+
+## Compartmental structure and identifiability
+
+For amounts in three compartments, consider $$A=\begin{pmatrix}-2&0&0\\1&-2&0\\0&1&-1\end{pmatrix},\qquad y=Cx.$$ The off-diagonal entries describe transfers and the negative column sums describe elimination. With nonnegative initial amounts, positivity follows from $e^{tA}=e^{-ct}e^{t(A+cI)}$ for sufficiently large $c$, because $A+cI$ is entrywise nonnegative. The total derivative is $-x_1-x_2-x_3$; hence the total is exactly $e^{-t}$ times its initial value. Total-only measurement cannot distinguish the three initial amounts.
+
+**Theorem --- Linear observability.** For known $A,C$, the initial state is uniquely determined by exact continuous output on an interval containing zero if and only if the stacked matrix $\mathcal O=(C^T,(CA)^T,\ldots,(CA^{n-1})^T)^T$ has full column rank.
+
+**Proof.** Output derivatives at zero are $CA^jx_0$. Full rank determines $x_0$. Conversely, a nonzero vector in the kernel of the stack is annihilated by all higher powers by Cayley--Hamilton. Its output is identically zero by the exponential series, so initial states differing by that vector cannot be distinguished.
+
+**Worked example --- Selecting a sensor.** For $C=(1,1,1)$ the observability matrix has rank one. For $C=(0,0,1)$ its rows are $(0,0,1)$, $(0,1,-1)$ and $(1,-3,1)$, giving determinant $-1$ and full rank. Observing the downstream compartment theoretically identifies the initial state, but noisy derivative estimation can be unstable. Observability for known parameters is distinct from identifying unknown transfer rates.
+
+##### Guided practice 15.
+
+For $C=(1,0,0)$, compute the observability rank and explain which initial quantities are invisible.
+
+## Computational laboratory: R
+
+Use base R for the generalized eigenproblem, Lyapunov equation and observability checks. The explicit exponential formulas provide reference values.
+
+    M <- diag(c(2, 1))
+    K <- matrix(c(4,-2,-2,3), 2)
+    L <- t(chol(M))
+    S <- solve(L, K) %*% solve(t(L))
+    e <- eigen(S, symmetric=TRUE)
+    V <- solve(t(L), e$vectors)
+    stopifnot(max(abs(t(V)%*%M%*%V-diag(2))) < 1e-10)
+    A <- matrix(c(-1,0,6,-2), 2)
+    H <- matrix(solve(kronecker(diag(2),t(A)) +
+                      kronecker(t(A),diag(2)), -as.vector(diag(2))),2)
+    stopifnot(max(abs(t(A)%*%H+H%*%A+diag(2))) < 1e-10)
+    F <- matrix(c(-2,1,1,-2),2)
+    print(solve(F,c(-3,0)))
+    G <- matrix(c(-2,1,0,0,-2,1,0,0,-1),3)
+    for (C in list(matrix(1,1,3),matrix(c(0,0,1),1))) {
+      O <- rbind(C,C%*%G,C%*%G%*%G)
+      print(qr(O)$rank)
+    }
+    print(e$values); print(H)
+
+## Computational laboratory: Python
+
+Use SciPy's symmetric generalized eigensolver and Lyapunov solver. Verify residuals and compare the numerical exponential with the analytic transient trajectory.
+
+    import numpy as np
+    from scipy.linalg import eigh, expm, solve_continuous_lyapunov
+    M = np.diag([2., 1.])
+    K = np.array([[4., -2.], [-2., 3.]])
+    lam, V = eigh(K, M)
+    assert np.allclose(lam, [1, 4])
+    assert np.allclose(V.T @ M @ V, np.eye(2))
+    A = np.array([[-1., 6.], [0., -2.]])
+    H = solve_continuous_lyapunov(A.T, -np.eye(2))
+    assert np.allclose(H, [[.5, 1], [1, 3.25]])
+    t = np.log(2)
+    x = expm(t*A) @ [0, 1]
+    assert np.allclose(x, [1.5, .25])
+    F = np.array([[-2., 1.], [1., -2.]])
+    steady = np.linalg.solve(F, [-3., 0.])
+    assert np.allclose(steady, [2, 1])
+    G = np.array([[-2., 0., 0.], [1., -2., 0.], [0., 1., -1.]])
+    for C in [np.ones(3), np.array([0., 0., 1.])]:
+        O = np.vstack([C, C@G, C@G@G])
+        print('Observability rank:', np.linalg.matrix_rank(O))
+    assert np.allclose(np.ones(3)@G, -np.ones(3))
+    print('Generalized eigenvalues:', lam, 'Lyapunov matrix:', H)
+
+## Additional review exercises
+
+1.  Derive the generalized eigenvalues for $M=\operatorname{diag}(1,2)$, $K=\operatorname{diag}(9,8)$.
+
+2.  Prove that distinct generalized eigenvectors are $M$-orthogonal when $K$ and $M$ are symmetric.
+
+3.  Find $e^{tA}$ for $A=-3I+N$, where $N^3=0$.
+
+4.  Explain why entrywise exponentiation is not a matrix exponential.
+
+5.  For the nonnormal example, find the peak of the first component.
+
+6.  Compute the eigenvalues of the symmetric part of that matrix.
+
+7.  Verify the stated Lyapunov matrix by direct multiplication.
+
+8.  Prove that $V'\leq-cV$ implies $V(t)\leq e^{-ct}V(0)$.
+
+9.  Find the equilibrium of the forced tracer model with $u=6$.
+
+10. Derive the response to a constant input for scalar $x'=-2x+4$, $x(0)=1$.
+
+11. Linearize $x'=x-x^3$ at all equilibria and classify them.
+
+12. Give two scalar nonlinear systems with zero linearization but different stability.
+
+13. For the three-compartment model, prove total amount decays at rate one.
+
+14. Compute observability rank for $C=(0,1,0)$.
+
+15. Explain why exact observability does not guarantee accurate recovery from noisy samples.
+
+### Project 6: physiological feedback and sensor selection {#project-6-physiological-feedback-and-sensor-selection .unnumbered}
+
+Construct a synthetic three-compartment system with nonnegative transfer rates and explicit elimination. Compare two sensor choices using observability rank and singular values of a sampled output matrix whose rows are $Ce^{t_iA}$. Generate noisy outputs at ten equally spaced times using a documented random seed. Estimate the initial state by least squares, compare error across sensors and repeat for at least 100 noise realizations. Separately compare a normal stable feedback matrix with a nonnormal stable matrix having the same eigenvalues; plot the Euclidean norm and a Lyapunov energy. Submit derivations, both languages' code, plots, units and assumptions, and discuss the difference between state recovery and parameter identification.
+
+## Discrete Lyapunov equations and sampled physiology
+
+A sensor that records at equally spaced visits produces a discrete sequence. For deviations from equilibrium, write $x_{k+1}=Ax_k$. The matrix $A$ maps one observation interval to the next; its eigenvalues are dimensionless and depend on the interval. If a continuous generator is $G$, exact sampling at interval $h$ gives $A=e^{hG}$, not $I+hG$ except as a first-order approximation.
+
+**Theorem.** If $\rho(A)<1$ and $Q$ is symmetric positive definite, there is a unique symmetric positive definite solution of $H-A^THA=Q$.
+
+**Proof.** Set $H=\sum_{j=0}^{\infty}(A^j)^TQA^j$. Jordan form bounds $\|A^j\|$ by a constant times $r^j$ for some $\rho(A)<r<1$, so the series converges absolutely. The first term is positive definite and all remaining terms are positive semidefinite. Shifting the series proves the equation. If two solutions differ by $D$, then $D=(A^k)^TDA^k\to0$, proving uniqueness.
+
+Consequently $V(x)=x^THx$ satisfies $V(x_{k+1})-V(x_k)=-x_k^TQx_k$. Conversely, if positive definite $H,Q$ satisfy the equation, evaluating it on a complex eigenvector gives $(1-|\lambda|^2)v^*Hv=v^*Qv>0$. Thus every eigenvalue lies inside the unit circle.
+
+**Worked example --- Sampled recovery deviations.** For $A=\operatorname{diag}(0.8,0.5)$ and $Q=I$, solve the scalar equations $(1-a_i^2)h_i=1$. Hence $H=\operatorname{diag}(25/9,4/3)$. Starting at $(1,1)^T$, the initial energy is $37/9$ and the next energy is $19/9$. Their difference is exactly 2, the squared initial norm.
+
+##### Guided practice 16.
+
+Repeat the calculation for $A=\operatorname{diag}(-0.6,0.2)$ and $Q=I$. Explain why a sign change in a mode does not prevent energy decay.
+
+## Controllability, observability and experimental design
+
+Consider a sampled state-space model $x_{k+1}=Ax_k+Bu_k$, $y_k=Cx_k$. Here $u_k$ denotes an experimental input and $y_k$ a measured response. Repeated substitution gives $$x_n=A^nx_0+\underbrace{[A^{n-1}B\ \cdots\ AB\ B]}_{\mathcal R_n}\begin{pmatrix}u_0\\\vdots\\u_{n-1}\end{pmatrix}.$$
+
+**Theorem.** An $n$-dimensional unconstrained linear system can reach any target state in $n$ steps from any initial state if and only if $\mathcal R_n$ has rank $n$.
+
+**Proof.** The target equation is $\mathcal R_n u=x_n-A^nx_0$. It is solvable for every right-hand side precisely when the columns span the state space. Cayley--Hamilton implies that additional powers beyond $n-1$ add no new reachable directions.
+
+The finite-horizon controllability Gramian is $W_c=\mathcal R_n\mathcal R_n^T$. When it is invertible, the minimum squared input norm for a desired displacement $d$ is $d^TW_c^{-1}d$, attained by $u=\mathcal R_n^TW_c^{-1}d$. This follows from the orthogonal decomposition of any feasible input into the row space and null space of $\mathcal R_n$.
+
+**Worked example --- Two coupled laboratory reservoirs.** Let $A=\begin{pmatrix}.5&0\\.25&.5\end{pmatrix}$ and $B=(1,0)^T$. Then $\mathcal R_2=\begin{pmatrix}.5&1\\.25&0\end{pmatrix}$ has determinant $-.25$. From zero initial state, the target $(1,1)^T$ requires $u_0=4$, $u_1=-1$. This illustrates algebraic reachability, not physical feasibility: a negative input may be impossible for an actual infusion apparatus.
+
+For output measurements without inputs, stack $y_0,\ldots,y_{n-1}$ to obtain $Y=\mathcal O_nx_0$, where $\mathcal O_n=[C^T,(CA)^T,\ldots,(CA^{n-1})^T]^T$. The observability Gramian is $W_o=\mathcal O_n^T\mathcal O_n$. Under independent equal-variance measurement errors, the covariance of the least squares initial-state estimate is $\sigma^2W_o^{-1}$ when the Gramian is nonsingular. Small eigenvalues of $W_o$ indicate poorly measured directions even when the rank test succeeds.
+
+**Worked example --- Sensor placement.** For the preceding reservoir model, $C=(1,0)$ gives rank one, whereas $C=(0,1)$ gives $\mathcal O_2=\begin{pmatrix}0&1\\.25&.5\end{pmatrix}$ of rank two. The downstream sensor detects both initial amounts over two observations. With noisy data, the small coefficient $.25$ amplifies error when recovering the upstream amount.
+
+##### Guided practice 17.
+
+For the downstream sensor, compute $W_o$ and its determinant. If observations are 2 and 1.5, recover the initial state.
+
+## Periodic systems and ordered matrix products
+
+When coefficients vary across observation intervals, $x_{k+1}=A_kx_k$. In general the factors do not commute. For a periodic sequence of length $m$, define the one-period map $M=A_{m-1}\cdots A_0$. At period boundaries $x_{jm}=M^jx_0$. The within-period maps form a finite set, so asymptotic stability holds precisely when $\rho(M)<1$.
+
+**Worked example --- Alternating physiological coupling.** Consider two synthetic regimes $$A_0=\begin{pmatrix}.5&1\\0&.5\end{pmatrix},\qquad A_1=\begin{pmatrix}.5&0\\1&.5\end{pmatrix}.$$ Each has both eigenvalues equal to $.5$. Yet $M=A_1A_0=\begin{pmatrix}.25&.5\\.5&1.25\end{pmatrix}$ has eigenvalues $(3\pm2\sqrt2)/4$. The larger is approximately 1.457, so alternating individually stable regimes can be unstable. Stability must be assessed using the ordered product, not the average of individual eigenvalues.
+
+::: center
+![image](chapter06/figures/periodic4.png){width="82%"}
+:::
+
+##### Guided practice 18.
+
+Replace both off-diagonal entries 1 by $c=.4$. Find the trace and determinant of the period map and classify stability.
+
+## Structured population and infection models
+
+A Leslie matrix describes an age-structured population with fertility coefficients in the first row and survival probabilities on the subdiagonal. In a synthetic two-class population, consider $$L=\begin{pmatrix}0&1.5\\.6&0\end{pmatrix}.$$ The eigenvalues are $\pm\sqrt{.9}$. Total population tends to zero, but normalized age composition need not converge because both eigenvalues have equal magnitude. Adding positive fertility in the first class makes the matrix primitive and removes this periodic obstruction. This distinction is important when interpreting stable age distributions.
+
+**Worked example --- A primitive population model.** For $L=\begin{pmatrix}.5&1\\.6&0\end{pmatrix}$, the characteristic polynomial is $\lambda^2-.5\lambda-.6$. Its positive root is $(.5+\sqrt{2.65})/2\approx1.064$. The positive eigenvector is proportional to $(1,.6/\lambda)^T$. Normalizing by its sum gives the limiting class proportions. These coefficients are illustrative, not demographic estimates.
+
+In an early-generation infection model, $z_{k+1}=Kz_k$ counts expected new cases by group. If $K$ is primitive, the dominant eigenvector describes asymptotic composition during the linear regime. A change in contact patterns can alter both the growth rate and group composition. This model assumes susceptible depletion is negligible and does not predict final epidemic size.
+
+## Linearization and eigenvalue crossings
+
+For a differentiable nonlinear map $x_{k+1}=f(x_k)$, a fixed point satisfies $f(x_*)=x_*$. Taylor expansion gives $\delta_{k+1}=Df(x_*)\delta_k+o(\|\delta_k\|)$. If all eigenvalues of the Jacobian lie strictly inside the unit circle, the fixed point is locally asymptotically stable. Eigenvalues on the unit circle require further nonlinear analysis.
+
+**Worked example --- Saturating population feedback.** The scalar map $f(x)=rx(1-x)$ has fixed points 0 and $1-1/r$ for $r>1$. At the positive fixed point, $f'(x_*)=2-r$. It is locally stable for $1<r<3$. At $r=3$ the derivative crosses $-1$, signaling a possible period-doubling bifurcation. For this particular map the two-cycle for $r>3$ has values $(r+1\pm\sqrt{(r-3)(r+1)})/(2r)$, obtained by factoring $f(f(x))-x$ and excluding fixed points. A crossing alone does not prove the existence or stability of a new orbit for arbitrary maps.
+
+::: center
+![image](chapter06/figures/bifurcation4.png){width="82%"}
+:::
+
+## Numerical stability of time stepping
+
+For $x'=Gx$, explicit Euler gives $x_{k+1}=(I+hG)x_k$. A continuous stable eigenvalue $\lambda$ is numerically stable only when $|1+h\lambda|<1$. For a negative real eigenvalue this means $0<h<2/|\lambda|$. For a complex eigenvalue $a+ib$ with $a<0$, expanding the squared modulus gives $0<h<-2a/(a^2+b^2)$. Backward Euler instead solves $(I-hG)x_{k+1}=x_k$. Its amplification factor is $(1-h\lambda)^{-1}$, whose magnitude is below one for all $h>0$ when $\operatorname{Re}\lambda<0$. Stability does not guarantee accuracy; a large step may erase meaningful fast transients.
+
+**Worked example --- Fast and slow clearance.** For $G=\operatorname{diag}(-10,-1)$, explicit Euler requires $h<.2$. With $h=.25$, the fast mode multiplier is $-1.5$, causing spurious growing oscillations. Backward Euler has fast multiplier $1/3.5$, while exact sampling gives $e^{-2.5}$. The difference illustrates why a stable numerical method still needs a step-size convergence check.
+
+::: center
+![image](chapter06/figures/euler4.png){width="82%"}
+:::
+
+##### Guided practice 19.
+
+Find the explicit Euler stability bound for $\lambda=-1+3i$. Compute the multiplier magnitude at $h=.1$.
+
+## Computational laboratory: sampled biomedical systems
+
+The following paired programs verify the discrete Lyapunov identity, reachability, periodic growth and time-stepping stability. All parameters are synthetic. Run the R program first, then reproduce the same calculations in Python. Compare numerical residuals rather than relying on printed eigenvalues alone.
+
+### R implementation {#r-implementation .unnumbered}
+
+    A <- diag(c(.8,.5))
+    H <- diag(1/(1-diag(A)^2))
+    stopifnot(max(abs(H-t(A)%*%H%*%A-diag(2)))<1e-10)
+    A <- matrix(c(.5,.25,0,.5),2)
+    B <- matrix(c(1,0),2)
+    R <- cbind(A%*%B,B)
+    C <- matrix(c(0,1),1)
+    O <- rbind(C,C%*%A)
+    stopifnot(all(abs(solve(R,c(1,1))-c(4,-1))<1e-10))
+    stopifnot(all(abs(solve(O,c(2,1.5))-c(2,2))<1e-10))
+    print(R%*%t(R)); print(t(O)%*%O)
+    U <- matrix(c(.5,0,1,.5),2)
+    M <- t(U)%*%U
+    print(eigen(M,symmetric=TRUE)$values)
+    for(h in c(.1,.25)) print(c(h,exp(-10*h),1-10*h,1/(1+10*h)))
+
+### Python implementation {#python-implementation .unnumbered}
+
+    import numpy as np
+    from scipy.linalg import solve_discrete_lyapunov
+    A = np.diag([.8, .5])
+    H = solve_discrete_lyapunov(A.T, np.eye(2))
+    assert np.allclose(H-A.T@H@A, np.eye(2))
+    A = np.array([[.5,0],[.25,.5]])
+    B = np.array([[1],[0]])
+    R = np.hstack((A@B,B))
+    C = np.array([[0,1]])
+    O = np.vstack((C,C@A))
+    assert np.allclose(np.linalg.solve(R,[1,1]),[4,-1])
+    assert np.allclose(np.linalg.solve(O,[2,1.5]),[2,2])
+    print('Gramians:', R@R.T, O.T@O)
+    U = np.array([[.5,1],[0,.5]])
+    M = U.T@U
+    print('Period eigenvalues:', np.linalg.eigvalsh(M))
+    assert np.max(np.linalg.eigvalsh(M)) > 1
+    for h in [.1,.25]:
+        print(h, np.exp(-10*h), 1-10*h, 1/(1+10*h))
+
+## Additional review exercises
+
+1.  Solve $H-A^THA=I$ for $A=\operatorname{diag}(.3,.9)$.
+
+2.  Prove that no positive definite solution exists for $Q=I$ when $A$ has eigenvalue 1.
+
+3.  Compute the two-step reachability matrix for $A=\begin{pmatrix}.5&0\\.25&.5\end{pmatrix}$ and $B=e_2$.
+
+4.  For the reservoir example, compute $W_c$ and the minimum squared input norm for target $(1,1)^T$.
+
+5.  Explain why nonnegative input constraints can invalidate a rank-based feasibility conclusion.
+
+6.  Compute the observability matrix for $C=(1,1)$ in the reservoir model.
+
+7.  Prove that $\det(A_1A_0)=\det(A_0A_1)$ and explain why determinant alone cannot classify stability.
+
+8.  For the alternating regime example, find the eigenvalues of $M$ exactly.
+
+9.  For $L=\begin{pmatrix}.4&1.2\\.5&0\end{pmatrix}$, find the dominant eigenvalue and normalized positive eigenvector.
+
+10. Explain why a population matrix with eigenvalues $1,-1$ may fail to converge.
+
+11. Determine the stability of the positive fixed point of the logistic map at $r=2.5$ and $r=3.2$.
+
+12. Find the explicit Euler stability interval for $\lambda=-4+2i$.
+
+13. Compare exact, forward and backward Euler multipliers for $\lambda=-5$, $h=.3$.
+
+14. Explain why the rank of an observability matrix is insufficient to quantify estimation uncertainty.
+
+15. Derive the covariance of the initial-state least squares estimator for independent measurement noise of variance $\sigma^2$.
+
+### Project 7: sampled physiological feedback and measurement design {#project-7-sampled-physiological-feedback-and-measurement-design .unnumbered}
+
+Construct a synthetic two-state linear recovery model with one experimental input and two candidate sensors. Compare reachability and observability ranks, Gramian eigenvalues and reconstruction error under simulated measurement noise. Introduce two alternating regimes and compute their period map. Compare exact sampling with forward and backward Euler at three step sizes. Submit derivations, R and Python scripts, labeled figures, residual checks and a discussion of physical input constraints, sampling assumptions and model limitations.
+
+## Reversible Markov chains and detailed balance
+
+A stationary distribution describes equilibrium occupancy, but it need not imply equilibrium flow between every pair of states. For a column-stochastic matrix $P$ and a strictly positive probability vector $\pi$, detailed balance means $P_{ij}\pi_j=P_{ji}\pi_i$ for every pair. Summing over $j$ shows that $P\pi=\pi$. The converse is false: a deterministic three-state directed cycle has a uniform stationary distribution but violates detailed balance.
+
+**Theorem.** A reversible transition matrix with positive stationary probabilities is similar to a real symmetric matrix.
+
+**Proof.** Write $D=\operatorname{diag}(\pi)$. Detailed balance states that $PD=DP^T$. Thus $S=D^{-1/2}PD^{1/2}$ satisfies $S^T=D^{1/2}P^TD^{-1/2}=S$. Since $P=D^{1/2}SD^{-1/2}$, its eigenvalues are real and it has a complete eigenbasis.
+
+**Worked example --- Synthetic clinical equilibrium.** Let $P=\begin{pmatrix}.8&.3\\.2&.7\end{pmatrix}$. The stationary vector is $(.6,.4)^T$. Both directional flows equal $.12$ per visit in equilibrium. The symmetric representative has diagonal entries $.8,.7$ and off-diagonal entries $\sqrt{.06}$. Its eigenvalues are $1,.5$. Starting with every patient in the first state, the first-state probability at visit $k$ is $.6+.4(.5)^k$. At visit four it is $.625$. These are hypothetical occupancy probabilities, not estimates from patient records.
+
+For a reversible chain, write $p_0-\pi=D^{1/2}z$. Since $\mathbf 1^T(p_0-\pi)=0$, $z$ is orthogonal to $\sqrt\pi$, the unit eigenvector of $S$ for eigenvalue one. If that eigenvalue is simple, the spectral theorem gives $$\|D^{-1/2}(p_k-\pi)\|_2\leq r^k\|D^{-1/2}(p_0-\pi)\|_2,$$ where $r$ is the largest absolute nonstationary eigenvalue. Negative eigenvalues can produce alternating deviations, so the absolute value matters.
+
+##### Guided practice 20.
+
+For the clinical example, start in state two. Derive the first-state probability at visit three and verify detailed balance directly.
+
+## Graph Laplacians and biological transport
+
+A weighted undirected network has symmetric nonnegative edge weights $w_{ij}=w_{ji}$ and zero diagonal. Define $W=(w_{ij})$, $D_g=\operatorname{diag}(\sum_j w_{ij})$ and $L=D_g-W$. Unlike a transition matrix, $L$ has zero row and column sums. Its eigenvectors describe spatial modes on the network.
+
+**Theorem.** The graph Laplacian is positive semidefinite, and the dimension of its kernel equals the number of connected components.
+
+**Proof.** Expansion yields $x^TLx=\sum_{i<j}w_{ij}(x_i-x_j)^2$. This is nonnegative and vanishes precisely when $x_i=x_j$ on every positive-weight edge. Such vectors are constant on each connected component, and the component indicator vectors form a basis of the kernel.
+
+**Worked example --- Three connected laboratory chambers.** For a path with unit edge weights, $$L=\begin{pmatrix}1&-1&0\\-1&2&-1\\0&-1&1\end{pmatrix}.$$ The eigenvalues are $0,1,3$ with orthogonal eigenvectors $(1,1,1)^T,(1,0,-1)^T,(1,-2,1)^T$. If the chambers have equal volumes and exchange material at equal rates, $x'=-Lx$ conserves total amount. Starting at $(3,0,0)^T$, orthogonal decomposition gives $$x(t)=\begin{pmatrix}1\\1\\1\end{pmatrix}+\tfrac32e^{-t}\begin{pmatrix}1\\0\\-1\end{pmatrix}+\tfrac12e^{-3t}\begin{pmatrix}1\\-2\\1\end{pmatrix}.$$ The final amount is one unit in each chamber. The faster mode decays three times as rapidly in its exponent as the slower mode.
+
+::: center
+![image](chapter06/figures/diffusion5.png){width="80%"}
+:::
+
+For a connected graph and diffusion coefficient $d>0$, the mean $\bar x$ is conserved and the spectral theorem yields $$\|x(t)-\bar x\mathbf1\|_2\le e^{-d\lambda_2t}\|x(0)-\bar x\mathbf1\|_2.$$ Here $\lambda_2$ is the smallest positive Laplacian eigenvalue. Adding an edge of weight $w$ changes $L$ by $w(e_i-e_j)(e_i-e_j)^T$, a positive semidefinite update. The minimum Rayleigh quotient on the subspace perpendicular to $\mathbf1$ therefore cannot decrease. This establishes a useful monotonicity result for idealized symmetric transport, not for arbitrary directed biological networks.
+
+##### Guided practice 21.
+
+Add a unit edge connecting chambers one and three. Find the new Laplacian eigenvalues and compare the slowest decay rate.
+
+## Synchronization and linearized oscillator networks
+
+Suppose identical oscillators have phases $\theta_i$ satisfying $\theta_i'=\omega+d\sum_jw_{ij}\sin(\theta_j-\theta_i)$. A synchronized trajectory is $\theta_i=\omega t+\theta_0$. Write $\theta_i=\omega t+\theta_0+\delta_i$. Since $\sin z=z+O(z^3)$, the linearized deviations satisfy $\delta'=-dL\delta$. The zero eigenvalue corresponds to a common phase shift, not a growing disagreement. For connected networks and $d>0$, all transverse modes decay locally. This does not establish global synchronization from arbitrary phases or heterogeneous frequencies.
+
+**Worked example --- Phase disagreement.** For two oscillators linked by weight one, the linearized phase difference $z=\delta_1-\delta_2$ satisfies $z'=-2dz$. With $d=.5$ and initial difference $.2$ radians, the difference after three time units is $.2e^{-3}\approx .00996$. The exact nonlinear difference equation is $z'=-2d\sin z$, so the linear approximation is most accurate near zero.
+
+## Stochastic dynamics and stationary covariance
+
+Consider a centered sampled physiological deviation $x_{k+1}=Ax_k+\epsilon_k$, where innovations are independent of previous states, have mean zero and covariance $Q$. Then $E[x_{k+1}]=AE[x_k]$ and $$\Sigma_{k+1}=A\Sigma_kA^T+Q.$$
+
+**Theorem.** If $\rho(A)<1$, the covariance converges to the unique solution $\Sigma=A\Sigma A^T+Q$.
+
+**Proof.** Iteration gives $\Sigma_k=A^k\Sigma_0(A^T)^k+\sum_{j=0}^{k-1}A^jQ(A^T)^j$. The first term tends to zero and the series converges by the same geometric bound used in the discrete Lyapunov theorem. Uniqueness follows by iterating the homogeneous difference equation.
+
+Column-wise vectorization yields $(I-A\otimes A)\operatorname{vec}(\Sigma)=\operatorname{vec}(Q)$. The eigenvalues of $A\otimes A$ are pairwise products of eigenvalues of $A$, so the coefficient matrix is invertible under the stability assumption. For large matrices use a dedicated Lyapunov solver rather than forming the Kronecker matrix.
+
+**Worked example --- Correlated biomarker fluctuations.** Let $A=\operatorname{diag}(.8,.5)$ and $Q=\begin{pmatrix}1&.3\\.3&1\end{pmatrix}$. Entrywise solution gives $\Sigma_{ij}=Q_{ij}/(1-a_i a_j)$, hence $$\Sigma=\begin{pmatrix}25/9&.5\\.5&4/3\end{pmatrix}.$$ The stationary correlation is $.5/\sqrt{(25/9)(4/3)}\approx .260$. The first biomarker has greater stationary variance despite equal innovation variances because its deviations persist longer.
+
+::: center
+![image](chapter06/figures/covariance5.png){width="80%"}
+:::
+
+At stationarity, $\operatorname{Cov}(x_{k+h},x_k)=A^h\Sigma$ for $h\ge0$. This follows by expanding the future state and using independence of future innovations. Serial correlation therefore reflects both dynamic persistence and contemporaneous covariance. Treating repeated observations as independent may substantially understate uncertainty.
+
+##### Guided practice 22.
+
+For a scalar model with $a=.9$ and innovation variance $.19$, find the stationary variance and lag-two correlation.
+
+## Estimating dynamics from longitudinal measurements
+
+With complete state observations at equally spaced times, collect $X=[x_0,\ldots,x_{m-1}]$ and $Y=[x_1,\ldots,x_m]$. Minimize $\|Y-AX\|_F^2$. Differentiating row by row gives $AXX^T=YX^T$. If $X$ has full row rank, $\widehat A=YX^T(XX^T)^{-1}$. In computation, solve the transposed least squares problem using QR or SVD. When $X$ lacks full row rank, the action of $A$ outside the observed span is not identified.
+
+**Worked example --- Synthetic recovery experiments.** Three experimental initial states are columns of $X=\begin{pmatrix}1&0&1\\0&1&1\end{pmatrix}$. Their next states are columns of $Y=\begin{pmatrix}.8&.1&.9\\0&.5&.5\end{pmatrix}$. The exact fit is $\widehat A=\begin{pmatrix}.8&.1\\0&.5\end{pmatrix}$. Both eigenvalues lie inside the unit circle. If only the third initial state were observed repeatedly, the two-dimensional operator could not be identified from those paired measurements alone.
+
+Measurement noise in $X$ violates the usual error-free predictor assumption; ordinary least squares can be biased. Irregular sampling also changes the transition map: $A(h)=e^{hG}$. Estimating a common discrete matrix from unequal intervals is generally inappropriate. For repeated patient trajectories, validation should hold out entire patients rather than randomly splitting visits.
+
+## Eigenvalue uncertainty and simulation
+
+A fitted eigenvalue is a statistic, not a known biological constant. For a simple eigenvalue, the derivative formula from the earlier section provides a local approximation. Near repeated eigenvalues, the derivative can be unstable or undefined. Simulation can reveal nonlinear changes in the dominant mode.
+
+**Worked example --- Uncertain recovery persistence.** Suppose a synthetic fitted scalar persistence parameter is $.95$ with hypothetical standard error $.04$. Under a normal approximation, the probability of a draw exceeding one is $1-\Phi(1.25)\approx .106$. This is uncertainty under an assumed sampling distribution, not a probability that a particular patient will deteriorate. The negative tail below $-1$ is negligible here. A simulation should report its seed, number of draws, assumptions and Monte Carlo error.
+
+For an estimated exceedance fraction $\hat p$ from $N$ independent simulations, its Monte Carlo standard error is $\sqrt{\hat p(1-\hat p)/N}$. This measures simulation precision, not the uncertainty of the original fitted model. A patient-level bootstrap is preferable when independent patient trajectories are available and the fitting procedure is sufficiently regular.
+
+## Computational laboratory: networks and random dynamics
+
+Run the R program first, then reproduce the calculations in Python. Compare eigenvalues, diffusion trajectories, stationary covariance residuals and fitted transition matrices. Change one edge weight and predict the effect on the spectral gap before recomputing it. The simulation uses artificial measurements only.
+
+### R implementation {#r-implementation-1 .unnumbered}
+
+    L <- matrix(c(1,-1,0,-1,2,-1,0,-1,1),3,3)
+    e <- eigen(L,symmetric=TRUE)
+    stopifnot(isTRUE(all.equal(sort(e$values),c(0,1,3))))
+    x <- e$vectors %*% diag(exp(-e$values)) %*%
+         t(e$vectors) %*% c(3,0,0)
+    A <- diag(c(.8,.5)); Q <- matrix(c(1,.3,.3,1),2)
+    S <- matrix(solve(diag(4)-kronecker(A,A),as.vector(Q)),2)
+    stopifnot(max(abs(S-A%*%S%*%t(A)-Q))<1e-10)
+    X <- rbind(c(1,0,1),c(0,1,1))
+    Y <- rbind(c(.8,.1,.9),c(0,.5,.5))
+    fit <- t(qr.solve(t(X),t(Y)))
+    set.seed(602)
+    p <- mean(abs(rnorm(10000,.95,.04))>1)
+    print(list(x=x,S=S,fit=fit,p=p,mcse=sqrt(p*(1-p)/10000)))
+
+### Python implementation {#python-implementation-1 .unnumbered}
+
+    import numpy as np
+    from scipy.linalg import expm, solve_discrete_lyapunov
+    L = np.array([[1,-1,0],[-1,2,-1],[0,-1,1.]])
+    assert np.allclose(np.linalg.eigvalsh(L), [0,1,3])
+    x = expm(-L) @ [3,0,0]
+    assert np.isclose(x.sum(),3)
+    A = np.diag([.8,.5])
+    Q = np.array([[1,.3],[.3,1]])
+    S = solve_discrete_lyapunov(A,Q)
+    assert np.allclose(S,A@S@A.T+Q)
+    X = np.array([[1,0,1],[0,1,1.]])
+    Y = np.array([[.8,.1,.9],[0,.5,.5]])
+    fit = np.linalg.lstsq(X.T,Y.T,rcond=None)[0].T
+    assert np.allclose(fit,[[.8,.1],[0,.5]])
+    rng = np.random.default_rng(602)
+    p = np.mean(np.abs(rng.normal(.95,.04,10000))>1)
+    print(x,S,fit,p,np.sqrt(p*(1-p)/10000))
+
+## Additional review exercises
+
+1.  Verify detailed balance for the two-state example.
+
+2.  Give a stationary chain that is not reversible.
+
+3.  Derive the symmetric representative for a reversible chain.
+
+4.  Find the Laplacian of a two-node graph with edge weight 3.
+
+5.  Find its eigenvalues and normalized eigenvectors.
+
+6.  For initial amounts $(4,0)^T$, solve the diffusion system for that graph.
+
+7.  Explain why a disconnected graph has multiple zero eigenvalues.
+
+8.  For two oscillators with $d=2$, find the linearized disagreement half-life.
+
+9.  Find stationary variance for $a=.6$ and innovation variance 4.
+
+10. Find lag-three correlation for that scalar model.
+
+11. Explain why $Q$ must be positive semidefinite.
+
+12. Verify the covariance equation in the two-biomarker example.
+
+13. Explain why rank deficiency prevents unique estimation of $A$.
+
+14. Calculate the Monte Carlo standard error for $\hat p=.1$ and $N=10000$.
+
+15. Explain why a bootstrap should resample patients rather than visits.
+
+### Project 8: Network transport and longitudinal uncertainty {#project-8-network-transport-and-longitudinal-uncertainty .unnumbered}
+
+Construct a connected four-node synthetic transport network. Derive its Laplacian, verify conservation, and compare diffusion trajectories before and after adding an edge. Generate 30 independent noisy trajectories from a stable sampled model with a specified innovation covariance. Fit the transition matrix by least squares, compare its eigenvalues with the generating values, and estimate stationary covariance when the fitted matrix is stable. Resample entire trajectories to assess uncertainty in the spectral radius; report the proportion of unstable fits rather than silently discarding them. Submit mathematical derivations, R and Python scripts, a data dictionary, plots, residual checks and a discussion of assumptions. Use arbitrary units and do not interpret the results as clinical predictions.
+
+## Summary
+
+Eigenpairs reveal invariant directions and growth rates. Diagonalization simplifies repeated transformations, while symmetric matrices admit orthogonal diagonalization. Matrix powers describe discrete dynamics and matrix exponentials describe continuous dynamics. Stability depends on eigenvalue magnitudes or real parts, respectively. Biomedical interpretations require assumptions about measurement, time scale, population and model structure.
+
+## Integrative investigation: Conservation in a two-state model
+
+Consider the synthetic column-stochastic transition matrix $P=\begin{pmatrix}.8&.3\\.2&.7\end{pmatrix}$.
+
+**Worked example.** The stationary vector is $(.6,.4)^T$, obtained by solving $P\pi=\pi$ and normalizing. The other eigenvalue is .5, with eigenvector $(1,-1)^T$. From $(1,0)^T$, the first component at step $k$ is $.6+.4(.5)^k$.
+
+##### Guided practice.
+
+Find the state distribution at step 3 and the limiting distribution.
+
+##### Solution.
+
+At step 3 it is $(.65,.35)^T$; the limit is $(.6,.4)^T$.
+
+##### Interpretation and verification.
+
+Explain which assumptions make the calculation valid, identify the units of the inputs and outputs, and reproduce the calculation in R and Python. Compare the analytical result with the numerical result using a tolerance rather than exact floating-point equality. These synthetic measurements are not clinical evidence.
+
+## Extended biomedical laboratory: Estimating a compartment transition
+
+Two observed state mixtures are used to estimate the first row of a transition matrix. The columns are initial state fractions. All numbers are synthetic. Write the observation model as $$A=\begin{pmatrix}0.8&0.2\\0.3&0.7\\0.5&0.5\end{pmatrix},\qquad y=\begin{pmatrix}0.74\\0.59\\0.65\end{pmatrix},\qquad y=Ax+e.$$
+
+### Mathematical formulation
+
+The least-squares objective is $F(x)=\|y-Ax\|_2^2$. Expanding the square gives $F(x)=y^Ty-2x^TA^Ty+x^TA^TAx$. Its gradient is $2A^T(Ax-y)$. The columns here are independent, so $A^TA$ is positive definite: for every nonzero $v$, $v^TA^TAv=\|Av\|^2>0$. Consequently the stationary point is the unique global minimizer. In practice, solve with QR or SVD rather than explicitly inverting the Gram matrix.
+
+**Worked example.** The Gram matrix and right-hand side are $$A^TA=\begin{pmatrix}0.98&0.62\\0.62&0.78\end{pmatrix},\qquad A^Ty=\begin{pmatrix}1.094\\0.886\end{pmatrix}.$$ The coefficient vector is $(0.8, 0.5)^T$, and the residual vector is $(-4.4409e-16, 0, -1.1102e-16)^T$ (rounded). The residual sum of squares is 2.09541e-31. Verify $A^Te=0$ using unrounded values. The fitted first-row probabilities must lie between zero and one; the second row is their complement.
+
+### Perturbation and interpretation
+
+Suppose the final observation increases by 0.1 while the response matrix stays fixed. The new coefficients are $(0.82105, 0.54737)^T$. The change has norm 0.0518361. The singular values of $A$ are 1.228, 0.50198; their ratio is 2.44632. Since $\Delta x=A^+\Delta y$, the bound $\|\Delta x\|\leq \|\Delta y\|/\sigma_{\min}$ equals 0.19921. This is a worst-case bound, not a confidence interval. A small residual alone does not imply accurate coefficients.
+
+### R laboratory
+
+    A <- matrix(c(0.8, 0.2, 0.3, 0.7, 0.5, 0.5), nrow=3, byrow=TRUE)
+    y <- c(0.74, 0.59, 0.65)
+    x <- qr.solve(A,y)
+    e <- y - A %*% x
+    s <- svd(A)$d
+    yp <- y; yp[length(y)] <- yp[length(y)] + 0.1
+    z <- qr.solve(A,yp)
+    stopifnot(max(abs(crossprod(A,e))) < 1e-8)
+    print(x); print(e); print(s); print(z)
+
+### Python laboratory
+
+    import numpy as np
+    A = np.array([[0.8, 0.2], [0.3, 0.7], [0.5, 0.5]], dtype=float)
+    y = np.array([0.74, 0.59, 0.65], dtype=float)
+    x = np.linalg.lstsq(A, y, rcond=None)[0]
+    e = y - A @ x
+    s = np.linalg.svd(A, compute_uv=False)
+    yp = y.copy(); yp[-1] += 0.1
+    z = np.linalg.lstsq(A, yp, rcond=None)[0]
+    assert np.allclose(A.T @ e, 0)
+    print(x, e, s, z, sep="\n")
+
+##### Guided investigation.
+
+Repeat the calculation with a decrease of 0.1 in the final observation. Predict the coefficient change before running the program. Then double every observation and compare the fitted coefficients and residuals. Explain why the condition number does not change.
+
+##### Solution.
+
+Linearity gives the new coefficients $(0.77895, 0.45263)^T$. Doubling the observations doubles both coefficients and residuals, and quadruples the residual sum of squares. The condition number depends only on the unchanged response matrix.
+
+##### Extension.
+
+Plot the observed and fitted values, report the units and discuss whether the assumptions of linearity and fixed calibration are plausible. Describe one source of measurement error that the model does not represent. No clinical inference is justified by these synthetic data.
+
+## Interactive investigation: Dynamics
+
+Change the input and predict the result before checking the output. This is an illustrative mathematical model, not a clinical tool.
+
+```{=html}
+<div class="investigation"><label>Transition steps: <input type="range" min="0" max="30" step="1" value="5" oninput="let v=Number(this.value); this.parentElement.nextElementSibling.textContent=v; this.parentElement.parentElement.querySelector('output').textContent=(2/3+Math.pow(.7,v)/3).toFixed(4)"></label> <span>5</span><p>State 1 probability: <output></output></p><script>document.currentScript.parentElement.querySelector("input").dispatchEvent(new Event("input"));</script></div>
+```
+
+## Companion programs
+
+- [expansion.R](chapter06/code/expansion.R)
+- [expansion.py](chapter06/code/expansion.py)
+- [fifth.R](chapter06/code/fifth.R)
+- [fifth.py](chapter06/code/fifth.py)
+- [fourth.R](chapter06/code/fourth.R)
+- [fourth.py](chapter06/code/fourth.py)
+- [lab.R](chapter06/code/lab.R)
+- [lab.py](chapter06/code/lab.py)
+- [qa2_extended.R](chapter06/code/qa2_extended.R)
+- [qa2_extended.py](chapter06/code/qa2_extended.py)
+- [second.R](chapter06/code/second.R)
+- [second.py](chapter06/code/second.py)
+- [third.R](chapter06/code/third.R)
+- [third.py](chapter06/code/third.py)
